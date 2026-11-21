@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu } from "lucide-react";
@@ -63,12 +63,23 @@ export function AppShell() {
 
   // Offline, the last known session keeps the menu and permissions working (OfflineStatusBar makes it
   // obvious the phone is offline); SERVER re-checks everything once requests go through again.
-  useEffect(() => {
+  const loadSession = useCallback(() => {
     loadWithOfflineFallback("me", () => api.getMe(), isOfflineError).then((r) => setSession(r.data)).catch(() => {
       // The sidebar footer just falls back to a generic label — not worth failing the whole shell
       // over a display-only nicety.
     });
   }, []);
+
+  // Also reload whenever the app comes back to the foreground, so the billing banner catches up with
+  // a payment made in the M-Pesa app or recorded from the admin panel.
+  useEffect(() => {
+    loadSession();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") loadSession();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [loadSession]);
 
   // Only Dashboard shows until real permissions arrive — no flash of tabs this employee doesn't
   // actually have access to while /mobile/me is still loading.
@@ -268,7 +279,7 @@ export function AppShell() {
           {activeTab === "stockLedger" && <StockLedgerTab />}
           {activeTab === "approvals" && <ApprovalsTab />}
           {activeTab === "workingHours" && <WorkingHoursTab />}
-          {activeTab === "payments" && <PaymentsTab licenseStatus={session?.billing?.licenseStatus ?? null} />}
+          {activeTab === "payments" && <PaymentsTab licenseStatus={session?.billing?.licenseStatus ?? null} onBillingChanged={loadSession} />}
         </motion.main>
       </AnimatePresence>
 

@@ -23,7 +23,14 @@ function shortDate(value: string): string {
 /** Super Admin only (navigation.ts): this business's own Blue Ledger subscription — balance, what's
  * owed, Pay Now / Top Up, the paid-periods calendar, recent payments and the balance's statement.
  * Same SERVER data DESKTOP's Payments page shows. */
-export function PaymentsTab({ licenseStatus }: { licenseStatus: string | null }) {
+export function PaymentsTab({
+  licenseStatus,
+  onBillingChanged,
+}: {
+  licenseStatus: string | null;
+  /** Reloads the session so the overdue banner up top clears as soon as a payment lands. */
+  onBillingChanged?: () => void;
+}) {
   const [schedule, setSchedule] = useState<PaymentSchedule | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [payments, setPayments] = useState<BillingPayment[]>([]);
@@ -186,7 +193,10 @@ export function PaymentsTab({ licenseStatus }: { licenseStatus: string | null })
             mode={flow}
             schedule={schedule}
             onClose={() => setFlow(null)}
-            onPaid={load}
+            onPaid={() => {
+              load();
+              onBillingChanged?.();
+            }}
           />
         )}
       </AnimatePresence>
