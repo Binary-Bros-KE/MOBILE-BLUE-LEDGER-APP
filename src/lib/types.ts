@@ -1582,3 +1582,10 @@ export type DropshipPriceReport = {
   rows: DropshipPriceReportRow[];
   total: number;
 };
+
+/** GET /mobile/posters — where each product's social poster lives (the online store draws it). */
+export type PosterLinks = {
+  /** null = no online store, so no posters. */
+  storeUrl: string | null;
+  items: Array<{ productId: string; name: string; slug: string | null; hasPhoto: boolean }>;
+};

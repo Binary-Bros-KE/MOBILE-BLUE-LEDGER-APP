@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, PackagePlus, ScanLine, Search } from "lucide-react";
+import { ArrowLeftRight, CheckCircle2, Circle, Image as ImageIcon, PackagePlus, ScanLine, Search, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { ProductListItem } from "@/lib/types";
 import { BarcodeScannerSheet, cameraScanSupported } from "../BarcodeScannerSheet";
 import { FilterChip } from "../FilterChip";
 import { ProductCard } from "../ProductCard";
 import type { ProductManageOptions } from "../products/manage-options";
+import { PosterSheet } from "../products/PosterSheet";
 import { ProductFormModal } from "../products/ProductFormModal";
 import { StockAdjustModal } from "../products/StockAdjustModal";
 import { StockTransferModal } from "../products/StockTransferModal";
@@ -61,6 +62,10 @@ export function ProductsTab({
   const [notice, setNotice] = useState<string | null>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
+  // Posters: one product straight from its card, or several picked in select mode.
+  const [posterFor, setPosterFor] = useState<string[] | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
 
   const canManage = canCreate || canEdit || canAdjustStock || canTransferStock;
 
@@ -124,6 +129,15 @@ export function ProductsTab({
     });
   }, [products, archivedOnly, lowStockOnly, outOfStockOnly, categoryFilter, searchTerm]);
 
+  function toggleSelected(id: string): void {
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function stopSelecting(): void {
+    setSelecting(false);
+    setSelected([]);
+  }
+
   const hasArchived = useMemo(() => products?.some((p) => p.status === "inactive") ?? false, [products]);
   const hasActiveFilter = archivedOnly || lowStockOnly || outOfStockOnly || categoryFilter !== ALL_CATEGORY || searchTerm.trim().length > 0;
 
@@ -168,7 +182,20 @@ export function ProductsTab({
       </div>
 
       <div className="px-4 py-4">
-        {manageOptions && (canCreate || (canTransferStock && manageOptions.locations.length > 1)) && (
+        {!archivedOnly && (
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <p className="text-[11px] text-navy/50">{selecting ? "Tap products to put them on posters." : "Make social media posters of your products."}</p>
+            <button
+              type="button"
+              onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+              className="flex flex-none items-center gap-1.5 rounded-lg border border-navy/20 bg-white px-3 py-2 text-xs font-bold text-navy"
+            >
+              {selecting ? <X className="size-3.5" aria-hidden="true" /> : <ImageIcon className="size-3.5" aria-hidden="true" />}
+              {selecting ? "Cancel" : "Posters"}
+            </button>
+          </div>
+        )}
+        {manageOptions && !selecting && (canCreate || (canTransferStock && manageOptions.locations.length > 1)) && (
           <div className="mb-4 flex gap-2">
             {canCreate && (
               <button
@@ -203,26 +230,50 @@ export function ProductsTab({
 
         {filtered && filtered.length > 0 && (
           <div className="space-y-3">
-            {filtered.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                currency={currency}
-                actions={
-                  manageOptions
-                    ? {
-                        onAdjustStock: canAdjustStock ? () => setStockFor(product) : undefined,
-                        onEdit: canEdit ? () => setFormFor({ productId: product.id }) : undefined,
-                        onToggleArchive: canEdit ? () => void handleToggleArchive(product) : undefined,
-                      }
-                    : undefined
-                }
-              />
-            ))}
+            {filtered.map((product) =>
+              selecting ? (
+                <button
+                  key={product.id}
+                  type="button"
+                  onClick={() => toggleSelected(product.id)}
+                  className={`relative block w-full rounded-lg text-left ${selected.includes(product.id) ? "ring-2 ring-blue" : ""}`}
+                >
+                  <ProductCard product={product} currency={currency} />
+                  <span className="absolute top-3 right-3 text-blue">
+                    {selected.includes(product.id) ? <CheckCircle2 className="size-6" aria-hidden="true" /> : <Circle className="size-6 text-navy/25" aria-hidden="true" />}
+                  </span>
+                </button>
+              ) : (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  currency={currency}
+                  actions={{
+                    onAdjustStock: manageOptions && canAdjustStock ? () => setStockFor(product) : undefined,
+                    onEdit: manageOptions && canEdit ? () => setFormFor({ productId: product.id }) : undefined,
+                    onToggleArchive: manageOptions && canEdit ? () => void handleToggleArchive(product) : undefined,
+                    onPoster: () => setPosterFor([product.id]),
+                  }}
+                />
+              ),
+            )}
           </div>
         )}
       </div>
 
+      {selecting && selected.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-navy/10 bg-white/95 px-4 py-3 backdrop-blur">
+          <button
+            type="button"
+            onClick={() => setPosterFor(selected)}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white"
+          >
+            <ImageIcon className="size-4" aria-hidden="true" />
+            Make posters ({selected.length})
+          </button>
+        </div>
+      )}
+      {posterFor && <PosterSheet productIds={posterFor} onClose={() => setPosterFor(null)} />}
       {scannerOpen && (
         <BarcodeScannerSheet
           onDetected={(code) => {

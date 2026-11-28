@@ -68,6 +68,7 @@ import type {
   ProductInput,
   ProductListItem,
   DropshipPriceReport,
+  PosterLinks,
   ProductPerformanceReport,
   PurchaseDetail,
   PurchasePaymentInput,
@@ -374,6 +375,7 @@ export const api = {
     request<ProductPerformanceReport>(
       `/mobile/reports/product-performance?startDate=${q.startDate}&endDate=${q.endDate}&timezoneOffsetMinutes=${q.timezoneOffsetMinutes}${q.locationId ? `&locationId=${encodeURIComponent(q.locationId)}` : ""}`,
     ),
+  getPosterLinks: (productIds: string[]) => request<PosterLinks>(`/mobile/posters?productIds=${encodeURIComponent(productIds.join(","))}`),
   getDropshipPriceReport: (q: { startDate: string; endDate: string; timezoneOffsetMinutes: number; search?: string; direction?: string; outcome?: string; offset?: number }) =>
     request<DropshipPriceReport>(
       `/mobile/reports/dropship-prices?${new URLSearchParams(Object.entries(q).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]])))}`,
