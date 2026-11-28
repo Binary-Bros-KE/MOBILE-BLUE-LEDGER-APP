@@ -1553,3 +1553,32 @@ export type MobileCreditNoteListItem = {
   lines: string[];
   requestedAt: string;
 };
+
+/** A dropshipping store's supplier price changes — SERVER's services/dropship-report-service.ts. */
+export type DropshipPriceReportRow = {
+  id: string;
+  at: string;
+  supplierName: string;
+  productId: string;
+  productName: string;
+  sku: string | null;
+  /** supplier_change — the supplier changed a price; rule_applied — the price rule re-priced it. */
+  kind: "supplier_change" | "rule_applied";
+  /** [before, after]; null unless this store follows the supplier's prices. */
+  supplierBuyingCents: [number, number] | null;
+  supplierSellingCents: [number, number];
+  buyingCents: [number, number];
+  sellingCents: [number, number];
+  outcome: "updated" | "kept";
+};
+
+export type DropshipPriceReport = {
+  currency: string;
+  startDate: string;
+  endDate: string;
+  /** Empty for a store that doesn't dropship. */
+  suppliers: Array<{ name: string; followPrices: boolean; sellingMarkupBp: number; priceRoundingCents: number }>;
+  summary: { supplierChanges: number; raised: number; lowered: number; updated: number; kept: number; ruleApplied: number };
+  rows: DropshipPriceReportRow[];
+  total: number;
+};

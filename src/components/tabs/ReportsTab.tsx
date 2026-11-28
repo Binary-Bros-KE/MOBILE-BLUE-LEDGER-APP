@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, Snail, TrendingUp, Warehouse } from "lucide-react";
+import { Download, Snail, Tag, TrendingUp, Warehouse } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { centsForCsv, exportCsv } from "@/lib/csv-export";
 import { formatCents } from "@/lib/money";
 import { timezoneOffsetMinutes } from "@/lib/period";
 import type { MobileLocation, ProductPerformanceReport, StockValueReport } from "@/lib/types";
 import { FilterChip } from "../FilterChip";
+import { DropshipPricesSection } from "../reports/DropshipPricesSection";
 
-type View = "stock" | "products";
+type View = "stock" | "products" | "prices";
 type Preset = "today" | "7d" | "30d" | "month";
 type SortKey = "quantitySold" | "revenueCents" | "profitCents";
 
@@ -40,7 +41,8 @@ const PRESETS: Array<{ key: Preset; label: string }> = [
  * Products (best sellers by units/revenue/profit, and slow movers) — the two DESKTOP reports the
  * Dashboard's Sales Report doesn't cover, with the same definitions (see SERVER's
  * mobile-reports-service.ts). reports.view; a branch-scoped employee only sees their own storefront.
- * Both export to CSV through the share sheet.
+ * Both export to CSV through the share sheet. A store that dropships from a supplier also gets
+ * Supplier Prices (see DropshipPricesSection).
  */
 export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean }) {
   const [view, setView] = useState<View>("stock");
@@ -51,6 +53,19 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
   const [stock, setStock] = useState<StockValueReport | null>(null);
   const [performance, setPerformance] = useState<ProductPerformanceReport | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [hasDropship, setHasDropship] = useState(false);
+  const range = useMemo(() => rangeFor(preset), [preset]);
+
+  // Only a dropshipping store gets the Supplier Prices view — the report says whether it has suppliers.
+  useEffect(() => {
+    const today = localDate();
+    api
+      .getDropshipPriceReport({ startDate: today, endDate: today, timezoneOffsetMinutes: timezoneOffsetMinutes() })
+      .then((r) => setHasDropship(r.suppliers.length > 0))
+      .catch(() => {
+        // No dropship view.
+      });
+  }, []);
 
   useEffect(() => {
     if (!viewerIsSuperAdmin) return;
@@ -84,7 +99,7 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
     if (view !== "products") return;
     let cancelled = false;
     api
-      .getProductPerformanceReport({ ...rangeFor(preset), timezoneOffsetMinutes: timezoneOffsetMinutes(), locationId: location })
+      .getProductPerformanceReport({ ...range, timezoneOffsetMinutes: timezoneOffsetMinutes(), locationId: location })
       .then((r) => {
         if (!cancelled) setPerformance(r);
       })
@@ -94,7 +109,7 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
     return () => {
       cancelled = true;
     };
-  }, [view, preset, location]);
+  }, [view, range, location]);
 
   const sortedBest = useMemo(() => [...(performance?.bestSelling ?? [])].sort((a, b) => b[sortKey] - a[sortKey]), [performance, sortKey]);
 
@@ -105,11 +120,12 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
 
   return (
     <div className="space-y-4 px-4 py-4 pb-10">
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-white p-1 shadow-sm">
+      <div className={`grid gap-1 rounded-lg bg-white p-1 shadow-sm ${hasDropship ? "grid-cols-3" : "grid-cols-2"}`}>
         {(
           [
             ["stock", "Stock Value", Warehouse],
             ["products", "Products", TrendingUp],
+            ...(hasDropship ? ([["prices", "Supplier Prices", Tag]] as const) : []),
           ] as const
         ).map(([key, label, Icon]) => (
           <button
@@ -124,7 +140,7 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
         ))}
       </div>
 
-      {locations && locations.length > 1 && (
+      {locations && locations.length > 1 && view !== "prices" && (
         <div className="flex gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <FilterChip label="All locations" active={locationId === ALL} onClick={() => setLocationId(ALL)} />
           {locations.map((l) => (
@@ -197,13 +213,14 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
         </>
       )}
 
-      {view === "products" && (
+      {(view === "products" || view === "prices") && (
         <div className="flex gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {PRESETS.map((p) => (
             <FilterChip key={p.key} label={p.label} active={preset === p.key} onClick={() => setPreset(p.key)} />
           ))}
         </div>
       )}
+      {view === "prices" && <DropshipPricesSection range={range} />}
       {view === "products" && !performance && !error && <p className="py-10 text-center text-sm text-navy/50">Loading…</p>}
       {view === "products" && performance && (
         <>
