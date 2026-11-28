@@ -223,6 +223,7 @@ export function AppShell() {
               viewerBranchId={session?.branchId ?? null}
               vatRatePercent={session?.vatRatePercent ?? 0}
               strictMarkPoint={strictMarkPoint(session)}
+              postersEnabled={session?.postersEnabled ?? false}
             />
           )}
           {activeTab === "reports" && <ReportsTab viewerIsSuperAdmin={session?.isSuperAdmin ?? false} />}

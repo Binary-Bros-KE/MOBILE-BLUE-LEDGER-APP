@@ -122,6 +122,8 @@ export type MobileSessionInfo = {
   /** Admin "Invoice stock from Main Store" toggle — shows the Stock From picker on invoices and on
    * Convert to Invoice; SERVER refuses a Main Store invoice regardless when it's off. */
   invoiceStockFromMainStore: boolean;
+  /** Admin "Social posters" toggle — Poster buttons only show when true (SERVER refuses otherwise). */
+  postersEnabled?: boolean;
   /** Mark Point (lib/mark-point.ts) — absent from an older SERVER, which reads as off. */
   markPointEnabled: boolean;
   markPoint: number | null;

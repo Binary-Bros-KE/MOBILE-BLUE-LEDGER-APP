@@ -35,6 +35,7 @@ export function ProductsTab({
   viewerBranchId,
   vatRatePercent,
   strictMarkPoint = null,
+  postersEnabled = false,
 }: {
   currency: string;
   /** products.create / products.edit / inventory.edit — same grants DESKTOP checks. */
@@ -48,6 +49,8 @@ export function ProductsTab({
   vatRatePercent: number;
   /** Strict Mark Point: typing one price fills the other in the product form. */
   strictMarkPoint?: number | null;
+  /** Admin "Social posters" toggle — without it there are no Poster buttons. */
+  postersEnabled?: boolean;
 }) {
   const [products, setProducts] = useState<ProductListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -182,7 +185,7 @@ export function ProductsTab({
       </div>
 
       <div className="px-4 py-4">
-        {!archivedOnly && (
+        {postersEnabled && !archivedOnly && (
           <div className="mb-3 flex items-center justify-between gap-2">
             <p className="text-[11px] text-navy/50">{selecting ? "Tap products to put them on posters." : "Make social media posters of your products."}</p>
             <button
@@ -252,7 +255,7 @@ export function ProductsTab({
                     onAdjustStock: manageOptions && canAdjustStock ? () => setStockFor(product) : undefined,
                     onEdit: manageOptions && canEdit ? () => setFormFor({ productId: product.id }) : undefined,
                     onToggleArchive: manageOptions && canEdit ? () => void handleToggleArchive(product) : undefined,
-                    onPoster: () => setPosterFor([product.id]),
+                    onPoster: postersEnabled ? () => setPosterFor([product.id]) : undefined,
                   }}
                 />
               ),
