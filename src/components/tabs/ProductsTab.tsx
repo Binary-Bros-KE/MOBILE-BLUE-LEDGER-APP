@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, CheckCircle2, Circle, Image as ImageIcon, PackagePlus, ScanLine, Search, X } from "lucide-react";
+import { ArrowLeftRight, Image as ImageIcon, PackagePlus, ScanLine, Search, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { ProductListItem } from "@/lib/types";
 import { BarcodeScannerSheet, cameraScanSupported } from "../BarcodeScannerSheet";
@@ -145,7 +145,7 @@ export function ProductsTab({
   const hasActiveFilter = archivedOnly || lowStockOnly || outOfStockOnly || categoryFilter !== ALL_CATEGORY || searchTerm.trim().length > 0;
 
   return (
-    <div className="pb-10">
+    <div className={selecting ? "pb-28" : "pb-10"}>
       <div className="sticky top-[60px] z-10 border-b border-navy/10 bg-cream-dark/95 backdrop-blur">
         <div className="flex gap-2 px-4 pt-3">
           <div className="relative flex-1">
@@ -239,12 +239,9 @@ export function ProductsTab({
                   key={product.id}
                   type="button"
                   onClick={() => toggleSelected(product.id)}
-                  className={`relative block w-full rounded-lg text-left ${selected.includes(product.id) ? "ring-2 ring-blue" : ""}`}
+                  className={`block w-full rounded-lg text-left ${selected.includes(product.id) ? "ring-2 ring-blue" : ""}`}
                 >
-                  <ProductCard product={product} currency={currency} />
-                  <span className="absolute top-3 right-3 text-blue">
-                    {selected.includes(product.id) ? <CheckCircle2 className="size-6" aria-hidden="true" /> : <Circle className="size-6 text-navy/25" aria-hidden="true" />}
-                  </span>
+                  <ProductCard product={product} currency={currency} selected={selected.includes(product.id)} />
                 </button>
               ) : (
                 <ProductCard
@@ -264,15 +261,18 @@ export function ProductsTab({
         )}
       </div>
 
-      {selecting && selected.length > 0 && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-navy/10 bg-white/95 px-4 py-3 backdrop-blur">
+      {selecting && (
+        // Above BottomNav (same --bottom-nav-h offset Checkout's cart bar uses), always visible while
+        // selecting so it's obvious where to go next.
+        <div className="fixed inset-x-0 bottom-[calc(var(--bottom-nav-h,0px)_+_env(safe-area-inset-bottom))] z-30 border-t border-navy/10 bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(8,42,143,0.08)]">
           <button
             type="button"
             onClick={() => setPosterFor(selected)}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white"
+            disabled={selected.length === 0}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white disabled:opacity-50"
           >
             <ImageIcon className="size-4" aria-hidden="true" />
-            Make posters ({selected.length})
+            {selected.length === 0 ? "Select products for posters" : `Make posters (${selected.length} selected)`}
           </button>
         </div>
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Boxes, Image as ImageIcon, Package, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, Boxes, Check, Image as ImageIcon, Package, Pencil } from "lucide-react";
 import { displayPriceCents, formatQuantity, priceUnitSuffix } from "@/lib/product-units";
 import { formatCents } from "@/lib/money";
 import type { ProductListItem } from "@/lib/types";
@@ -33,7 +33,18 @@ export type ProductCardActions = {
  * than 0, since those mean different things (no Main Store vs. a Main Store that's empty). Every
  * storefront gets its OWN line (not a summed total) — per explicit client ask, "not just a sum of
  * all storefronts." */
-export function ProductCard({ product, currency, actions }: { product: ProductListItem; currency: string; actions?: ProductCardActions }) {
+export function ProductCard({
+  product,
+  currency,
+  actions,
+  selected,
+}: {
+  product: ProductListItem;
+  currency: string;
+  actions?: ProductCardActions;
+  /** Poster select mode: true/false draws a tick on the photo; undefined = not selecting. */
+  selected?: boolean;
+}) {
   const archived = product.status === "inactive";
   const flagTone = archived
     ? "border-navy/30 text-navy/50"
@@ -52,8 +63,20 @@ export function ProductCard({ product, currency, actions }: { product: ProductLi
   return (
     <div className={`flex w-full flex-col gap-1.5 rounded-lg bg-white p-4 shadow-sm ${archived ? "opacity-70" : ""}`}>
       <div className="flex items-start gap-3">
-        <div className="grid size-11 flex-none place-items-center rounded-full bg-navy text-white">
-          <Package className="size-5" aria-hidden="true" />
+        <div className="relative flex-none">
+          {product.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={product.imageUrl} alt="" loading="lazy" className="size-14 rounded-lg border border-navy/10 bg-white object-contain" />
+          ) : (
+            <div className="grid size-14 place-items-center rounded-lg bg-navy text-white">
+              <Package className="size-6" aria-hidden="true" />
+            </div>
+          )}
+          {selected !== undefined && (
+            <span className={`absolute -top-1.5 -left-1.5 grid size-6 place-items-center rounded-full border-2 border-white shadow ${selected ? "bg-blue text-white" : "bg-white text-navy/30"}`}>
+              <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
+            </span>
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
@@ -79,7 +102,7 @@ export function ProductCard({ product, currency, actions }: { product: ProductLi
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-2 pl-14">
+      <div className="flex items-center justify-between gap-2 pl-[68px]">
         <p className={`font-display text-xs font-black leading-none ${product.totalQuantity > 0 ? "text-green" : "text-red"}`}>
           STOCK: {quantityText(product.totalQuantity)}
         </p>
@@ -90,7 +113,7 @@ export function ProductCard({ product, currency, actions }: { product: ProductLi
         )}
       </div>
       {product.stockSource && (
-        <p className="pl-14 text-[11px] font-semibold text-navy/60">
+        <p className="pl-[68px] text-[11px] font-semibold text-navy/60">
           {product.stockSource.supplierName} stock · {formatStockAge(product.stockSource.asOf)}
         </p>
       )}

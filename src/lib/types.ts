@@ -689,6 +689,8 @@ export type ProductListItem = {
   /** Matched by a scan (camera or hardware scanner) at Checkout — null when the product has none. */
   barcode: string | null;
   categoryName: string | null;
+  /** First website photo (thumbnail) — null/absent when the product has none. */
+  imageUrl?: string | null;
   /** Preview only for the Checkout cart — SERVER always recomputes the real total from the actual
    * Product row at checkout time, never trusts what this list showed. */
   sellingPriceCents: number;
