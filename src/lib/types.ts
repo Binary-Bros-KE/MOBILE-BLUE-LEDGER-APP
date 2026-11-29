@@ -124,6 +124,9 @@ export type MobileSessionInfo = {
   invoiceStockFromMainStore: boolean;
   /** Admin "Social posters" toggle — Poster buttons only show when true (SERVER refuses otherwise). */
   postersEnabled?: boolean;
+  /** The business has an online store — the Online Orders screen only shows then (absent on an
+   * older SERVER = no). */
+  onlineStore?: boolean;
   /** Mark Point (lib/mark-point.ts) — absent from an older SERVER, which reads as off. */
   markPointEnabled: boolean;
   markPoint: number | null;
@@ -1592,4 +1595,55 @@ export type PosterLinks = {
   /** null = no online store, so no posters. */
   storeUrl: string | null;
   items: Array<{ productId: string; name: string; slug: string | null; hasPhoto: boolean }>;
+};
+
+/** A website order (SERVER shop-order-service.ts OnlineOrderView) — read-only in the Owner App. */
+export type OnlineOrderStatus = "NEW" | "CONFIRMED" | "READY" | "PICKED_UP" | "SHIPPED" | "DELIVERED" | "COMPLETED" | "CANCELLED";
+
+export type OnlineOrderPayment = {
+  id: string;
+  paymentMethodName: string;
+  amountCents: number;
+  reference: string | null;
+  /** "online" when the customer paid on the website */
+  receivedBy: string;
+  receivedByName: string;
+  receivedAt: string;
+  notes: string | null;
+};
+
+export type OnlineOrder = {
+  id: string;
+  orderNumber: string;
+  status: OnlineOrderStatus;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string | null;
+  deliveryAddress: string | null;
+  notes: string | null;
+  deliveryMethodName: string | null;
+  deliveryFeeCents: number;
+  /** "mpesa_online" (paid / paying on the website) or "to_be_arranged" (pay later) */
+  paymentMethod: string;
+  deliveryType: "pickup" | "delivery";
+  items: { productId: string; name: string; unitPriceCents: number; qty: number; lineTotalCents: number }[];
+  subtotalCents: number;
+  totalCents: number;
+  currency: string;
+  seen: boolean;
+  createdAt: string;
+  linkedReceiptNumber: string | null;
+  payments: OnlineOrderPayment[];
+  paidCents: number;
+  balanceCents: number;
+  riderName: string | null;
+};
+
+export type OnlineOrderList = {
+  orders: OnlineOrder[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: Record<OnlineOrderStatus, number>;
+  unseen: number;
 };

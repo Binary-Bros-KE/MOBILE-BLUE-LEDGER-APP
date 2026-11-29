@@ -21,6 +21,7 @@ import { InvoicesTab } from "../tabs/InvoicesTab";
 import { ProductsTab } from "../tabs/ProductsTab";
 import { strictMarkPoint } from "@/lib/mark-point";
 import { PurchasesTab } from "../tabs/PurchasesTab";
+import { OnlineOrdersTab } from "../tabs/OnlineOrdersTab";
 import { PaymentsTab } from "../tabs/PaymentsTab";
 import { BillingNotice } from "../billing/BillingNotice";
 import { QuotationsTab } from "../tabs/QuotationsTab";
@@ -83,7 +84,7 @@ export function AppShell() {
 
   // Only Dashboard shows until real permissions arrive — no flash of tabs this employee doesn't
   // actually have access to while /mobile/me is still loading.
-  const groups = visibleNavGroups(session?.permissions, session?.isSuperAdmin ?? false);
+  const groups = visibleNavGroups(session?.permissions, session?.isSuperAdmin ?? false, session?.onlineStore ?? false);
   // Super Admin passes every check by definition — see visibleNavGroups.
   const can = (module: string, action: string): boolean =>
     (session?.isSuperAdmin ?? false) || (session?.permissions?.[module]?.includes(action) ?? false);
@@ -280,6 +281,7 @@ export function AppShell() {
           {activeTab === "stockLedger" && <StockLedgerTab />}
           {activeTab === "approvals" && <ApprovalsTab />}
           {activeTab === "workingHours" && <WorkingHoursTab />}
+          {activeTab === "onlineOrders" && <OnlineOrdersTab currency={session?.currency ?? "KES"} />}
           {activeTab === "payments" && <PaymentsTab licenseStatus={session?.billing?.licenseStatus ?? null} onBillingChanged={loadSession} />}
         </motion.main>
       </AnimatePresence>

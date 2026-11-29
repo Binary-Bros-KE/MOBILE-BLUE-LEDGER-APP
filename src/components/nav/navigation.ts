@@ -8,6 +8,7 @@ import {
   CreditCard,
   FileSpreadsheet,
   FileText,
+  Globe,
   LayoutDashboard,
   Package,
   Receipt,
@@ -46,6 +47,7 @@ export type TabKey =
   | "workingHours"
   | "settings"
   | "payments"
+  | "onlineOrders"
   | "reports";
 
 export type NavItem = {
@@ -64,6 +66,8 @@ export type NavItem = {
   /** Gated by MobileSessionInfo.isSuperAdmin instead of `permission` above — for a feature that's
    * inherently Super-Admin-exclusive (not a delegable module/action), e.g. Working Hours. */
   superAdminOnly?: boolean;
+  /** Only for a business with an online store (MobileSessionInfo.onlineStore) — on top of its permission. */
+  requiresOnlineStore?: boolean;
 };
 
 export type NavGroup = { title: string; items: NavItem[] };
@@ -88,6 +92,15 @@ export const navGroups: NavGroup[] = [
       // invoiceNumber set — DESKTOP gates them under the same "sales" permission, not a distinct one.
       { key: "invoices", label: "Invoices", icon: FileText, ready: true, permission: { module: "sales", action: "view" } },
       { key: "quotations", label: "Quotations", icon: FileSpreadsheet, ready: true, permission: { module: "quotations", action: "view" } },
+      // The website's orders, read-only — same online_store.view DESKTOP's Online Orders needs.
+      {
+        key: "onlineOrders",
+        label: "Online Orders",
+        icon: Globe,
+        ready: true,
+        permission: { module: "online_store", action: "view" },
+        requiresOnlineStore: true,
+      },
       { key: "transactions", label: "Transactions", icon: ArrowLeftRight, ready: true, permission: { module: "reports", action: "view" } },
       // Same permission DESKTOP's own customer.list()/rider.list() require — a cashier needs these
       // granted to even open Checkout's customer/delivery pickers there too, not just to see these
@@ -163,12 +176,17 @@ export const navGroups: NavGroup[] = [
  * other tab needs its own module+action present, or (for superAdminOnly tabs like Working Hours)
  * `isSuperAdmin` to be true. Drops any group left with zero visible items entirely, so an empty
  * "Team" heading never shows for a role with no employees.view. */
-export function visibleNavGroups(permissions: Record<string, string[]> | null | undefined, isSuperAdmin: boolean): NavGroup[] {
+export function visibleNavGroups(
+  permissions: Record<string, string[]> | null | undefined,
+  isSuperAdmin: boolean,
+  onlineStore = false,
+): NavGroup[] {
   const perms = permissions ?? {};
   return navGroups
     .map((group) => ({
       ...group,
       items: group.items.filter((item) => {
+        if (item.requiresOnlineStore && !onlineStore) return false;
         if (item.superAdminOnly) return isSuperAdmin;
         // A Super Admin has every permission by definition — never limited by the role's stored JSON
         // (same rule as SERVER's requireMobilePermission and DESKTOP's auth-service).

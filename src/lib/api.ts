@@ -31,6 +31,8 @@ import type {
   MpesaVerifyResult,
   MobileBusinessProfile,
   MobileCashUp,
+  OnlineOrder,
+  OnlineOrderList,
   MobileCategory,
   MobileCustomer,
   MobileCustomerDebt,
@@ -375,6 +377,11 @@ export const api = {
     request<ProductPerformanceReport>(
       `/mobile/reports/product-performance?startDate=${q.startDate}&endDate=${q.endDate}&timezoneOffsetMinutes=${q.timezoneOffsetMinutes}${q.locationId ? `&locationId=${encodeURIComponent(q.locationId)}` : ""}`,
     ),
+  listOnlineOrders: (q: { status?: string; search?: string; page?: number }) =>
+    request<OnlineOrderList>(
+      `/mobile/online-orders?${new URLSearchParams(Object.entries(q).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]])))}`,
+    ),
+  getOnlineOrder: (id: string) => request<OnlineOrder>(`/mobile/online-orders/${encodeURIComponent(id)}`),
   getPosterLinks: (productIds: string[]) => request<PosterLinks>(`/mobile/posters?productIds=${encodeURIComponent(productIds.join(","))}`),
   getDropshipPriceReport: (q: { startDate: string; endDate: string; timezoneOffsetMinutes: number; search?: string; direction?: string; outcome?: string; offset?: number }) =>
     request<DropshipPriceReport>(
