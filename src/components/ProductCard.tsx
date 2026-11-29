@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, ArchiveRestore, Boxes, Check, Image as ImageIcon, Package, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, Boxes, Package, Pencil } from "lucide-react";
 import { displayPriceCents, formatQuantity, priceUnitSuffix } from "@/lib/product-units";
 import { formatCents } from "@/lib/money";
 import type { ProductListItem } from "@/lib/types";
@@ -21,8 +21,6 @@ export type ProductCardActions = {
   onAdjustStock?: () => void;
   onEdit?: () => void;
   onToggleArchive?: () => void;
-  /** Social poster (website look) — offered to everyone who can see the product. */
-  onPoster?: () => void;
 };
 
 /** At-a-glance stock card — no tap-to-open-modal (unlike every other card in this app), since
@@ -37,13 +35,10 @@ export function ProductCard({
   product,
   currency,
   actions,
-  selected,
 }: {
   product: ProductListItem;
   currency: string;
   actions?: ProductCardActions;
-  /** Poster select mode: true/false draws a tick on the photo; undefined = not selecting. */
-  selected?: boolean;
 }) {
   const archived = product.status === "inactive";
   const flagTone = archived
@@ -58,7 +53,7 @@ export function ProductCard({
   const flagLabel = archived ? "Archived" : !product.trackStock ? "No stock tracking" : product.outOfStock ? "Out of Stock" : product.lowStock ? "Low Stock" : null;
   // A dropship-linked product's stock is its supplier's, so there's no Stock action to offer.
   const canAdjustStock = Boolean(actions?.onAdjustStock) && product.trackStock && !archived && !product.stockSource;
-  const hasActions = Boolean(canAdjustStock || actions?.onEdit || actions?.onToggleArchive || actions?.onPoster);
+  const hasActions = Boolean(canAdjustStock || actions?.onEdit || actions?.onToggleArchive);
 
   return (
     <div className={`flex w-full flex-col gap-1.5 rounded-lg bg-white p-4 shadow-sm ${archived ? "opacity-70" : ""}`}>
@@ -71,11 +66,6 @@ export function ProductCard({
             <div className="grid size-14 place-items-center rounded-lg bg-navy text-white">
               <Package className="size-6" aria-hidden="true" />
             </div>
-          )}
-          {selected !== undefined && (
-            <span className={`absolute -top-1.5 -left-1.5 grid size-6 place-items-center rounded-full border-2 border-white shadow ${selected ? "bg-blue text-white" : "bg-white text-navy/30"}`}>
-              <Check className="size-3.5" strokeWidth={3} aria-hidden="true" />
-            </span>
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -123,7 +113,6 @@ export function ProductCard({
         <div className="mt-1.5 flex gap-2 border-t border-dashed border-navy/15 pt-2.5">
           {canAdjustStock && actions?.onAdjustStock && <CardAction icon={Boxes} label="Stock" onClick={actions.onAdjustStock} primary />}
           {actions?.onEdit && <CardAction icon={Pencil} label="Edit" onClick={actions.onEdit} />}
-          {actions?.onPoster && !archived && <CardAction icon={ImageIcon} label="Poster" onClick={actions.onPoster} />}
           {actions?.onToggleArchive && (
             <CardAction icon={archived ? ArchiveRestore : Archive} label={archived ? "Restore" : "Archive"} onClick={actions.onToggleArchive} />
           )}

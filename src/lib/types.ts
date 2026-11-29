@@ -1590,11 +1590,14 @@ export type DropshipPriceReport = {
   total: number;
 };
 
-/** GET /mobile/posters — where each product's social poster lives (the online store draws it). */
-export type PosterLinks = {
+/** GET /mobile/posters/products — the website's products for the Posters tab (the online store
+ * draws each poster at <storeUrl>/poster?slug=…). */
+export type PosterProduct = { productId: string; name: string; slug: string; priceCents: number; photoUrl: string | null };
+export type PosterProducts = {
   /** null = no online store, so no posters. */
   storeUrl: string | null;
-  items: Array<{ productId: string; name: string; slug: string | null; hasPhoto: boolean }>;
+  /** website price, not the POS price */
+  products: PosterProduct[];
 };
 
 /** A website order (SERVER shop-order-service.ts OnlineOrderView) — read-only in the Owner App. */

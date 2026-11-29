@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   FileText,
   Globe,
+  Image as ImageIcon,
   LayoutDashboard,
   Package,
   Receipt,
@@ -48,6 +49,7 @@ export type TabKey =
   | "settings"
   | "payments"
   | "onlineOrders"
+  | "posters"
   | "reports";
 
 export type NavItem = {
@@ -68,6 +70,8 @@ export type NavItem = {
   superAdminOnly?: boolean;
   /** Only for a business with an online store (MobileSessionInfo.onlineStore) — on top of its permission. */
   requiresOnlineStore?: boolean;
+  /** Only for a business with the admin "Social posters" toggle (MobileSessionInfo.postersEnabled). */
+  requiresPosters?: boolean;
 };
 
 export type NavGroup = { title: string; items: NavItem[] };
@@ -139,6 +143,21 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
+    title: "Marketing",
+    items: [
+      // Social posters of website products — drawn by the online store, so it needs one too.
+      {
+        key: "posters",
+        label: "Posters",
+        icon: ImageIcon,
+        ready: true,
+        permission: { module: "products", action: "view" },
+        requiresOnlineStore: true,
+        requiresPosters: true,
+      },
+    ],
+  },
+  {
     title: "Insights",
     // Same grant DESKTOP's own Inventory/Products reports require.
     items: [{ key: "reports", label: "Inventory Report", icon: BarChart3, ready: true, permission: { module: "reports", action: "view" } }],
@@ -180,6 +199,7 @@ export function visibleNavGroups(
   permissions: Record<string, string[]> | null | undefined,
   isSuperAdmin: boolean,
   onlineStore = false,
+  postersEnabled = false,
 ): NavGroup[] {
   const perms = permissions ?? {};
   return navGroups
@@ -187,6 +207,7 @@ export function visibleNavGroups(
       ...group,
       items: group.items.filter((item) => {
         if (item.requiresOnlineStore && !onlineStore) return false;
+        if (item.requiresPosters && !postersEnabled) return false;
         if (item.superAdminOnly) return isSuperAdmin;
         // A Super Admin has every permission by definition — never limited by the role's stored JSON
         // (same rule as SERVER's requireMobilePermission and DESKTOP's auth-service).

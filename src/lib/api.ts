@@ -70,7 +70,7 @@ import type {
   ProductInput,
   ProductListItem,
   DropshipPriceReport,
-  PosterLinks,
+  PosterProducts,
   ProductPerformanceReport,
   PurchaseDetail,
   PurchasePaymentInput,
@@ -382,7 +382,8 @@ export const api = {
       `/mobile/online-orders?${new URLSearchParams(Object.entries(q).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]])))}`,
     ),
   getOnlineOrder: (id: string) => request<OnlineOrder>(`/mobile/online-orders/${encodeURIComponent(id)}`),
-  getPosterLinks: (productIds: string[]) => request<PosterLinks>(`/mobile/posters?productIds=${encodeURIComponent(productIds.join(","))}`),
+  listPosterProducts: (search?: string) =>
+    request<PosterProducts>(`/mobile/posters/products${search ? `?search=${encodeURIComponent(search)}` : ""}`),
   getDropshipPriceReport: (q: { startDate: string; endDate: string; timezoneOffsetMinutes: number; search?: string; direction?: string; outcome?: string; offset?: number }) =>
     request<DropshipPriceReport>(
       `/mobile/reports/dropship-prices?${new URLSearchParams(Object.entries(q).flatMap(([k, v]) => (v === undefined || v === "" ? [] : [[k, String(v)]])))}`,
