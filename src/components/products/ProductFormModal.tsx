@@ -76,8 +76,8 @@ function emptyForm(options: ProductManageOptions): FormState {
  * Add or edit a product — the day-to-day subset of DESKTOP's own Product form. Everything that sells
  * (name, prices, tax, stock settings) is here; online-store content, variants, images and brand stay
  * on DESKTOP, and an edit from here never touches them (SERVER only writes the fields this form
- * sends). SKU can be left blank on create — SERVER mints one in the same device-tagged scheme
- * DESKTOP uses ("PROD-M3-000012"), so it can never collide with a desktop-minted SKU.
+ * sends). The SKU is never typed: SERVER mints it in the same device-tagged scheme DESKTOP uses
+ * ("PROD-M3-000012"), so it can never collide with a desktop-minted SKU.
  *
  * `productId` null = create (with optional opening stock at one location); set = edit, which loads
  * the product's current values first.
@@ -275,7 +275,6 @@ export function ProductFormModal({
 
     const body: ProductInput = {
       name: form.name.trim(),
-      sku: form.sku.trim() || undefined,
       barcode: form.barcode.trim() || null,
       categoryId: form.categoryId || null,
       storefrontId: form.storefrontId === ALL_STOREFRONTS ? null : form.storefrontId,
@@ -337,7 +336,7 @@ export function ProductFormModal({
   }
 
   return (
-    <BottomSheet title={isEdit ? "Edit Product" : "Add Product"} subtitle={isEdit ? form.sku : "Leave SKU blank to auto-number it."} onClose={onClose}>
+    <BottomSheet title={isEdit ? "Edit Product" : "Add Product"} subtitle={isEdit ? form.sku : "The SKU is numbered automatically."} onClose={onClose}>
       {loading ? (
         <p className="py-10 text-center text-sm text-navy/50">Loading…</p>
       ) : (
@@ -368,8 +367,8 @@ export function ProductFormModal({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <SheetField label={isEdit ? "SKU" : "SKU (optional)"}>
-              <input value={form.sku} onChange={(e) => set("sku", e.target.value.toUpperCase())} placeholder="Auto" className={sheetInputClass} />
+            <SheetField label="SKU (automatic)">
+              <input value={form.sku} readOnly disabled placeholder="Assigned when saved" className={`${sheetInputClass} opacity-60`} />
             </SheetField>
             <SheetField label="Barcode (optional)">
               <div className="flex gap-1.5">
