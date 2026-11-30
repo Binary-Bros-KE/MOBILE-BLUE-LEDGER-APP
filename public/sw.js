@@ -58,3 +58,34 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(request).then((cached) => cached ?? Response.error())),
   );
 });
+
+// "New sale" notifications (SERVER services/sale-notification-service.ts; switched on per phone in
+// Settings → Sale Notifications). The payload is { title, body, tag, url }.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Blue Ledger", {
+      body: data.body || "",
+      tag: data.tag,
+      icon: "/BLUE_LEDGER.png",
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+// Tapping one brings the app forward (or opens it).
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || "/", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((client) => client.url.startsWith(self.location.origin));
+      return open ? open.focus() : self.clients.openWindow(target);
+    }),
+  );
+});

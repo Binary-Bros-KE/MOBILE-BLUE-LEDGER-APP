@@ -101,6 +101,8 @@ import type {
   WorkingHoursListItem,
   WorkingHoursConfig,
   WorkingHoursUpsertInput,
+  SalePushScope,
+  SalePushStatus,
 } from "./types";
 import { timezoneOffsetMinutes } from "./period";
 
@@ -229,6 +231,13 @@ export const api = {
       `/mobile/dashboard?period=${period}&timezoneOffsetMinutes=${timezoneOffsetMinutes()}${locationId ? `&locationId=${encodeURIComponent(locationId)}` : ""}`,
     ),
   getMe: () => request<MobileSessionInfo>("/mobile/me"),
+  getSalePushStatus: (endpoint?: string) =>
+    request<SalePushStatus>(`/mobile/push/sales${endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : ""}`),
+  subscribeSalePush: (body: { subscription: PushSubscriptionJSON; scope: SalePushScope }) =>
+    request<SalePushStatus>("/mobile/push/sales/subscribe", { method: "POST", body: JSON.stringify(body) }),
+  unsubscribeSalePush: (endpoint: string) =>
+    request<SalePushStatus>("/mobile/push/sales/unsubscribe", { method: "POST", body: JSON.stringify({ endpoint }) }),
+  testSalePush: (endpoint: string) => request<{ sent: boolean }>("/mobile/push/sales/test", { method: "POST", body: JSON.stringify({ endpoint }) }),
   listEmployees: () => request<Employee[]>("/mobile/employees"),
   getEmployeeSalaries: (employeeId: string) => request<Salary[]>(`/mobile/employees/${employeeId}/salaries`),
   listRoles: () => request<MobileRole[]>("/mobile/roles"),

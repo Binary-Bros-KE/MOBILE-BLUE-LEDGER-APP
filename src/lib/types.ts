@@ -1650,3 +1650,12 @@ export type OnlineOrderList = {
   counts: Record<OnlineOrderStatus, number>;
   unseen: number;
 };
+
+/** "New sale" notifications for this phone — SERVER services/sale-notification-service.ts. */
+export type SalePushScope = "all" | "phone";
+export type SalePushStatus = {
+  available: boolean;
+  publicKey: string | null;
+  subscribed: boolean;
+  scope: SalePushScope;
+};

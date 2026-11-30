@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import type { MobileBusinessProfile, MobilePaymentMethodAdmin, MobileSettings, MobileStorefrontDetails } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
 import { MpesaVerificationSettings } from "../mpesa/MpesaVerification";
+import { SaleNotificationsCard } from "../settings/SaleNotificationsCard";
 
 /**
  * Business Profile, each storefront's receipt details, and payment methods — the day-to-day subset
@@ -14,11 +15,13 @@ import { MpesaVerificationSettings } from "../mpesa/MpesaVerification";
  * its next heartbeat; storefront and payment-method changes on its next sync.
  */
 export function SettingsTab({
+  isSuperAdmin,
   canEditProfile,
   canEditStorefronts,
   canCreatePaymentMethod,
   canEditPaymentMethods,
 }: {
+  isSuperAdmin: boolean;
   canEditProfile: boolean;
   canEditStorefronts: boolean;
   canCreatePaymentMethod: boolean;
@@ -72,6 +75,8 @@ export function SettingsTab({
     <div className="space-y-4 px-4 py-4 pb-10">
       {notice && <div className="rounded border border-green/30 bg-green/10 px-4 py-3 text-sm font-semibold text-green">{notice}</div>}
       {error && <div className="rounded border border-red/30 bg-red/10 px-4 py-3 text-sm font-semibold text-red">{error}</div>}
+
+      {isSuperAdmin && <SaleNotificationsCard />}
 
       <Section icon={Building2} title="Business Profile">
         <div className="space-y-0.5 text-xs text-navy/70">
