@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Plus, Receipt, Trash2, X } from "lucide-react";
+import { Plus, Wrench, Trash2, X } from "lucide-react";
 import type { ServiceChargeDraft } from "@/lib/types";
 
 export function emptyServiceChargeDraft(): ServiceChargeDraft {
@@ -60,7 +60,7 @@ export function ServiceChargesModal({
         <div className="mb-4 flex items-start justify-between">
           <div>
             <p className="flex items-center gap-1.5 font-display text-lg text-navy">
-              <Receipt className="size-4 text-blue" aria-hidden="true" />
+              <Wrench className="size-4 text-blue" aria-hidden="true" />
               Service Charges
             </p>
             <p className="text-xs text-navy/50">Named fees are added to this document&apos;s total.</p>

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { displayPriceCents, formatQuantity, priceUnitSuffix } from "@/lib/product-units";
-import { ChevronRight, PauseCircle, Plus, Receipt, ScanLine, Search, ShoppingCart, Store, Trash2, Truck, UserRound, X } from "lucide-react";
+import { ChevronRight, PauseCircle, Plus, Wrench, ScanLine, Search, ShoppingCart, Store, Trash2, Truck, UserRound, X } from "lucide-react";
 import { api, ApiError, isOfflineError } from "@/lib/api";
 import { effectiveUnitPriceCents, lineAmountInSaleUnit, linePriceInSaleUnitCents, linePriceOverrideCents, naturalUnitPriceCents, serviceChargeDraftsToInputs, sumServiceChargeDraftFeeCents } from "@/lib/cart-totals";
 import { formatCents, unitCostToTotalCents } from "@/lib/money";
@@ -568,7 +568,7 @@ export function CheckoutTab({
             title={serviceCharges.length > 0 ? "Edit service charges" : "Add a service charge"}
             className={`relative grid w-11 flex-none place-items-center rounded-lg border border-dashed ${serviceCharges.length > 0 ? "border-blue/30 bg-blue/5 text-blue" : "border-navy/15 bg-white text-navy/40"}`}
           >
-            <Receipt className="size-4" aria-hidden="true" />
+            <Wrench className="size-4" aria-hidden="true" />
             {serviceCharges.length > 0 && (
               <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-blue px-1 text-[10px] font-bold leading-4 text-white">
                 {serviceCharges.length}
@@ -598,7 +598,7 @@ export function CheckoutTab({
             )}
             {serviceCharges.length > 0 && (
               <span className="flex min-w-0 max-w-full items-center gap-1 rounded-full border border-blue/30 bg-blue/5 py-0.5 pl-2.5 pr-1 text-xs font-bold text-navy">
-                <Receipt className="size-3 flex-none text-blue" aria-hidden="true" />
+                <Wrench className="size-3 flex-none text-blue" aria-hidden="true" />
                 <button type="button" onClick={() => setServiceChargesModalOpen(true)} className="min-w-0 truncate text-left">
                   {serviceCharges.length} service charge{serviceCharges.length > 1 ? "s" : ""}
                   {serviceChargeFeeCents > 0 && <span className="text-navy/50"> · {formatCents(serviceChargeFeeCents, currency)}</span>}

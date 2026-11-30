@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { ChevronRight, Loader2, Receipt, Truck, UserRound, X } from "lucide-react";
+import { ChevronRight, Loader2, Wrench, Truck, UserRound, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { buildCartFromEditableItems, computeCartTotals, lineAmountInSaleUnit, linePriceOverrideCents, serviceChargeDraftsToInputs, serviceChargeInputsToDrafts, sumServiceChargeDraftFeeCents } from "@/lib/cart-totals";
 import { formatCents, unitCostToTotalCents } from "@/lib/money";
@@ -279,7 +279,7 @@ export function QuotationFormModal({
               }}
               className="mb-2 flex w-full cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-blue/30 bg-blue/5 px-3 py-2.5 text-left"
             >
-              <Receipt className="size-4 flex-none text-blue" aria-hidden="true" />
+              <Wrench className="size-4 flex-none text-blue" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate text-sm font-bold text-navy">
                 {serviceCharges.length} service charge{serviceCharges.length > 1 ? "s" : ""}
                 {serviceChargeFeeCents > 0 && <span className="text-navy/50"> · {formatCents(serviceChargeFeeCents, currency)}</span>}
@@ -302,7 +302,7 @@ export function QuotationFormModal({
               onClick={() => setServiceChargesModalOpen(true)}
               className="mb-2 flex w-full items-center gap-1.5 rounded-lg border border-dashed border-navy/15 bg-white px-3 py-2.5 text-left"
             >
-              <Receipt className="size-4 flex-none text-navy/40" aria-hidden="true" />
+              <Wrench className="size-4 flex-none text-navy/40" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy/50">Add a service charge</span>
               <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
             </button>
