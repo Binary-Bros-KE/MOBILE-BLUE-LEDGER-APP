@@ -539,97 +539,81 @@ export function CheckoutTab({
       )}
 
       <div className="px-4 pb-2">
-        <button
-          type="button"
-          onClick={() => setCustomerPickerOpen(true)}
-          className="flex w-full items-center gap-1.5 rounded-lg border border-dashed border-navy/15 bg-white px-3 py-2.5 text-left"
-        >
-          <UserRound className="size-4 flex-none text-blue" aria-hidden="true" />
-          <span className="min-w-0 flex-1 truncate text-sm font-bold text-navy">{customerLabel}</span>
-          <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
-        </button>
-
-        {delivery ? (
-          // A <div>, not a <button> — it contains its own "remove" <button> below, and a <button>
-          // can never validly contain another <button> (React logged a hydration error over this
-          // exact nesting: "Warning: In HTML, <button> cannot be a descendant of <button>" — caught
-          // live, 2026-08-25). role="button" keeps this row keyboard/screen-reader operable without
-          // the invalid nesting.
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setDeliveryModalOpen(true)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") setDeliveryModalOpen(true);
-            }}
-            className="mt-1.5 flex w-full cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-blue/30 bg-blue/5 px-3 py-2.5 text-left"
+        {/* Customer takes the row; delivery and service charges are icon buttons beside it, and only
+            take a line of their own (a removable chip below) once something has been added. */}
+        <div className="flex items-stretch gap-1.5">
+          <button
+            type="button"
+            onClick={() => setCustomerPickerOpen(true)}
+            className="flex min-w-0 flex-1 items-center gap-1.5 rounded-lg border border-dashed border-navy/15 bg-white px-3 py-2.5 text-left"
           >
-            <Truck className="size-4 flex-none text-blue" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-sm font-bold text-navy">
-              Delivery to {delivery.town || delivery.physicalAddress}
-              {deliveryFeeCents > 0 && <span className="text-navy/50"> · {formatCents(deliveryFeeCents, currency)}</span>}
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setDelivery(null);
-              }}
-              aria-label="Remove delivery"
-              className="grid size-6 flex-none place-items-center rounded-full text-navy/40 hover:bg-white hover:text-red"
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
+            <UserRound className="size-4 flex-none text-blue" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-sm font-bold text-navy">{customerLabel}</span>
+            <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
+          </button>
           <button
             type="button"
             onClick={() => setDeliveryModalOpen(true)}
-            className="mt-1.5 flex w-full items-center gap-1.5 rounded-lg border border-dashed border-navy/15 bg-white px-3 py-2.5 text-left"
+            aria-label={delivery ? "Edit delivery" : "Add delivery for this sale"}
+            title={delivery ? "Edit delivery" : "Add delivery"}
+            className={`relative grid w-11 flex-none place-items-center rounded-lg border border-dashed ${delivery ? "border-blue/30 bg-blue/5 text-blue" : "border-navy/15 bg-white text-navy/40"}`}
           >
-            <Truck className="size-4 flex-none text-navy/40" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy/50">Add delivery for this sale</span>
-            <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
+            <Truck className="size-4" aria-hidden="true" />
+            {delivery && <span className="absolute right-1 top-1 size-2 rounded-full bg-blue" aria-hidden="true" />}
           </button>
-        )}
-
-        {serviceCharges.length > 0 ? (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => setServiceChargesModalOpen(true)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") setServiceChargesModalOpen(true);
-            }}
-            className="mt-1.5 flex w-full cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-blue/30 bg-blue/5 px-3 py-2.5 text-left"
-          >
-            <Receipt className="size-4 flex-none text-blue" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-sm font-bold text-navy">
-              {serviceCharges.length} service charge{serviceCharges.length > 1 ? "s" : ""}
-              {serviceChargeFeeCents > 0 && <span className="text-navy/50"> · {formatCents(serviceChargeFeeCents, currency)}</span>}
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setServiceCharges([]);
-              }}
-              aria-label="Remove service charges"
-              className="grid size-6 flex-none place-items-center rounded-full text-navy/40 hover:bg-white hover:text-red"
-            >
-              <X className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
           <button
             type="button"
             onClick={() => setServiceChargesModalOpen(true)}
-            className="mt-1.5 flex w-full items-center gap-1.5 rounded-lg border border-dashed border-navy/15 bg-white px-3 py-2.5 text-left"
+            aria-label={serviceCharges.length > 0 ? "Edit service charges" : "Add a service charge"}
+            title={serviceCharges.length > 0 ? "Edit service charges" : "Add a service charge"}
+            className={`relative grid w-11 flex-none place-items-center rounded-lg border border-dashed ${serviceCharges.length > 0 ? "border-blue/30 bg-blue/5 text-blue" : "border-navy/15 bg-white text-navy/40"}`}
           >
-            <Receipt className="size-4 flex-none text-navy/40" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy/50">Add a service charge</span>
-            <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
+            <Receipt className="size-4" aria-hidden="true" />
+            {serviceCharges.length > 0 && (
+              <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-blue px-1 text-[10px] font-bold leading-4 text-white">
+                {serviceCharges.length}
+              </span>
+            )}
           </button>
+        </div>
+
+        {(delivery || serviceCharges.length > 0) && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {delivery && (
+              <span className="flex min-w-0 max-w-full items-center gap-1 rounded-full border border-blue/30 bg-blue/5 py-0.5 pl-2.5 pr-1 text-xs font-bold text-navy">
+                <Truck className="size-3 flex-none text-blue" aria-hidden="true" />
+                <button type="button" onClick={() => setDeliveryModalOpen(true)} className="min-w-0 truncate text-left">
+                  {delivery.town || delivery.physicalAddress}
+                  {deliveryFeeCents > 0 && <span className="text-navy/50"> · {formatCents(deliveryFeeCents, currency)}</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDelivery(null)}
+                  aria-label="Remove delivery"
+                  className="grid size-5 flex-none place-items-center rounded-full text-navy/40 hover:bg-white hover:text-red"
+                >
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              </span>
+            )}
+            {serviceCharges.length > 0 && (
+              <span className="flex min-w-0 max-w-full items-center gap-1 rounded-full border border-blue/30 bg-blue/5 py-0.5 pl-2.5 pr-1 text-xs font-bold text-navy">
+                <Receipt className="size-3 flex-none text-blue" aria-hidden="true" />
+                <button type="button" onClick={() => setServiceChargesModalOpen(true)} className="min-w-0 truncate text-left">
+                  {serviceCharges.length} service charge{serviceCharges.length > 1 ? "s" : ""}
+                  {serviceChargeFeeCents > 0 && <span className="text-navy/50"> · {formatCents(serviceChargeFeeCents, currency)}</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setServiceCharges([])}
+                  aria-label="Remove service charges"
+                  className="grid size-5 flex-none place-items-center rounded-full text-navy/40 hover:bg-white hover:text-red"
+                >
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              </span>
+            )}
+          </div>
         )}
       </div>
 
