@@ -1659,3 +1659,56 @@ export type SalePushStatus = {
   subscribed: boolean;
   scope: SalePushScope;
 };
+
+/** Goods Received (SERVER mobile-goods-received-service.ts, DESKTOP's stock receipts). */
+export type GoodsReceivedDestination = "main_store" | "storefront" | "main_store_transfer" | "location_transfer" | "main_store_return";
+
+export type GoodsReceivedTarget = {
+  destination: GoodsReceivedDestination;
+  /** receiving storefront (storefront / main_store_transfer / location_transfer) */
+  locationId?: string | null;
+  /** sending storefront (location_transfer / main_store_return) */
+  fromLocationId?: string | null;
+  /** main_store only — the storefront it's earmarked for; null = unallocated */
+  allocationStorefrontId?: string | null;
+};
+
+export type GoodsReceivedInput = GoodsReceivedTarget & {
+  id: string;
+  notes: string | null;
+  /** quantity in the product's base unit */
+  items: Array<{ productId: string; quantity: number }>;
+};
+
+/** current = what the receiving side holds now; available = what the sending side can give (null = no sending side). */
+export type GoodsReceivedPreview = { items: Array<{ productId: string; current: number; available: number | null }> };
+
+export type GoodsReceivedListItem = {
+  id: string;
+  receiptNumber: string;
+  locationName: string;
+  allocationStorefrontName: string | null;
+  sourceType: "purchase" | "transfer" | "location_transfer";
+  transferFromLocationName: string | null;
+  receivedByName: string;
+  itemCount: number;
+  totalQuantityReceived: number;
+  notes: string | null;
+  createdAt: string;
+};
+
+export type GoodsReceivedList = { receipts: GoodsReceivedListItem[]; total: number };
+
+export type GoodsReceivedNote = GoodsReceivedListItem & {
+  items: Array<{
+    productId: string;
+    productName: string;
+    sku: string;
+    quantityReceived: number;
+    previousQuantity: number;
+    newQuantity: number;
+    /** the sending side's before/after (null for new stock) */
+    mainStorePreviousQuantity: number | null;
+    mainStoreNewQuantity: number | null;
+  }>;
+};

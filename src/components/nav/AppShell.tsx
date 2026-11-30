@@ -23,6 +23,7 @@ import { strictMarkPoint } from "@/lib/mark-point";
 import { PurchasesTab } from "../tabs/PurchasesTab";
 import { OnlineOrdersTab } from "../tabs/OnlineOrdersTab";
 import { PostersTab } from "../tabs/PostersTab";
+import { GoodsReceivedTab } from "../tabs/GoodsReceivedTab";
 import { PaymentsTab } from "../tabs/PaymentsTab";
 import { BillingNotice } from "../billing/BillingNotice";
 import { QuotationsTab } from "../tabs/QuotationsTab";
@@ -285,6 +286,14 @@ export function AppShell() {
             />
           )}
           {activeTab === "stockLedger" && <StockLedgerTab />}
+          {activeTab === "goodsReceived" && (
+            <GoodsReceivedTab
+              canCreate={can("inventory", "edit")}
+              canReceiveIntoMainStore={can("main_store", "edit")}
+              canTransfer={can("stock_transfers", "create")}
+              branchScope={session?.isSuperAdmin ? null : (session?.branchId ?? null)}
+            />
+          )}
           {activeTab === "approvals" && <ApprovalsTab />}
           {activeTab === "workingHours" && <WorkingHoursTab />}
           {activeTab === "onlineOrders" && <OnlineOrdersTab currency={session?.currency ?? "KES"} />}

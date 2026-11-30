@@ -71,6 +71,11 @@ import type {
   ProductListItem,
   DropshipPriceReport,
   PosterProducts,
+  GoodsReceivedInput,
+  GoodsReceivedList,
+  GoodsReceivedNote,
+  GoodsReceivedPreview,
+  GoodsReceivedTarget,
   ProductPerformanceReport,
   PurchaseDetail,
   PurchasePaymentInput,
@@ -377,6 +382,18 @@ export const api = {
   /** `id` minted client-side, resent unchanged on retry. */
   recordStockTransfer: (body: { id: string; fromLocationId: string; toLocationId: string; items: Array<{ productId: string; quantity: number }>; notes: string | null }) =>
     request<{ transferId: string; lineCount: number }>("/mobile/stock-transfers", { method: "POST", body: JSON.stringify(body) }),
+  listGoodsReceived: (params: { search?: string; page?: number }) => {
+    const q = new URLSearchParams();
+    if (params.search) q.set("search", params.search);
+    if (params.page) q.set("page", String(params.page));
+    return request<GoodsReceivedList>(`/mobile/goods-received${q.size ? `?${q}` : ""}`);
+  },
+  getGoodsReceived: (id: string) => request<GoodsReceivedNote>(`/mobile/goods-received/${encodeURIComponent(id)}`),
+  previewGoodsReceived: (body: GoodsReceivedTarget & { productIds: string[] }) =>
+    request<GoodsReceivedPreview>("/mobile/goods-received/preview", { method: "POST", body: JSON.stringify(body) }),
+  /** `id` minted once per form, resent unchanged on retry. */
+  createGoodsReceived: (body: GoodsReceivedInput) =>
+    request<GoodsReceivedNote>("/mobile/goods-received", { method: "POST", body: JSON.stringify(body) }),
   recordStockAdjustment: (body: StockAdjustmentInput) =>
     request<StockAdjustmentResult>("/mobile/stock-adjustments", { method: "POST", body: JSON.stringify(body) }),
   listPaymentMethods: () => request<PaymentMethodOption[]>("/mobile/payment-methods"),

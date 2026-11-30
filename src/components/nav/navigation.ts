@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   Package,
+  PackageCheck,
   Receipt,
   Settings,
   ShieldCheck,
@@ -39,6 +40,7 @@ export type TabKey =
   | "suppliers"
   | "expenses"
   | "stockLedger"
+  | "goodsReceived"
   | "employees"
   | "roles"
   | "customers"
@@ -139,6 +141,8 @@ export const navGroups: NavGroup[] = [
       // (see DESKTOP's role-service.ts), so they never see supplier balances here either.
       { key: "suppliers", label: "Suppliers", icon: Store, ready: true, permission: { module: "suppliers", action: "view" } },
       { key: "expenses", label: "Expenses", icon: Wallet, ready: true, permission: { module: "expenses", action: "view" } },
+      // DESKTOP's Goods Received: receive many products in one batch (inventory.edit to record).
+      { key: "goodsReceived", label: "Goods Received", icon: PackageCheck, ready: true, permission: { module: "inventory", action: "view" } },
       { key: "stockLedger", label: "Stock Ledger", icon: Warehouse, ready: true, permission: { module: "inventory", action: "view" } },
     ],
   },
