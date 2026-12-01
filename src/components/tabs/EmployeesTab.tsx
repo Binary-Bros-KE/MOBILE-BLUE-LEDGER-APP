@@ -13,6 +13,8 @@ const ALL_FILTER = "__all__";
 // A distinct bucket from ALL_FILTER — this one narrows down to employees with no single assigned
 // storefront (branchName null), not "don't filter at all".
 const NO_BRANCH_FILTER = "__no_branch__";
+// Terminated staff stay out of every other view (DESKTOP's Employees screen does the same).
+const TERMINATED_FILTER = "__terminated__";
 
 /** Directory + system-access management (add staff, reset PINs, suspend/reactivate, change role or
  * storefront). `canCreate`/`canEdit` are the viewer's employees.create/edit grants — the same
@@ -84,12 +86,15 @@ export function EmployeesTab({
   }, [employees]);
 
   const hasNoBranchEmployees = useMemo(() => employees?.some((e) => !e.branchName) ?? false, [employees]);
+  const hasTerminatedEmployees = useMemo(() => employees?.some((e) => e.status === "terminated") ?? false, [employees]);
 
   const filteredEmployees = useMemo(() => {
     if (!employees) return null;
-    if (branchFilter === ALL_FILTER) return employees;
-    if (branchFilter === NO_BRANCH_FILTER) return employees.filter((e) => !e.branchName);
-    return employees.filter((e) => e.branchName === branchFilter);
+    if (branchFilter === TERMINATED_FILTER) return employees.filter((e) => e.status === "terminated");
+    const current = employees.filter((e) => e.status !== "terminated");
+    if (branchFilter === ALL_FILTER) return current;
+    if (branchFilter === NO_BRANCH_FILTER) return current.filter((e) => !e.branchName);
+    return current.filter((e) => e.branchName === branchFilter);
   }, [employees, branchFilter]);
 
   return (
@@ -105,6 +110,13 @@ export function EmployeesTab({
               label="All Storefronts"
               active={branchFilter === NO_BRANCH_FILTER}
               onClick={() => setBranchFilter(NO_BRANCH_FILTER)}
+            />
+          )}
+          {hasTerminatedEmployees && (
+            <FilterChip
+              label="Terminated"
+              active={branchFilter === TERMINATED_FILTER}
+              onClick={() => setBranchFilter(TERMINATED_FILTER)}
             />
           )}
         </div>
