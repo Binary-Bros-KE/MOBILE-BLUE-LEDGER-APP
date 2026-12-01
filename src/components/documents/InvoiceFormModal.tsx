@@ -168,10 +168,10 @@ export function InvoiceFormModal({
         setCustomers(customerList);
         setRiders(riderList);
         setSuppliers(supplierList);
-        if (methods.length > 0) setPaymentMethodId((current) => current || (methods[0] as PaymentMethodOption).id);
+        if (!requestMode && methods.length > 0) setPaymentMethodId((current) => current || (methods[0] as PaymentMethodOption).id);
       })
       .catch((err) => setLoadError(err instanceof ApiError ? err.message : "Could not load products or payment methods."));
-  }, []);
+  }, [requestMode]);
 
   useEffect(() => {
     if (!requestMode || !customerId) return;
@@ -308,8 +308,8 @@ export function InvoiceFormModal({
         return;
       }
       if (payMode === "cash_before_delivery") {
-        if (!paymentMethodId) {
-          setSubmitError("Choose how the customer paid.");
+        if (!selectedPaymentMethod) {
+          setSubmitError("Choose a payment method.");
           return;
         }
         if (selectedPaymentMethod?.requiresReference && !initialPaymentReference.trim()) {
@@ -741,7 +741,14 @@ export function InvoiceFormModal({
                         key={mode}
                         type="button"
                         disabled={Boolean(editId) && mode === "cash_before_delivery"}
-                        onClick={() => setPayMode(mode)}
+                        onClick={() => {
+                          if (mode === "cash_before_delivery" && mode !== payMode) {
+                            setPaymentMethodId("");
+                            setInitialPaymentReference("");
+                            setMpesaVerifications({});
+                          }
+                          setPayMode(mode);
+                        }}
                         className={`rounded-md px-2 py-2 text-xs font-bold disabled:opacity-40 ${payMode === mode ? "bg-white text-navy shadow-sm" : "text-navy/50"}`}
                       >
                         {label}
@@ -790,10 +797,13 @@ export function InvoiceFormModal({
                     <div className="mt-2 space-y-2">
                       <p className="text-xs font-semibold text-navy/70">The customer pays the full {formatCents(grandTotalCents, currency)} now.</p>
                       <select
+                        aria-label="Payment method"
+                        required
                         value={paymentMethodId}
                         onChange={(e) => setPaymentMethodId(e.target.value)}
                         className="h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
                       >
+                        <option value="" disabled>Choose payment method</option>
                         {(paymentMethods ?? []).map((method) => (
                           <option key={method.id} value={method.id}>
                             {method.name}
