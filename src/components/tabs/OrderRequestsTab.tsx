@@ -76,7 +76,7 @@ function when(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-/** "Paid before delivery · M-Pesa" or "Pay within 14 days" — at a glance on cards and the sheet. */
+/** "PAID · MPESA" or "Pay within 14 days" — at a glance on cards and the sheet. */
 function PaymentLine({ order }: { order: OrderRequestListItem }) {
   if (!order.payment) return null;
   const paid = order.payment.kind === "cash_before_delivery";
@@ -84,7 +84,7 @@ function PaymentLine({ order }: { order: OrderRequestListItem }) {
   return (
     <span className={"inline-flex max-w-full items-center gap-1.5 rounded-full border border-dotted bg-transparent px-2.5 py-1 text-xs font-bold " + (paid ? "border-green text-green" : "border-navy/50 text-navy/70")}>
       <Icon className="size-3.5 flex-none" aria-hidden="true" />
-      <span>{order.payment.kind === "cash_before_delivery" ? "Paid before delivery · " + order.payment.methodName : "Pay within " + order.payment.days + " days"}</span>
+      <span>{order.payment.kind === "cash_before_delivery" ? "PAID · " + order.payment.methodName.toUpperCase().replace(/M-PESA/g, "MPESA") : "Pay within " + order.payment.days + " days"}</span>
     </span>
   );
 }
