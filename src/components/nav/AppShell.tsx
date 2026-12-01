@@ -199,6 +199,10 @@ export function AppShell() {
   }, [session]);
 
   function setActiveTab(tab: TabKey) {
+    // Every way in (menu, dashboard cards, notification links) goes through here: a menu tab this
+    // employee can't see never opens, whatever links to it.
+    const isMenuTab = navGroups.some((group) => group.items.some((item) => item.key === tab));
+    if (session && isMenuTab && !groups.some((group) => group.items.some((item) => item.key === tab))) return;
     setActiveTabState(tab);
     if (typeof window !== "undefined") localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
   }

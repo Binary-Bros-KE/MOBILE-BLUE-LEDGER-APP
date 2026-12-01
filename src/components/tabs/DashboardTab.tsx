@@ -25,7 +25,13 @@ export function DashboardTab({ session, onNavigate }: { session: MobileSessionIn
     return <CashierDashboardTab branchId={session?.branchId ?? null} branchName={session?.branchName ?? null} onNavigate={onNavigate} />;
   }
   if (variant === "storekeeper") {
-    return <StorekeeperDashboardTab branchId={session?.branchId ?? null} branchName={session?.branchName ?? null} onNavigate={onNavigate} />;
+    return <StorekeeperDashboardTab
+        branchId={session?.branchId ?? null}
+        branchName={session?.branchName ?? null}
+        onNavigate={onNavigate}
+        // Same grant SERVER's GET /mobile/purchases needs (a custom profile can take Purchases away).
+        canViewPurchases={(session?.isSuperAdmin ?? false) || ["purchases", "local_credit_purchases"].some((m) => session?.permissions?.[m]?.includes("view"))}
+      />;
   }
   // Same rule as AppShell's own can(): a Super Admin passes every check.
   const can = (module: string, action: string) => (session?.isSuperAdmin ?? false) || (session?.permissions?.[module]?.includes(action) ?? false);

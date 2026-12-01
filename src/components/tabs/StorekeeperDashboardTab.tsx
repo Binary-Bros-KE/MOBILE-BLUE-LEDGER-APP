@@ -22,7 +22,17 @@ const OUTSTANDING_STATUSES = new Set(["ordered", "partially_received"]);
  * deliberately NOT ported — it's powered by Main Store allocation data that's explicitly local-only/
  * unrecoverable server-side (see project_owner_app_feature memory) and mobile has no Main Store tab
  * at all to link it to. */
-export function StorekeeperDashboardTab({ branchId, branchName, onNavigate }: { branchId: string | null; branchName: string | null; onNavigate: (tab: TabKey) => void }) {
+export function StorekeeperDashboardTab({
+  branchId,
+  branchName,
+  onNavigate,
+  canViewPurchases,
+}: {
+  branchId: string | null;
+  branchName: string | null;
+  onNavigate: (tab: TabKey) => void;
+  canViewPurchases: boolean;
+}) {
   const [dashboard, setDashboard] = useState<OwnerDashboard | null>(null);
   const [movements, setMovements] = useState<StockMovementRowType[] | null>(null);
   const [purchases, setPurchases] = useState<PurchaseListItem[] | null>(null);
@@ -32,7 +42,7 @@ export function StorekeeperDashboardTab({ branchId, branchName, onNavigate }: { 
     Promise.all([
       api.getDashboard("today", branchId ?? undefined),
       api.listStockMovements(branchId ?? undefined),
-      api.listPurchases(branchId ?? undefined),
+      canViewPurchases ? api.listPurchases(branchId ?? undefined) : Promise.resolve([]),
     ])
       .then(([dashboardResult, movementsResult, purchasesResult]) => {
         setDashboard(dashboardResult);
@@ -40,7 +50,7 @@ export function StorekeeperDashboardTab({ branchId, branchName, onNavigate }: { 
         setPurchases(purchasesResult);
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Could not reach the API. Check your connection."));
-  }, [branchId]);
+  }, [branchId, canViewPurchases]);
 
   const outstanding = useMemo(() => {
     const rows = (purchases ?? []).filter((p) => OUTSTANDING_STATUSES.has(p.status));
@@ -85,6 +95,7 @@ export function StorekeeperDashboardTab({ branchId, branchName, onNavigate }: { 
         </div>
       )}
 
+      {canViewPurchases && (
       <button
         type="button"
         onClick={() => onNavigate("purchases")}
@@ -99,6 +110,7 @@ export function StorekeeperDashboardTab({ branchId, branchName, onNavigate }: { 
         </div>
         <p className="font-display text-sm text-white">{formatCents(outstanding.totalOwedCents, outstanding.currency)}</p>
       </button>
+      )}
 
       <div>
         <div className="mb-2 flex items-center justify-between">
