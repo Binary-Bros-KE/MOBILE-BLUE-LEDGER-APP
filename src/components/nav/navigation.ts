@@ -107,7 +107,7 @@ export const navGroups: NavGroup[] = [
       // releases or delivers them.
       {
         key: "orderRequests",
-        label: "Order Requests",
+        label: "Orders",
         icon: ClipboardCheck,
         ready: true,
         requiresOrderApprovals: true,

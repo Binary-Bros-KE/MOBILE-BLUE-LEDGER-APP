@@ -175,8 +175,8 @@ export function OrderRequestsTab({
       <div className="sticky top-16 z-20 bg-cream-dark">
         <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
           <div>
-            <p className="font-display text-lg text-navy">Customer Order Requests</p>
-            <p className="text-xs text-navy/50">Approved orders become invoices and deduct stock.</p>
+            <p className="font-display text-lg text-navy">Orders</p>
+            <p className="text-xs text-navy/50">From request to delivery. Once approved, the document and its payments are under Invoices.</p>
           </div>
           {canCreate && (
             <button
