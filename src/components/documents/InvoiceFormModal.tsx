@@ -400,7 +400,7 @@ export function InvoiceFormModal({
           : payMode === "cash_before_delivery"
             ? { kind: "cash_before_delivery", paymentMethodId, reference: initialPaymentReference.trim() || undefined, mpesaClaimKey }
             : { kind: "pay_later", days: termDays };
-        const requestBody = { ...content, stockSource, paymentTerms, deliveryDate };
+        const requestBody = { ...content, transactionType: "invoice" as const, stockSource, paymentTerms, deliveryDate };
         const result = editId
           ? await api.updateOrderRequest(editId, requestBody)
           : await api.createOrderRequest({ ...requestBody, id: requestId, approveNow });
@@ -456,7 +456,9 @@ export function InvoiceFormModal({
             <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
           </button>
 
-          <div className={orderRequest ? "mb-2" : "mb-2 grid grid-cols-2 gap-2"}>
+          {/* Every order request is a Customer Order Request: no Type, and its due date follows from its payment terms. */}
+          {!orderRequest && (
+          <div className="mb-2 grid grid-cols-2 gap-2">
             <label className="block">
               <span className="text-[11px] font-semibold text-navy/50">Type</span>
               <select
@@ -468,7 +470,6 @@ export function InvoiceFormModal({
                 <option value="wholesale_sale">Wholesale Sale</option>
               </select>
             </label>
-            {!orderRequest && (
             <label className="block">
               <span className="text-[11px] font-semibold text-navy/50">Due Date</span>
               <input
@@ -478,8 +479,8 @@ export function InvoiceFormModal({
                 className="mt-1 h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
               />
             </label>
-            )}
           </div>
+          )}
 
           {orderRequest && !branchId && (
             <label className="mb-2 block">
