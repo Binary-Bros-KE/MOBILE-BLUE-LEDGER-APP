@@ -23,6 +23,17 @@ export function ExpenseCard({ expense, onSelect }: { expense: ExpenseListItem; o
           <Store className="size-3.5 flex-none" aria-hidden="true" />
           {expense.locationName}
         </p>
+        {/* Custom profile feature "expenseApprovals": not counted until approved. */}
+        {expense.approvalStatus === "pending" && (
+          <span className="mt-1 inline-block rounded-full border border-orange-500 bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-orange-600 uppercase">
+            Awaiting approval
+          </span>
+        )}
+        {expense.approvalStatus === "rejected" && (
+          <span className="mt-1 inline-block rounded-full border border-red bg-red/10 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-red uppercase">
+            Rejected{expense.approvalNote ? `: ${expense.approvalNote}` : ""}
+          </span>
+        )}
       </div>
     </button>
   );

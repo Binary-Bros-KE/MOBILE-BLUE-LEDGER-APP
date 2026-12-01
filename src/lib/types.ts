@@ -1346,6 +1346,9 @@ export type ExpenseListItem = {
   paidBy: string | null;
   /** Set for an expense another action created (a purchase's shipping cost, a delivery cost). */
   sourceType: string | null;
+  /** Custom profile feature "expenseApprovals": "approved" (counts), "pending" or "rejected". */
+  approvalStatus?: string;
+  approvalNote?: string | null;
 };
 
 export type MobileExpenseCategory = { id: string; name: string };

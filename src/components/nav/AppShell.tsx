@@ -71,6 +71,8 @@ export function AppShell() {
   const [activeTab, setActiveTabState] = useState<TabKey>(() => {
     if (typeof window === "undefined") return "dashboard";
     if (orderFromUrl(window.location.href) !== null) return "orderRequests";
+    // An expense waiting for approval (SERVER mobile-expenses-service.ts notification).
+    if (new URL(window.location.href).searchParams.get("tab") === "approvals") return "approvals";
     const stored = localStorage.getItem(ACTIVE_TAB_STORAGE_KEY);
     return isTabKey(stored) ? stored : "dashboard";
   });
@@ -151,10 +153,17 @@ export function AppShell() {
 
   useEffect(() => {
     // The launch link has done its job: keep the address bar clean so a refresh doesn't reopen it.
-    if (orderFromUrl(window.location.href) !== null) window.history.replaceState(null, "", "/");
+    if (orderFromUrl(window.location.href) !== null || new URL(window.location.href).searchParams.get("tab") === "approvals") {
+      window.history.replaceState(null, "", "/");
+    }
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; url?: string } | null;
       if (data?.type !== "open-url" || !data.url) return;
+      if (new URL(data.url, "http://x").searchParams.get("tab") === "approvals") {
+        setActiveTabState("approvals");
+        localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, "approvals");
+        return;
+      }
       const orderId = orderFromUrl(data.url);
       if (orderId === null) return;
       setActiveTabState("orderRequests");

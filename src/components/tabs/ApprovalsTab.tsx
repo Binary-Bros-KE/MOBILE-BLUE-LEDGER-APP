@@ -8,6 +8,7 @@ import { ApprovalCard } from "../ApprovalCard";
 import { ApprovalDecisionModal } from "../ApprovalDecisionModal";
 import { DocumentDetailModal } from "../DocumentDetailModal";
 import { SaleAdjustmentApprovals } from "../SaleAdjustmentApprovals";
+import { PendingExpenses } from "../expenses/PendingExpenses";
 
 /** Void and return requests (SaleAdjustmentApprovals) and every invoice-cancellation request still
  * awaiting a decision. Cancellations: tenant-wide (not location-filtered
@@ -49,6 +50,7 @@ export function ApprovalsTab() {
       </div>
 
       <div className="px-4 py-4">
+        <PendingExpenses />
         <SaleAdjustmentApprovals onDecided={loadRecent} />
         {items && items.length > 0 && <p className="mb-2 text-xs font-bold text-navy/50">Invoice Cancellations</p>}
         {error && <div className="rounded border border-red/30 bg-red/10 px-4 py-3 text-sm font-semibold text-red">{error}</div>}
