@@ -104,11 +104,11 @@ export const navGroups: NavGroup[] = [
       // invoiceNumber set — DESKTOP gates them under the same "sales" permission, not a distinct one.
       { key: "invoices", label: "Invoices", icon: FileText, ready: true, permission: { module: "sales", action: "view" }, hiddenWithOrderApprovals: true },
       // Customer Order Requests (custom profile "orderApprovals"): replaces Invoices for such a
-      // business — the orders from request to delivery, then the documents made before them. Same
-      // label as Invoices, which a profile may rename (e.g. "Customer Order Requests").
+      // business — the orders from request to delivery, then the documents made before them.
+      // The short COR label keeps the mobile header compact.
       {
         key: "orderRequests",
-        label: "Invoices",
+        label: "COR",
         icon: ClipboardCheck,
         ready: true,
         requiresOrderApprovals: true,

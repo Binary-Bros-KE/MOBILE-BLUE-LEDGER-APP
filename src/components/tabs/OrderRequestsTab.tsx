@@ -196,23 +196,20 @@ export function OrderRequestsTab({
   return (
     <div>
       <div className="sticky top-16 z-20 min-w-0 bg-cream-dark">
-        <div className="flex min-w-0 flex-col gap-3 px-4 pt-4 pb-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-xl leading-snug break-words text-navy">Invoices</h1>
-            <p className="mt-1 text-xs leading-relaxed text-navy/60">Every order from request to delivery, with its document and payments.</p>
-          </div>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-none">
-          <StatementButton className="min-h-11 px-4 py-2.5" />
-          {canCreate && (
-            <button
-              type="button"
-              onClick={() => setFormTarget("new")}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-blue px-4 py-2.5 text-xs font-bold text-white"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              New
-            </button>
-          )}
+        <div className="flex min-w-0 items-center justify-between gap-3 px-4 pt-4 pb-3">
+          <h1 className="flex-none font-display text-xl leading-snug whitespace-nowrap text-navy" aria-label="Customer Order Requests">COR</h1>
+          <div className="flex flex-none items-center gap-2">
+            <StatementButton className="min-h-11 px-4 py-2.5" />
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setFormTarget("new")}
+                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-blue px-4 py-2.5 text-xs font-bold text-white"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                New
+              </button>
+            )}
           </div>
         </div>
         <div role="group" aria-label="Filter order requests by status" className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-3">
