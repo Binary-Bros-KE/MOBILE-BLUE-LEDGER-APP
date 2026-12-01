@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardList, Clock, FileText, Loader2, PackageCheck, Plus, Store, Truck, User, X, XCircle, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FileText, Loader2, PackageCheck, Plus, Store, Truck, X, XCircle, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
@@ -474,7 +474,7 @@ function OrderRequestSheet({
 
   return (
     <>
-    <BottomSheet title={order ? order.requestNumber : "Order Request"} subtitle={order ? STATUS_LABEL[order.status] : undefined} onClose={onClose}>
+    <BottomSheet title={order ? order.requestNumber : "Order Request"} subtitle={order ? `${order.requestedByName.trim().split(/\s+/)[0]} · ${when(order.requestedAt)}` : undefined} onClose={onClose}>
       {loadError && <SheetError message={loadError} />}
       {!order && !loadError && <p className="py-8 text-center text-sm text-navy/50">Loading…</p>}
       {order && (
@@ -503,41 +503,34 @@ function OrderRequestSheet({
             </div>
           )}
 
-          <div className="space-y-1 rounded-lg bg-cream-dark/60 p-3 text-xs text-navy/70">
-            <p className="flex items-center gap-1.5">
-              <User className="size-3.5 flex-none text-navy/40" aria-hidden="true" />
-              <span className="font-bold text-navy" data-no-relabel>
-                {order.customerName}
-              </span>
-            </p>
-            {(order.customerSalesRegion || order.customerLocation) && (
-              <p data-no-relabel>{[order.customerSalesRegion, order.customerLocation].filter(Boolean).join(" · ")}</p>
-            )}
-            <p>Billed from {order.locationName}</p>
-            {order.deliveryDate && <p className="font-bold text-navy">Delivery {new Date(order.deliveryDate).toLocaleDateString("en-GB")}</p>}
-            {order.balanceBeforeCents !== null && order.balanceAfterCents !== null && (
-              <>
-                <p>
-                  B/C before delivery <span className="font-bold text-navy">{formatCents(order.balanceBeforeCents, currency)}</span>
-                </p>
-                <p>
-                  B/C after delivery <span className="font-bold text-navy">{formatCents(order.balanceAfterCents, currency)}</span>
-                </p>
-              </>
-            )}
-            <p className="font-bold text-blue">Stock from {order.stockSource === "main_store" ? "Main Store" : order.stockLocationName}</p>
-            <PaymentLine order={order} />
-            <p>Due {new Date(order.dueDate).toLocaleDateString("en-GB")}</p>
-            <p>
-              Placed by {order.requestedByName} · {when(order.requestedAt)}
-            </p>
-            {order.invoiceNumber && <p className="font-bold text-navy">Invoice {order.invoiceNumber}</p>}
-            {order.deliveryNoteNumber && order.status !== "approved" && <p>Delivery note {order.deliveryNoteNumber}</p>}
-            {(order.dispatchRiders ?? []).length > 0 && (
-              <p data-no-relabel>
-                {(order.dispatchRiders ?? []).length > 1 ? "Riders" : "Rider"} {(order.dispatchRiders ?? []).join(", ")}
-              </p>
-            )}
+          <div className="rounded-lg bg-cream-dark/60 p-3">
+            <p className="mb-3 text-lg leading-snug font-bold break-words text-navy" data-no-relabel>{order.customerName}</p>
+            <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-2.5 text-xs">
+              {order.deliveryDate && (
+                <>
+                  <dt className="text-navy/60">Delivery</dt>
+                  <dd className="text-right font-bold text-navy">{new Date(order.deliveryDate).toLocaleDateString("en-GB")}</dd>
+                </>
+              )}
+              {order.balanceBeforeCents !== null && order.balanceAfterCents !== null && (
+                <>
+                  <dt className="text-navy/60">B/C before delivery</dt>
+                  <dd className="text-right font-bold break-words text-navy">{money(order.balanceBeforeCents)}</dd>
+                  <dt className="text-navy/60">B/C after delivery</dt>
+                  <dd className="text-right font-bold break-words text-navy">{money(order.balanceAfterCents)}</dd>
+                </>
+              )}
+              <dt className="text-navy/60">Stock</dt>
+              <dd className="text-right font-bold break-words text-blue">{order.stockSource === "main_store" ? "Main Store" : order.stockLocationName}</dd>
+              {order.payment && (
+                <>
+                  <dt className="text-navy/60">Payment</dt>
+                  <dd className="min-w-0 text-right"><PaymentLine order={order} /></dd>
+                </>
+              )}
+              <dt className="text-navy/60">Due date</dt>
+              <dd className="text-right font-bold text-navy">{new Date(order.dueDate).toLocaleDateString("en-GB")}</dd>
+            </dl>
           </div>
 
           <div className="space-y-2">
@@ -586,9 +579,12 @@ function OrderRequestSheet({
             </p>
           )}
 
-          <div>
-            <p className="mb-1.5 text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">History</p>
-            <ol className="space-y-1.5 border-l-2 border-dashed border-navy/15 pl-3">
+          <details className="group rounded-lg border border-navy/10">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-xs font-bold text-navy/70 [&::-webkit-details-marker]:hidden">
+              History
+              <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <ol className="mx-3 mb-3 space-y-1.5 border-l-2 border-dashed border-navy/15 pl-3">
               {order.events.map((event, index) => (
                 <li key={`${event.at}-${index}`} className="text-xs text-navy/70">
                   <span className="font-bold text-navy">{EVENT_LABEL[event.action] ?? event.action}</span> · {event.byName} · {when(event.at)}
@@ -600,7 +596,7 @@ function OrderRequestSheet({
                 </li>
               ))}
             </ol>
-          </div>
+          </details>
 
           <SheetError message={actionError} />
 
