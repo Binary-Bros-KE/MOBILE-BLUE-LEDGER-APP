@@ -71,6 +71,16 @@ function when(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+/** "Paid before delivery · M-Pesa" or "Pay within 14 days" — at a glance on cards and the sheet. */
+function PaymentLine({ order }: { order: OrderRequestListItem }) {
+  if (!order.payment) return null;
+  return order.payment.kind === "cash_before_delivery" ? (
+    <p className="text-xs font-bold text-green">Paid before delivery · {order.payment.methodName}</p>
+  ) : (
+    <p className="text-xs font-semibold text-navy/60">Pay within {order.payment.days} days</p>
+  );
+}
+
 function OrderStatusIcon({ status }: { status: OrderRequestStatus }) {
   const { circle, icon: Icon } = STATUS_STYLE[status];
   return (
@@ -223,6 +233,7 @@ export function OrderRequestsTab({
                 <Store className="size-3.5 flex-none" aria-hidden="true" />
                 <span className="truncate">Stock from {order.stockSource === "main_store" ? "Main Store" : order.stockLocationName}</span>
               </p>
+              <PaymentLine order={order} />
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <StatusPill status={order.status} />
                 {order.invoiceNumber && <span className="text-[11px] font-bold text-navy/60">{order.invoiceNumber}</span>}
@@ -365,6 +376,12 @@ function OrderRequestSheet({
               <span>Can&apos;t be approved yet: {order.stockProblem}</span>
             </div>
           )}
+          {order.refundDueCents > 0 && (
+            <div className="rounded-lg border-2 border-red bg-red/10 px-3 py-2.5 text-xs font-bold text-red">
+              Refund {money(order.refundDueCents)} to the customer: they paid before delivery
+              {order.payment?.kind === "cash_before_delivery" ? ` (${order.payment.methodName}${order.payment.reference ? ` · ${order.payment.reference}` : ""})` : ""}.
+            </div>
+          )}
           {order.status === "rejected" && order.rejectReason && (
             <div className="rounded-lg border border-red/30 bg-red/10 px-3 py-2.5 text-xs font-semibold text-red">
               Rejected by {order.decidedByName}: {order.rejectReason}
@@ -380,6 +397,7 @@ function OrderRequestSheet({
             </p>
             <p>Billed from {order.locationName}</p>
             <p className="font-bold text-blue">Stock from {order.stockSource === "main_store" ? "Main Store" : order.stockLocationName}</p>
+            <PaymentLine order={order} />
             <p>Due {new Date(order.dueDate).toLocaleDateString("en-GB")}</p>
             <p>
               Placed by {order.requestedByName} · {when(order.requestedAt)}

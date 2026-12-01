@@ -104,7 +104,7 @@ export function DocumentDetailModal({
   autoPrint?: boolean;
 }) {
   // Customer Order Requests: someone who must place a request can't Duplicate or Convert to Invoice.
-  const { directInvoicing } = useOrderApprovals();
+  const { directInvoicing, enabled: orderApprovals } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
@@ -990,6 +990,7 @@ export function DocumentDetailModal({
                     )}
 
                     <div className="grid grid-cols-2 gap-2">
+                      {!orderApprovals && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1001,6 +1002,7 @@ export function DocumentDetailModal({
                       >
                         Convert to Sale
                       </button>
+                      )}
                       {directInvoicing && (
                       <button
                         type="button"

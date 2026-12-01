@@ -17,6 +17,7 @@ import type {
   MobileRider,
   MobileSupplier,
   MpesaVerifications,
+  OrderPaymentTermsInput,
   OrderRequestDetail,
   PaymentMethodOption,
   ProductListItem,
@@ -128,7 +129,6 @@ export function InvoiceFormModal({
   const [paymentMethodId, setPaymentMethodId] = useState("");
   const [initialPaymentAmount, setInitialPaymentAmount] = useState("");
   const [initialPaymentReference, setInitialPaymentReference] = useState("");
-  const mpesaVerification = useMpesaVerificationState(branchId);
   const [mpesaVerifications, setMpesaVerifications] = useState<MpesaVerifications>({});
   const [mpesaClaimKey] = useState(() => `claim_${crypto.randomUUID()}`);
 
@@ -141,6 +141,17 @@ export function InvoiceFormModal({
   // A branch-less employee (a travelling salesperson) picks the storefront the order is billed from.
   const locationId = branchId ?? (storefrontId || null);
   const locationName = branchName ?? storefronts?.find((location) => location.id === storefrontId)?.locationName ?? null;
+  const mpesaVerification = useMpesaVerificationState(locationId);
+  // How a request is paid: Cash before delivery (the full total now) or within N days.
+  const [payMode, setPayMode] = useState<"cash_before_delivery" | "pay_later">("pay_later");
+  const [payDays, setPayDays] = useState<number | "custom">(7);
+  const [customDays, setCustomDays] = useState("");
+  // Editing an order already paid before delivery: its payment is fixed.
+  const [paidLocked, setPaidLocked] = useState<{ paymentMethodId: string; methodName: string; reference: string | null; amountCents: number } | null>(null);
+  // When the form opened — the "Due …" preview counts from it (SERVER works out the real due date).
+  const [openedAt] = useState(() => Date.now());
+  const termDays = payDays === "custom" ? Number(customDays) : payDays;
+  const termDaysValid = Number.isInteger(termDays) && termDays >= 1 && termDays <= 365;
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -179,6 +190,23 @@ export function InvoiceFormModal({
         setCustomerId(p.customerId);
         setTransactionType(p.transactionType);
         setDueDate(p.dueDate);
+        if (p.paymentTerms.kind === "cash_before_delivery") {
+          setPayMode("cash_before_delivery");
+          setPaidLocked({
+            paymentMethodId: p.paymentTerms.paymentMethodId,
+            methodName: p.paymentTerms.paymentMethodName,
+            reference: p.paymentTerms.reference,
+            amountCents: p.paymentTerms.amountCents,
+          });
+        } else {
+          const days = p.paymentTerms.days;
+          setPayMode("pay_later");
+          if ([7, 14, 21, 30].includes(days)) setPayDays(days);
+          else {
+            setPayDays("custom");
+            setCustomDays(String(days));
+          }
+        }
         setInvoiceNotes(p.invoiceNotes ?? "");
         setCart(buildCartFromEditableItems(p.items.map(editableFromRequestItem), products));
         setDelivery(
@@ -247,9 +275,33 @@ export function InvoiceFormModal({
       setSubmitError("Add at least one item first.");
       return;
     }
-    if (!dueDate) {
+    if (!orderRequest && !dueDate) {
       setSubmitError("Choose a due date.");
       return;
+    }
+    if (orderRequest && !paidLocked) {
+      if (payMode === "pay_later" && !termDaysValid) {
+        setSubmitError("Enter how many days the customer has to pay (1–365).");
+        return;
+      }
+      if (payMode === "cash_before_delivery") {
+        if (!paymentMethodId) {
+          setSubmitError("Choose how the customer paid.");
+          return;
+        }
+        if (selectedPaymentMethod?.requiresReference && !initialPaymentReference.trim()) {
+          setSubmitError(`${selectedPaymentMethod.name} needs its reference.`);
+          return;
+        }
+        if (
+          selectedPaymentMethod?.code === "MPESA" &&
+          mpesaVerificationStrict(mpesaVerification) &&
+          mpesaVerifications[mpesaCodeKey(initialPaymentReference)]?.status !== "verified"
+        ) {
+          setSubmitError("This storefront requires a verified M-Pesa payment. Verify the code first.");
+          return;
+        }
+      }
     }
     if (!editId && !orderRequest && collectInitialPayment) {
       if (!paymentMethodId) {
@@ -319,8 +371,13 @@ export function InvoiceFormModal({
       };
       if (orderRequest) {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- a request carries no payment
-        const { mpesaClaimKey: _claim, initialPayment: _payment, ...content } = body;
-        const requestBody = { ...content, stockSource };
+        const { mpesaClaimKey: _claim, initialPayment: _payment, dueDate: _due, ...content } = body;
+        const paymentTerms: OrderPaymentTermsInput = paidLocked
+          ? { kind: "cash_before_delivery", paymentMethodId: paidLocked.paymentMethodId, reference: paidLocked.reference ?? undefined }
+          : payMode === "cash_before_delivery"
+            ? { kind: "cash_before_delivery", paymentMethodId, reference: initialPaymentReference.trim() || undefined, mpesaClaimKey }
+            : { kind: "pay_later", days: termDays };
+        const requestBody = { ...content, stockSource, paymentTerms };
         const result = editId
           ? await api.updateOrderRequest(editId, requestBody)
           : await api.createOrderRequest({ ...requestBody, id: requestId, approveNow });
@@ -376,7 +433,7 @@ export function InvoiceFormModal({
             <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
           </button>
 
-          <div className="mb-2 grid grid-cols-2 gap-2">
+          <div className={orderRequest ? "mb-2" : "mb-2 grid grid-cols-2 gap-2"}>
             <label className="block">
               <span className="text-[11px] font-semibold text-navy/50">Type</span>
               <select
@@ -388,6 +445,7 @@ export function InvoiceFormModal({
                 <option value="wholesale_sale">Wholesale Sale</option>
               </select>
             </label>
+            {!orderRequest && (
             <label className="block">
               <span className="text-[11px] font-semibold text-navy/50">Due Date</span>
               <input
@@ -397,6 +455,7 @@ export function InvoiceFormModal({
                 className="mt-1 h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
               />
             </label>
+            )}
           </div>
 
           {orderRequest && !branchId && (
@@ -436,6 +495,115 @@ export function InvoiceFormModal({
               </div>
               {!allowMainStoreStock && (
                 <p className="mt-1 text-[11px] text-navy/40">Main Store orders need the admin &quot;Invoice stock from Main Store&quot; setting.</p>
+              )}
+            </div>
+          )}
+
+          {orderRequest && (
+            <div className="mb-2 rounded-lg border border-navy/10 bg-white p-3">
+              <span className="text-[11px] font-semibold text-navy/50">Payment</span>
+              {paidLocked ? (
+                <p className="mt-1 text-xs font-bold text-green">
+                  Paid before delivery · {paidLocked.methodName}
+                  {paidLocked.reference ? ` · ${paidLocked.reference}` : ""} · {formatCents(paidLocked.amountCents, currency)}. The total can&apos;t change.
+                </p>
+              ) : (
+                <>
+                  <div className="mt-1 grid grid-cols-2 gap-1 rounded-lg bg-cream-dark p-1">
+                    {(
+                      [
+                        ["cash_before_delivery", "Cash before delivery"],
+                        ["pay_later", "Pay later"],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        disabled={Boolean(editId) && mode === "cash_before_delivery"}
+                        onClick={() => setPayMode(mode)}
+                        className={`rounded-md px-2 py-2 text-xs font-bold disabled:opacity-40 ${payMode === mode ? "bg-white text-navy shadow-sm" : "text-navy/50"}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {payMode === "pay_later" ? (
+                    <div className="mt-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {[7, 14, 21, 30].map((days) => (
+                          <button
+                            key={days}
+                            type="button"
+                            onClick={() => setPayDays(days)}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-bold ${payDays === days ? "border-blue bg-blue text-white" : "border-navy/15 text-navy"}`}
+                          >
+                            {days} days
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setPayDays("custom")}
+                          className={`rounded-full border px-3 py-1.5 text-xs font-bold ${payDays === "custom" ? "border-blue bg-blue text-white" : "border-navy/15 text-navy"}`}
+                        >
+                          Custom
+                        </button>
+                      </div>
+                      {payDays === "custom" && (
+                        <input
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={customDays}
+                          onChange={(e) => setCustomDays(e.target.value)}
+                          placeholder="Number of days"
+                          className="mt-2 h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                        />
+                      )}
+                      {termDaysValid && (
+                        <p className="mt-1.5 text-[11px] font-semibold text-navy/50">
+                          Due {new Date(openedAt + termDays * 86_400_000).toLocaleDateString("en-GB")}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-2 space-y-2">
+                      <p className="text-xs font-semibold text-navy/70">The customer pays the full {formatCents(grandTotalCents, currency)} now.</p>
+                      <select
+                        value={paymentMethodId}
+                        onChange={(e) => setPaymentMethodId(e.target.value)}
+                        className="h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                      >
+                        {(paymentMethods ?? []).map((method) => (
+                          <option key={method.id} value={method.id}>
+                            {method.name}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedPaymentMethod?.requiresReference && (
+                        <input
+                          type="text"
+                          value={initialPaymentReference}
+                          onChange={(e) => setInitialPaymentReference(e.target.value)}
+                          placeholder={`${selectedPaymentMethod.name} reference`}
+                          className="h-9 w-full rounded-lg border border-navy/15 px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                        />
+                      )}
+                      {selectedPaymentMethod?.code === "MPESA" && locationId && mpesaVerification && mpesaVerificationActive(mpesaVerification) && (
+                        <MpesaVerifyControl
+                          locationId={locationId}
+                          state={mpesaVerification}
+                          amountCents={grandTotalCents}
+                          code={initialPaymentReference}
+                          claimKey={mpesaClaimKey}
+                          verifications={mpesaVerifications}
+                          currency={currency}
+                          onUseCode={setInitialPaymentReference}
+                          onVerified={(code, record) => setMpesaVerifications((prev) => ({ ...prev, [mpesaCodeKey(code)]: record }))}
+                        />
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}

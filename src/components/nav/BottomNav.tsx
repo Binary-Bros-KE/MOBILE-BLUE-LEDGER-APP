@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, LayoutDashboard, Menu, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, CreditCard, LayoutDashboard, Menu, type LucideIcon } from "lucide-react";
 import type { NavGroup, TabKey } from "./navigation";
 
 /** The tabs a counter uses all day, most important first — the first four this employee can
@@ -9,6 +9,8 @@ import type { NavGroup, TabKey } from "./navigation";
 const PRIORITY: Array<{ key: TabKey; label?: string; icon?: LucideIcon }> = [
   { key: "dashboard", label: "Home", icon: LayoutDashboard },
   { key: "checkout", label: "Sell", icon: CreditCard },
+  // Takes Sell's place for a business where every sale is an order request.
+  { key: "orderRequests", label: "Orders", icon: ClipboardCheck },
   { key: "products" },
   { key: "sales" },
   { key: "cashUp" },

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CreditCard, Receipt, Store } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import type { OwnerDashboard } from "@/lib/types";
 import { OverviewCard } from "../OverviewCard";
 import type { TabKey } from "../nav/navigation";
@@ -28,6 +29,8 @@ function time(iso: string): string {
  * Transactions/Average-Sale pair and the per-sale activity feed below are untouched — the client only
  * flagged those two specific cards, not this whole layout. */
 export function CashierDashboardTab({ branchId, branchName, onNavigate }: { branchId: string | null; branchName: string | null; onNavigate: (tab: TabKey) => void }) {
+  // Customer Order Requests: every sale is an order request; there's no Checkout or Receipts tab.
+  const { enabled: orderApprovals } = useOrderApprovals();
   const [dashboard, setDashboard] = useState<OwnerDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,11 +72,11 @@ export function CashierDashboardTab({ branchId, branchName, onNavigate }: { bran
 
           <button
             type="button"
-            onClick={() => onNavigate("checkout")}
+            onClick={() => onNavigate(orderApprovals ? "orderRequests" : "checkout")}
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white shadow-sm"
           >
             <CreditCard className="size-4" aria-hidden="true" />
-            New Sale
+            {orderApprovals ? "New Order Request" : "New Sale"}
           </button>
 
           <div className="overflow-hidden rounded-lg bg-white shadow-sm">
@@ -89,7 +92,7 @@ export function CashierDashboardTab({ branchId, branchName, onNavigate }: { bran
                   <button
                     key={sale.id}
                     type="button"
-                    onClick={() => onNavigate("sales")}
+                    onClick={() => onNavigate(orderApprovals ? "invoices" : "sales")}
                     className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left"
                   >
                     <div className="min-w-0">

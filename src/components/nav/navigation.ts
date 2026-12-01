@@ -78,6 +78,8 @@ export type NavItem = {
   requiresPosters?: boolean;
   /** Only for a business running Customer Order Requests (custom profile "orderApprovals"). */
   requiresOrderApprovals?: boolean;
+  /** Hidden for such a business: every sale goes through an order request (SERVER refuses checkout). */
+  hiddenWithOrderApprovals?: boolean;
 };
 
 export type NavGroup = { title: string; items: NavItem[] };
@@ -92,11 +94,11 @@ export const navGroups: NavGroup[] = [
     items: [
       // Same permission DESKTOP's own completeSale() checks — granting a role mobile checkout
       // access is just a normal Roles & Permissions edit, nothing mobile-specific to configure.
-      { key: "checkout", label: "Checkout", icon: CreditCard, ready: true, permission: { module: "sales", action: "create" } },
+      { key: "checkout", label: "Checkout", icon: CreditCard, ready: true, permission: { module: "sales", action: "create" }, hiddenWithOrderApprovals: true },
       // Anyone who can sell gets their own cash-up; everyone's needs reports.view (see CashUpTab).
       { key: "cashUp", label: "Close Till", icon: Banknote, ready: true, permission: { module: "sales", action: "create" } },
       // Named "Receipts" like DESKTOP's tab — walk-in, non-invoice Sales (internally still key "sales").
-      { key: "sales", label: "Receipts", icon: ShoppingCart, ready: true, permission: { module: "sales", action: "view" } },
+      { key: "sales", label: "Receipts", icon: ShoppingCart, ready: true, permission: { module: "sales", action: "view" }, hiddenWithOrderApprovals: true },
       // "Invoices" also carries the "Statement" action (see InvoicesTab.tsx) — same as DESKTOP's
       // own InvoicesRoute, no separate Statements nav entry. Invoices are just Sales with an
       // invoiceNumber set — DESKTOP gates them under the same "sales" permission, not a distinct one.
@@ -234,6 +236,7 @@ export function visibleNavGroups(
         if (item.requiresOnlineStore && !onlineStore) return false;
         if (item.requiresPosters && !postersEnabled) return false;
         if (item.requiresOrderApprovals && !orderApprovals) return false;
+        if (item.hiddenWithOrderApprovals && orderApprovals) return false;
         if (item.superAdminOnly) return isSuperAdmin;
         // A Super Admin has every permission by definition — never limited by the role's stored JSON
         // (same rule as SERVER's requireMobilePermission and DESKTOP's auth-service).

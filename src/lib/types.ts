@@ -1750,12 +1750,28 @@ export type OrderRequestListItem = {
   deliveredAt: string | null;
   completedAt: string | null;
   invoiceCancelled: boolean;
+  /** How the customer pays: in full before delivery, or within N days. */
+  payment: { kind: "cash_before_delivery"; methodName: string; reference: string | null; amountCents: number } | { kind: "pay_later"; days: number } | null;
+  /** A rejected order the customer had already paid for: hand this back to them. */
+  refundDueCents: number;
   actions: OrderRequestActions;
 };
 
-/** The request's content as SERVER stores it — an invoice without payment, one stock source. */
-export type OrderRequestContent = Omit<CreateInvoiceRequest, "id" | "mpesaClaimKey" | "initialPayment"> & {
+/** How a request is paid, as sent: in full now (Cash before delivery), or within N days. */
+export type OrderPaymentTermsInput =
+  | { kind: "cash_before_delivery"; paymentMethodId: string; reference?: string; mpesaClaimKey?: string }
+  | { kind: "pay_later"; days: number };
+
+/** As SERVER stores it with the request. */
+export type StoredOrderPaymentTerms =
+  | { kind: "cash_before_delivery"; paymentMethodId: string; paymentMethodName: string; reference: string | null; amountCents: number }
+  | { kind: "pay_later"; days: number };
+
+/** A request's content: an invoice whose payment is `paymentTerms` (SERVER works out the due date),
+ * with one stock source. */
+export type OrderRequestContent = Omit<CreateInvoiceRequest, "id" | "mpesaClaimKey" | "initialPayment" | "dueDate"> & {
   stockSource: InvoiceStockSource;
+  paymentTerms: OrderPaymentTermsInput;
 };
 
 export type OrderRequestDetail = OrderRequestListItem & {
@@ -1773,7 +1789,9 @@ export type OrderRequestDetail = OrderRequestListItem & {
   }>;
   serviceCharges: Array<{ name: string; feeCents: number }>;
   delivery: CheckoutDeliveryInput | null;
-  payload: OrderRequestContent & {
+  payload: Omit<OrderRequestContent, "paymentTerms" | "items"> & {
+    dueDate: string;
+    paymentTerms: StoredOrderPaymentTerms;
     items: Array<
       CheckoutItemInput & { stockSource?: InvoiceStockSource; unitPriceCents?: number; unitCode?: string | null; variantKey?: string | null; sectionLabel?: string | null }
     >;
