@@ -59,7 +59,6 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Supplier's invoice number",
     "Taken straight from the Main Store — this storefront&apos;s earmarked stock first, then unallocated. No transfer needed.",
     "Takes this storefront&apos;s earmarked Main Store stock first, then unallocated stock.",
-    "Testing only: Customer Order Requests on the phone before the desktop part ships. Desktops at this business can still invoice directly.",
     "This quotation was for a walk-in — an invoice needs a customer to bill.",
     "Why should this invoice be cancelled?",
     "invoice",
