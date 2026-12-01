@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Loader2, PackageCheck, Plus, Store, Truck, User, X, XCircle, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, Clock, FileText, Loader2, PackageCheck, Plus, Store, Truck, User, X, XCircle, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
@@ -79,10 +79,13 @@ function when(iso: string): string {
 /** "Paid before delivery · M-Pesa" or "Pay within 14 days" — at a glance on cards and the sheet. */
 function PaymentLine({ order }: { order: OrderRequestListItem }) {
   if (!order.payment) return null;
-  return order.payment.kind === "cash_before_delivery" ? (
-    <p className="text-xs font-bold text-green">Paid before delivery · {order.payment.methodName}</p>
-  ) : (
-    <p className="text-xs font-semibold text-navy/60">Pay within {order.payment.days} days</p>
+  const paid = order.payment.kind === "cash_before_delivery";
+  const Icon = paid ? CheckCircle2 : Clock;
+  return (
+    <span className={"inline-flex max-w-full items-center gap-1.5 rounded-full border border-dotted bg-transparent px-2.5 py-1 text-xs font-bold " + (paid ? "border-green text-green" : "border-navy/50 text-navy/70")}>
+      <Icon className="size-3.5 flex-none" aria-hidden="true" />
+      <span>{order.payment.kind === "cash_before_delivery" ? "Paid before delivery · " + order.payment.methodName : "Pay within " + order.payment.days + " days"}</span>
+    </span>
   );
 }
 
@@ -167,12 +170,12 @@ export function OrderRequestsTab({
   useEffect(() => {
     if (!openOrderId || !openDeliveryNote) return;
     let cancelled = false;
-    setDeliveryNoteError(null);
     void api.getOrderRequest(openOrderId).then(order => {
       if (cancelled) return;
       if (!order.saleId || order.invoiceCancelled || !["released", "delivered", "completed"].includes(order.status)) {
         throw new Error("The delivery note is unavailable. Open the order to check its current status.");
       }
+      setDeliveryNoteError(null);
       setDeliveryNoteOf({ orderId: order.id, saleId: order.saleId });
       setSelectedId(null);
       setDocumentOf(null);
