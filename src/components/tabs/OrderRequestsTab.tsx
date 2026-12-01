@@ -674,7 +674,7 @@ function OrderRequestSheet({
               </button>
             )}
             {order.saleId && (
-              <button type="button" onClick={() => onOpenDocument(order.saleId!)} className={secondaryButton}>
+              <button type="button" onClick={() => onOpenDocument(order.saleId!)} className={secondaryButton} data-no-relabel>
                 <FileText className="size-4" aria-hidden="true" />
                 Open invoice
               </button>
