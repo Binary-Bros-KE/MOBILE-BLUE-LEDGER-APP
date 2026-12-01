@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Loader2, Plus, Store, Truck, User, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Loader2, PackageCheck, Plus, Store, Truck, User, XCircle, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
@@ -26,28 +26,31 @@ import { FilterChip } from "../FilterChip";
 type Filter = "mine" | OrderRequestStatus | "all";
 
 const STATUS_LABEL: Record<OrderRequestStatus, string> = {
-  pending: "Awaiting approval",
-  approved: "Approved · to release",
-  released: "Released",
+  pending: "New · awaiting approval",
+  approved: "Approved · to dispatch",
+  released: "Dispatched",
   delivered: "Delivered",
   completed: "Completed",
   rejected: "Rejected",
 };
 
-const STATUS_TONE: Record<OrderRequestStatus, string> = {
-  pending: "border-gold text-gold-text",
-  approved: "border-blue text-blue",
-  released: "border-blue text-blue",
-  delivered: "border-green text-green",
-  completed: "border-green text-green",
-  rejected: "border-red text-red",
+/** One colour per stage, the same as the notification headlines (SERVER order-request-service.ts
+ * HEADLINE): green new, orange approved, blue dispatched, purple delivered, grey completed, red
+ * rejected — so an order's stage reads at a glance. */
+const STATUS_STYLE: Record<OrderRequestStatus, { pill: string; bar: string; circle: string; icon: LucideIcon }> = {
+  pending: { pill: "border-green bg-green/10 text-green", bar: "border-l-green", circle: "bg-green", icon: ClipboardList },
+  approved: { pill: "border-orange-500 bg-orange-500/10 text-orange-600", bar: "border-l-orange-500", circle: "bg-orange-500", icon: CheckCircle2 },
+  released: { pill: "border-blue bg-blue/10 text-blue", bar: "border-l-blue", circle: "bg-blue", icon: Truck },
+  delivered: { pill: "border-purple-600 bg-purple-600/10 text-purple-700", bar: "border-l-purple-600", circle: "bg-purple-600", icon: PackageCheck },
+  completed: { pill: "border-navy/30 bg-navy/5 text-navy/60", bar: "border-l-navy/30", circle: "bg-navy/40", icon: CheckCircle2 },
+  rejected: { pill: "border-red bg-red/10 text-red", bar: "border-l-red", circle: "bg-red", icon: XCircle },
 };
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: "mine", label: "Needs me" },
   { key: "pending", label: "Pending" },
-  { key: "approved", label: "To release" },
-  { key: "released", label: "Released" },
+  { key: "approved", label: "To dispatch" },
+  { key: "released", label: "Dispatched" },
   { key: "delivered", label: "Delivered" },
   { key: "completed", label: "Completed" },
   { key: "rejected", label: "Rejected" },
@@ -59,7 +62,7 @@ const EVENT_LABEL: Record<string, string> = {
   edited: "Changed",
   approved: "Approved",
   rejected: "Rejected",
-  released: "Released with delivery note",
+  released: "Dispatched with delivery note",
   delivered: "Delivered",
   completed: "Completed",
 };
@@ -68,13 +71,22 @@ function when(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+function OrderStatusIcon({ status }: { status: OrderRequestStatus }) {
+  const { circle, icon: Icon } = STATUS_STYLE[status];
+  return (
+    <div className={`grid size-11 flex-none place-items-center rounded-full text-white ${circle}`}>
+      <Icon className="size-5" aria-hidden="true" />
+    </div>
+  );
+}
+
 function needsMe(item: OrderRequestListItem): boolean {
   return Object.values(item.actions).some(Boolean) && !(item.status === "pending" && !item.actions.approve);
 }
 
 function StatusPill({ status }: { status: OrderRequestStatus }) {
   return (
-    <span className={`whitespace-nowrap rounded-full border border-dashed px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${STATUS_TONE[status]}`}>
+    <span className={`whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${STATUS_STYLE[status].pill}`}>
       {STATUS_LABEL[status]}
     </span>
   );
@@ -193,11 +205,9 @@ export function OrderRequestsTab({
             key={order.id}
             type="button"
             onClick={() => setSelectedId(order.id)}
-            className="flex w-full items-start gap-3 rounded-lg bg-white p-4 text-left shadow-sm"
+            className={`flex w-full items-start gap-3 rounded-lg border-l-4 bg-white p-4 text-left shadow-sm ${STATUS_STYLE[order.status].bar}`}
           >
-            <div className="grid size-11 flex-none place-items-center rounded-full bg-navy text-white">
-              <ClipboardList className="size-5" aria-hidden="true" />
-            </div>
+            <OrderStatusIcon status={order.status} />
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="font-bold whitespace-nowrap text-navy">{order.requestNumber}</p>
@@ -467,7 +477,7 @@ function OrderRequestSheet({
             {order.actions.release && (
               <button type="button" onClick={() => setReleasing(true)} className={primaryButton}>
                 <Truck className="size-4" aria-hidden="true" />
-                Release with delivery note
+                Dispatch with delivery note
               </button>
             )}
             {order.actions.deliver &&
@@ -625,7 +635,7 @@ function ReleaseSheet({
   }, []);
 
   return (
-    <BottomSheet title={`Release ${order.requestNumber}`} subtitle="Attach the delivery note for these goods." onClose={onClose}>
+    <BottomSheet title={`Dispatch ${order.requestNumber}`} subtitle="Attach the delivery note for these goods." onClose={onClose}>
       <div className="space-y-3">
         <SheetField label="Recipient *">
           <input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} className={sheetInputClass} />
@@ -673,7 +683,7 @@ function ReleaseSheet({
           className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white disabled:opacity-50"
         >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          Release goods
+          Dispatch goods
         </button>
       </div>
     </BottomSheet>

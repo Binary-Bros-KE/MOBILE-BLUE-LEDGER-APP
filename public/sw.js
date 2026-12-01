@@ -69,10 +69,11 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
+    // No large `icon`: the app's own icon already shows, a second copy beside the text only crowds
+    // it. An update for the same order (same tag) replaces its last notification AND alerts again.
     self.registration.showNotification(data.title || "Blue Ledger", {
       body: data.body || "",
-      tag: data.tag,
-      icon: "/BLUE_LEDGER.png",
+      ...(data.tag ? { tag: data.tag, renotify: true } : {}),
       data: { url: data.url || "/" },
     }),
   );
