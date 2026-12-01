@@ -1,4 +1,5 @@
-import { NO_RELABEL, relabeler, type Relabeler } from "./custom-profiles";
+import { NO_RELABEL, softwareRelabeler, type Relabeler } from "./custom-profiles";
+import { SOFTWARE_PHRASES } from "./relabel-phrases.generated";
 
 /** Attributes people read: input hints, tooltips, screen-reader names. */
 const ATTRIBUTES = ["placeholder", "title", "aria-label"];
@@ -25,6 +26,7 @@ function insideSkipped(element: Element | null): boolean {
 /**
  * Shows a custom profile's own wording (lib/custom-profiles.ts) on every screen without each
  * screen knowing about it: rewrites visible text once, then again whenever React renders new text.
+ * Only the software's own phrases change (softwareRelabeler), never data.
  * Idempotent (a replacement never contains its own usual word), so its own writes settle at once.
  * Returns a stop function; does nothing for a business without terms.
  */
@@ -81,11 +83,12 @@ let current: Relabeler = NO_RELABEL;
 
 /** Sets the signed-in business's custom profiles (AppShell, from /mobile/me); returns its relabeler. */
 export function setActiveProfiles(codes: readonly string[] | null | undefined): Relabeler {
-  current = relabeler(codes);
+  current = softwareRelabeler(codes, SOFTWARE_PHRASES);
   return current;
 }
 
-/** The signed-in business's own wording, for text no screen shows: receipts, share messages. */
+/** The signed-in business's own wording, for text no screen shows: receipts, share messages. Only
+ * the software's phrases change, never data. */
 export function relabel(text: string): string {
   return current(text);
 }
