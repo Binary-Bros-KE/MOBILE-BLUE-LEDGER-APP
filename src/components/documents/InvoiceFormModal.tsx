@@ -152,6 +152,10 @@ export function InvoiceFormModal({
   const [openedAt] = useState(() => Date.now());
   const termDays = payDays === "custom" ? Number(customDays) : payDays;
   const termDaysValid = Number.isInteger(termDays) && termDays >= 1 && termDays <= 365;
+  // When the goods are planned to reach the customer.
+  const [deliveryDate, setDeliveryDate] = useState("");
+  // "B/C before delivery": what the chosen customer owes right now (looked up per customer).
+  const [owing, setOwing] = useState<{ customerId: string; owesCents: number } | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -168,6 +172,20 @@ export function InvoiceFormModal({
       })
       .catch((err) => setLoadError(err instanceof ApiError ? err.message : "Could not load products or payment methods."));
   }, []);
+
+  useEffect(() => {
+    if (!requestMode || !customerId) return;
+    let cancelled = false;
+    api
+      .getOrderCustomerBalance(customerId)
+      .then((result) => {
+        if (!cancelled) setOwing({ customerId, owesCents: result.owesCents });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [requestMode, customerId]);
 
   useEffect(() => {
     if (!requestMode || branchId) return;
@@ -190,6 +208,7 @@ export function InvoiceFormModal({
         setCustomerId(p.customerId);
         setTransactionType(p.transactionType);
         setDueDate(p.dueDate);
+        setDeliveryDate(p.deliveryDate ?? "");
         if (p.paymentTerms.kind === "cash_before_delivery") {
           setPayMode("cash_before_delivery");
           setPaidLocked({
@@ -277,6 +296,10 @@ export function InvoiceFormModal({
     }
     if (!orderRequest && !dueDate) {
       setSubmitError("Choose a due date.");
+      return;
+    }
+    if (orderRequest && !deliveryDate) {
+      setSubmitError("Choose the delivery date.");
       return;
     }
     if (orderRequest && !paidLocked) {
@@ -377,7 +400,7 @@ export function InvoiceFormModal({
           : payMode === "cash_before_delivery"
             ? { kind: "cash_before_delivery", paymentMethodId, reference: initialPaymentReference.trim() || undefined, mpesaClaimKey }
             : { kind: "pay_later", days: termDays };
-        const requestBody = { ...content, stockSource, paymentTerms };
+        const requestBody = { ...content, stockSource, paymentTerms, deliveryDate };
         const result = editId
           ? await api.updateOrderRequest(editId, requestBody)
           : await api.createOrderRequest({ ...requestBody, id: requestId, approveNow });
@@ -496,6 +519,33 @@ export function InvoiceFormModal({
               {!allowMainStoreStock && (
                 <p className="mt-1 text-[11px] text-navy/40">Main Store orders need the admin &quot;Invoice stock from Main Store&quot; setting.</p>
               )}
+            </div>
+          )}
+
+          {orderRequest && (
+            <label className="mb-2 block">
+              <span className="text-[11px] font-semibold text-navy/50">Delivery date</span>
+              <input
+                type="date"
+                value={deliveryDate}
+                onChange={(e) => setDeliveryDate(e.target.value)}
+                className="mt-1 h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+              />
+            </label>
+          )}
+
+          {orderRequest && customerId && owing?.customerId === customerId && (
+            <div className="mb-2 grid grid-cols-2 gap-2 rounded-lg bg-cream-dark/60 p-3 text-xs">
+              <div>
+                <p className="font-semibold text-navy/50">B/C before delivery</p>
+                <p className="font-bold text-navy">{formatCents(owing.owesCents, currency)}</p>
+              </div>
+              <div>
+                <p className="font-semibold text-navy/50">B/C after delivery</p>
+                <p className="font-bold text-navy">
+                  {formatCents(owing.owesCents + grandTotalCents - (paidLocked ? paidLocked.amountCents : payMode === "cash_before_delivery" ? grandTotalCents : 0), currency)}
+                </p>
+              </div>
             </div>
           )}
 

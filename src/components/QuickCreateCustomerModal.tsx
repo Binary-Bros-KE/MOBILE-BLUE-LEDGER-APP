@@ -4,6 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Loader2, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { profileSalesRegions } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import type { MobileCustomer } from "@/lib/types";
 
 /** The fast path for adding a customer mid-sale — only name and phone, matching DESKTOP's own
@@ -12,6 +14,11 @@ import type { MobileCustomer } from "@/lib/types";
 export function QuickCreateCustomerModal({ onClose, onCreated }: { onClose: () => void; onCreated: (customer: MobileCustomer) => void }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  // A custom profile with sales regions (e.g. Nairobi / Upcountry) asks for the region and the
+  // customer's location up front: prices and delivery depend on them.
+  const regions = profileSalesRegions(useOrderApprovals().profiles);
+  const [salesRegion, setSalesRegion] = useState("");
+  const [location, setLocation] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,7 +27,11 @@ export function QuickCreateCustomerModal({ onClose, onCreated }: { onClose: () =
     setSaving(true);
     setError(null);
     try {
-      const customer = await api.createCustomer({ name: name.trim(), phone: phone.trim() });
+      const customer = await api.createCustomer({
+        name: name.trim(),
+        phone: phone.trim(),
+        ...(regions.length > 0 ? { salesRegion, physicalAddress: location.trim() } : {}),
+      });
       onCreated(customer);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to create customer.");
@@ -74,6 +85,38 @@ export function QuickCreateCustomerModal({ onClose, onCreated }: { onClose: () =
               className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
             />
           </label>
+
+          {regions.length > 0 && (
+            <>
+              <label className="block">
+                <span className="text-[11px] font-semibold text-navy/50">Sales region</span>
+                <select
+                  value={salesRegion}
+                  onChange={(e) => setSalesRegion(e.target.value)}
+                  required
+                  className="mt-1 w-full rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+                >
+                  <option value="">Choose a region</option>
+                  {regions.map((region) => (
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="text-[11px] font-semibold text-navy/50">Location (town)</span>
+                <input
+                  type="text"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="e.g. Westlands, Nakuru"
+                  required
+                  className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+                />
+              </label>
+            </>
+          )}
 
           <button
             type="submit"

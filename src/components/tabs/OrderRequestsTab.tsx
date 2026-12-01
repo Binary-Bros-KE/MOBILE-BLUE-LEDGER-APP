@@ -257,6 +257,11 @@ export function OrderRequestsTab({
                 <span className="truncate">Stock from {order.stockSource === "main_store" ? "Main Store" : order.stockLocationName}</span>
               </p>
               <PaymentLine order={order} />
+              {(order.customerSalesRegion || order.deliveryDate) && (
+                <p className="text-xs text-navy/50">
+                  {[order.customerSalesRegion, order.deliveryDate ? `Delivery ${new Date(order.deliveryDate).toLocaleDateString("en-GB")}` : null].filter(Boolean).join(" · ")}
+                </p>
+              )}
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <StatusPill status={order.status} />
                 {order.invoiceNumber && <span className="min-w-0 text-[11px] font-bold break-all text-navy/60">{order.invoiceNumber}</span>}
@@ -428,7 +433,17 @@ function OrderRequestSheet({
                 {order.customerName}
               </span>
             </p>
+            {(order.customerSalesRegion || order.customerLocation) && (
+              <p data-no-relabel>{[order.customerSalesRegion, order.customerLocation].filter(Boolean).join(" · ")}</p>
+            )}
             <p>Billed from {order.locationName}</p>
+            {order.deliveryDate && <p className="font-bold text-navy">Delivery {new Date(order.deliveryDate).toLocaleDateString("en-GB")}</p>}
+            {order.balanceBeforeCents !== null && order.balanceAfterCents !== null && (
+              <p>
+                B/C before delivery <span className="font-bold text-navy">{formatCents(order.balanceBeforeCents, currency)}</span> · after{" "}
+                <span className="font-bold text-navy">{formatCents(order.balanceAfterCents, currency)}</span>
+              </p>
+            )}
             <p className="font-bold text-blue">Stock from {order.stockSource === "main_store" ? "Main Store" : order.stockLocationName}</p>
             <PaymentLine order={order} />
             <p>Due {new Date(order.dueDate).toLocaleDateString("en-GB")}</p>
@@ -446,6 +461,11 @@ function OrderRequestSheet({
                   <p className="truncate font-bold text-navy" data-no-relabel>
                     {line.productName}
                   </p>
+                  {(line.brand || line.categoryName) && (
+                    <p className="text-[11px] font-semibold text-navy/50" data-no-relabel>
+                      {[line.brand, line.categoryName].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
                   <p className="text-xs text-navy/50">
                     {line.quantity} × {money(line.unitPriceCents)}
                     {line.discountAmountCents > 0 && ` · −${money(line.discountAmountCents)}`}

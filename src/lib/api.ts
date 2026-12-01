@@ -308,6 +308,8 @@ export const api = {
   // Customer Order Requests — SERVER order-request-service.ts.
   listOrderRequests: (status?: OrderRequestStatus) =>
     request<OrderRequestListItem[]>(`/mobile/order-requests${status ? `?status=${status}` : ""}`),
+  getOrderCustomerBalance: (customerId: string) =>
+    request<{ owesCents: number }>(`/mobile/order-requests/customer-balance?customerId=${encodeURIComponent(customerId)}`),
   getOrderRequestAttention: () => request<OrderRequestAttention>("/mobile/order-requests/attention"),
   getOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}`),
   createOrderRequest: (body: OrderRequestContent & { id: string; approveNow?: boolean }) =>

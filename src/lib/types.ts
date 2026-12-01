@@ -477,7 +477,16 @@ export type InvoiceListItem = {
 };
 
 /** companyName: optional company the customer belongs to (absent from an older SERVER). */
-export type MobileCustomer = { id: string; name: string; phone: string; customerCode: string; companyName?: string | null };
+export type MobileCustomer = {
+  id: string;
+  name: string;
+  phone: string;
+  customerCode: string;
+  companyName?: string | null;
+  physicalAddress?: string | null;
+  /** A custom profile's sales region (lib/custom-profiles.ts salesRegions). */
+  salesRegion?: string | null;
+};
 
 export type MobileCustomerDetail = {
   id: string;
@@ -486,6 +495,7 @@ export type MobileCustomerDetail = {
   name: string;
   phone: string;
   companyName?: string | null;
+  salesRegion?: string | null;
   email: string | null;
   kraPin: string | null;
   physicalAddress: string | null;
@@ -553,7 +563,7 @@ export type CollectCustomerPaymentResult = {
   remainingDueCents: number;
 };
 
-export type CreateCustomerInput = { name: string; phone: string };
+export type CreateCustomerInput = { name: string; phone: string; physicalAddress?: string | null; salesRegion?: string | null };
 
 export type MobileRider = { id: string; name: string; phone: string; vehicleDescription: string | null };
 
@@ -1754,6 +1764,12 @@ export type OrderRequestListItem = {
   payment: { kind: "cash_before_delivery"; methodName: string; reference: string | null; amountCents: number } | { kind: "pay_later"; days: number } | null;
   /** A rejected order the customer had already paid for: hand this back to them. */
   refundDueCents: number;
+  /** "B/C before / after delivery": what the customer owes on other invoices, and with this order. */
+  balanceBeforeCents: number | null;
+  balanceAfterCents: number | null;
+  deliveryDate: string | null;
+  customerSalesRegion: string | null;
+  customerLocation: string | null;
   actions: OrderRequestActions;
 };
 
@@ -1772,6 +1788,8 @@ export type StoredOrderPaymentTerms =
 export type OrderRequestContent = Omit<CreateInvoiceRequest, "id" | "mpesaClaimKey" | "initialPayment" | "dueDate"> & {
   stockSource: InvoiceStockSource;
   paymentTerms: OrderPaymentTermsInput;
+  /** When the goods are planned to reach the customer (YYYY-MM-DD). */
+  deliveryDate?: string;
 };
 
 export type OrderRequestDetail = OrderRequestListItem & {
@@ -1780,6 +1798,8 @@ export type OrderRequestDetail = OrderRequestListItem & {
   lines: Array<{
     productId: string;
     productName: string;
+    brand?: string | null;
+    categoryName?: string | null;
     quantity: number;
     unitCode: string | null;
     unitFactor: number | null;

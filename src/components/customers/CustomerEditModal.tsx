@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { profileSalesRegions } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { centsToPriceText, priceTextToCents } from "@/lib/money";
 import type { MobileCustomerDetail } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
@@ -19,6 +21,7 @@ const CUSTOMER_TYPES = [
  * fields and the same "phone must be unique" rule (SERVER enforces it). A credit limit is what the
  * dashboard's "over credit limit" warning checks against; blank = no limit. */
 export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId: string; onClose: () => void; onSaved: () => void }) {
+  const regions = profileSalesRegions(useOrderApprovals().profiles);
   const [detail, setDetail] = useState<MobileCustomerDetail | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [active, setActive] = useState(true);
@@ -36,6 +39,7 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
           phone: d.phone,
           customerType: d.customerType,
           companyName: d.companyName ?? "",
+          salesRegion: d.salesRegion ?? "",
           email: d.email ?? "",
           kraPin: d.kraPin ?? "",
           physicalAddress: d.physicalAddress ?? "",
@@ -59,6 +63,7 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
         phone: form.phone!.trim(),
         customerType: form.customerType as MobileCustomerDetail["customerType"],
         companyName: text("companyName"),
+        ...(regions.length > 0 ? { salesRegion: text("salesRegion") } : {}),
         email: text("email"),
         kraPin: text("kraPin"),
         physicalAddress: text("physicalAddress"),
@@ -98,6 +103,18 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
               </select>
             </SheetField>
           </div>
+          {regions.length > 0 && (
+            <SheetField label="Sales region">
+              <select value={form.salesRegion} onChange={(e) => set("salesRegion", e.target.value)} className={sheetInputClass}>
+                <option value="">Not set</option>
+                {regions.map((region) => (
+                  <option key={region} value={region}>
+                    {region}
+                  </option>
+                ))}
+              </select>
+            </SheetField>
+          )}
           <SheetField label="Company (optional)">
             <input value={form.companyName} onChange={(e) => set("companyName", e.target.value)} placeholder="e.g. Eakha Company Ltd" className={sheetInputClass} />
           </SheetField>

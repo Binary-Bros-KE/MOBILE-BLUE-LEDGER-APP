@@ -40,6 +40,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Main Store orders need the admin &quot;Invoice stock from Main Store&quot; setting.",
     "Main Store ·",
     "Main Store:",
+    "Nairobi",
     "New Invoice",
     "No invoices match your search.",
     "No invoices yet.",
