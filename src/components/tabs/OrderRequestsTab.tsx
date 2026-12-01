@@ -92,11 +92,12 @@ function OrderStatusIcon({ status }: { status: OrderRequestStatus }) {
   );
 }
 
-/** Orders still moving come first (newest first), then completed, then rejected. */
-const STAGE_ORDER: Record<OrderRequestStatus, number> = { pending: 0, approved: 0, released: 0, delivered: 0, completed: 1, rejected: 2 };
+/** Orders still moving come first, then every finished one (completed or rejected) together; each
+ * group by order number, highest first, so ORQ-0001 sits at the bottom and an order is easy to find. */
+const STAGE_ORDER: Record<OrderRequestStatus, number> = { pending: 0, approved: 0, released: 0, delivered: 0, completed: 1, rejected: 1 };
 
 function byStage(a: OrderRequestListItem, b: OrderRequestListItem): number {
-  return STAGE_ORDER[a.status] - STAGE_ORDER[b.status] || b.requestedAt.localeCompare(a.requestedAt);
+  return STAGE_ORDER[a.status] - STAGE_ORDER[b.status] || b.requestNumber.localeCompare(a.requestNumber, undefined, { numeric: true });
 }
 
 function needsMe(item: OrderRequestListItem): boolean {
