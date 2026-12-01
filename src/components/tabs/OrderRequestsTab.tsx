@@ -440,10 +440,14 @@ function OrderRequestSheet({
             <p>Billed from {order.locationName}</p>
             {order.deliveryDate && <p className="font-bold text-navy">Delivery {new Date(order.deliveryDate).toLocaleDateString("en-GB")}</p>}
             {order.balanceBeforeCents !== null && order.balanceAfterCents !== null && (
-              <p>
-                B/C before delivery <span className="font-bold text-navy">{formatCents(order.balanceBeforeCents, currency)}</span> · after{" "}
-                <span className="font-bold text-navy">{formatCents(order.balanceAfterCents, currency)}</span>
-              </p>
+              <>
+                <p>
+                  B/C before delivery <span className="font-bold text-navy">{formatCents(order.balanceBeforeCents, currency)}</span>
+                </p>
+                <p>
+                  B/C after delivery <span className="font-bold text-navy">{formatCents(order.balanceAfterCents, currency)}</span>
+                </p>
+              </>
             )}
             <p className="font-bold text-blue">Stock from {order.stockSource === "main_store" ? "Main Store" : order.stockLocationName}</p>
             <PaymentLine order={order} />
