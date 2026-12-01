@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { buildReceipt, EscPosWriter, escposToText, LINE_WIDTH } from "./escpos";
-import type { SharedDocument } from "./types";
+import { buildDeliveryNote, buildReceipt, EscPosWriter, escposToText, LINE_WIDTH } from "./escpos";
+import type { MobileDeliveryNote, SharedDocument } from "./types";
 import { printViaWebBluetooth, webBluetoothAvailable } from "./web-bluetooth-printer";
 
 /** The native side: android/app/src/main/java/app/blueledgerpos/pos/BluetoothPrinterPlugin.java. */
@@ -125,6 +125,10 @@ async function send(settings: PrinterSettings, bytes: Uint8Array): Promise<void>
 
 export async function printDocument(doc: SharedDocument, settings: PrinterSettings): Promise<void> {
   await send(settings, buildReceipt(doc, settings.paperWidth));
+}
+
+export async function printDeliveryNote(note: MobileDeliveryNote, settings: PrinterSettings): Promise<void> {
+  await send(settings, buildDeliveryNote(note, settings.paperWidth));
 }
 
 /** A short slip that proves the printer, the pairing and the paper width are right. */

@@ -1,6 +1,6 @@
 import { formatCents } from "./money";
 import { relabel } from "./relabel";
-import type { SharedDocument } from "./types";
+import type { MobileDeliveryNote, SharedDocument } from "./types";
 
 /** Characters per line in the printer's default font — 58mm and 80mm are the two paper widths
  * thermal receipt printers come in. */
@@ -17,6 +17,7 @@ function toPrintable(text: string): string {
     .replace(/[“”„]/g, '"')
     .replace(/[–—−]/g, "-")
     .replace(/…/g, "...")
+    .replace(/[·•]/g, "-")
     .replace(/[  ]/g, " ")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -151,6 +152,39 @@ export function buildReceipt(doc: SharedDocument, paperWidth: 58 | 80): Uint8Arr
   w.divider().align("center");
   if (doc.receiptFooter) w.wrapped(doc.receiptFooter);
   else w.text("Thank you!");
+  return w.feed(4).cut().toBytes();
+}
+
+/** Lays out a delivery note for a thermal printer — DESKTOP's own thermal delivery note
+ * (printer-service.ts): who it goes to and who takes it, and no prices at all, since it travels with
+ * the goods. */
+export function buildDeliveryNote(note: MobileDeliveryNote, paperWidth: 58 | 80): Uint8Array {
+  const width = LINE_WIDTH[paperWidth];
+  const w = new EscPosWriter(width);
+  const field = (label: string, value: string | null | undefined) => {
+    if (value) w.wrapped(`${label}: ${value}`);
+  };
+
+  w.align("center").bold(true).big(true).wrapped(note.businessName, Math.floor(width / 2)).big(false).bold(false);
+  if (note.primaryPhone) w.text(`Tel: ${note.primaryPhone}`);
+  w.bold(true).text("DELIVERY NOTE").bold(false).text(note.deliveryNoteNumber);
+
+  w.align("left").divider().bold(true).text("DELIVER TO").bold(false);
+  field("Recipient", note.recipientName);
+  field("Address", [note.deliveryAddress, note.town, note.country].filter(Boolean).join(", "));
+  field("Notes", note.deliveryNotes);
+
+  w.divider().bold(true).text("RIDER").bold(false);
+  field("Name", note.riderName ?? "Not assigned");
+  field("Phone", note.riderPhone);
+  field("Vehicle", note.riderVehicleDescription);
+  for (const other of note.otherRiders ?? []) field("Also", other);
+
+  w.divider();
+  w.text(`${note.sourceDocumentLabel}: ${note.sourceDocumentNumber ?? "-"}`);
+  w.wrapped(note.dateLabel);
+  if (note.isDelivered) w.bold(true).text("DELIVERED").bold(false);
+  w.align("center").divider().text("Received by: ____________");
   return w.feed(4).cut().toBytes();
 }
 

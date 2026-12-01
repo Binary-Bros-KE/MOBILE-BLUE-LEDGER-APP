@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Clock, Download, Loader2, Package, RotateCcw, Share2, X } from "lucide-react";
+import { CheckCircle2, Clock, Download, Loader2, Package, Printer, RotateCcw, Settings2, Share2, X } from "lucide-react";
 import { api, ApiError, getShareDownloadUrl } from "@/lib/api";
+import { getPrinterSettings, printDeliveryNote, printerErrorMessage, type PrinterSettings } from "@/lib/printer";
 import type { MobileDeliveryNote } from "@/lib/types";
+import { PrinterSetupSheet } from "./PrinterSetupSheet";
 import { ShareSheet } from "./ShareSheet";
 
 function Field({ label, value }: { label: string; value: string | null }) {
@@ -43,6 +45,8 @@ export function DeliveryNoteModal({
   const [togglingDelivered, setTogglingDelivered] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const [printerSetupOpen, setPrinterSetupOpen] = useState(false);
 
   const entity = kind === "quotation" ? "quotation_delivery" : "sale_delivery";
 
@@ -60,6 +64,29 @@ export function DeliveryNoteModal({
       cancelled = true;
     };
   }, [saleId, kind]);
+
+  /** The same thermal printer the receipts use (PrinterSetupSheet), chosen once per phone. */
+  async function printWith(settings: PrinterSettings, deliveryNote: MobileDeliveryNote): Promise<void> {
+    setPrinting(true);
+    setActionError(null);
+    try {
+      await printDeliveryNote(deliveryNote, settings);
+      setNotice("Sent to the printer.");
+    } catch (err) {
+      setActionError(printerErrorMessage(err));
+    } finally {
+      setPrinting(false);
+    }
+  }
+
+  function handlePrint(): void {
+    const settings = getPrinterSettings();
+    if (!settings || !note) {
+      setPrinterSetupOpen(true);
+      return;
+    }
+    void printWith(settings, note);
+  }
 
   async function handleDownload(): Promise<void> {
     setDownloading(true);
@@ -173,6 +200,7 @@ export function DeliveryNoteModal({
                     <Field label="Phone" value={note.riderPhone} />
                     <Field label="Company" value={note.riderCompany} />
                     <Field label="Vehicle" value={note.riderVehicleDescription} />
+                    {(note.otherRiders ?? []).length > 0 && <Field label="Also" value={(note.otherRiders ?? []).join(", ")} />}
                   </div>
                 </div>
               )}
@@ -184,7 +212,26 @@ export function DeliveryNoteModal({
               {notice && <p className="mt-3 rounded border border-green/30 bg-green/10 px-3 py-2 text-xs font-bold text-green">{notice}</p>}
               {actionError && <p className="mt-3 rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{actionError}</p>}
 
-              <div className="mt-3 grid grid-cols-2 gap-2">
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  disabled={printing}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-navy py-2.5 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  {printing ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Printer className="size-3.5" aria-hidden="true" />}
+                  Print
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrinterSetupOpen(true)}
+                  aria-label="Printer settings"
+                  className="grid w-10 flex-none place-items-center rounded-lg border border-navy/15 bg-white text-navy/60"
+                >
+                  <Settings2 className="size-3.5" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => void handleDownload()}
@@ -207,6 +254,18 @@ export function DeliveryNoteModal({
           )}
         </div>
       </motion.div>
+      {printerSetupOpen && (
+        // Stops a tap on the sheet's own backdrop from also closing this delivery note underneath.
+        <div onClick={(e) => e.stopPropagation()}>
+          <PrinterSetupSheet
+            onClose={() => setPrinterSetupOpen(false)}
+            onSaved={(settings) => {
+              setPrinterSetupOpen(false);
+              if (note) void printWith(settings, note);
+            }}
+          />
+        </div>
+      )}
       {shareOpen && (
         <div onClick={(e) => e.stopPropagation()}>
           <ShareSheet
