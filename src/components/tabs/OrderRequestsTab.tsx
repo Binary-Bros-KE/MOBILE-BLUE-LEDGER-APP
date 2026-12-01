@@ -5,7 +5,9 @@ import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Loader2, PackageC
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
-import type { InvoiceListItem, MobileRider, OrderRequestDetail, OrderRequestListItem, OrderRequestStatus } from "@/lib/types";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
+import type { InvoiceListItem, MobileRider, OrderReleaseRequest, OrderRequestDetail, OrderRequestListItem, OrderRequestStatus } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
 import { DocumentDetailModal } from "../DocumentDetailModal";
 import { InvoiceFormModal } from "../documents/InvoiceFormModal";
@@ -457,6 +459,11 @@ function OrderRequestSheet({
             </p>
             {order.invoiceNumber && <p className="font-bold text-navy">Invoice {order.invoiceNumber}</p>}
             {order.deliveryNoteNumber && order.status !== "approved" && <p>Delivery note {order.deliveryNoteNumber}</p>}
+            {(order.dispatchRiders ?? []).length > 0 && (
+              <p data-no-relabel>
+                {(order.dispatchRiders ?? []).length > 1 ? "Riders" : "Rider"} {(order.dispatchRiders ?? []).join(", ")}
+              </p>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -692,10 +699,13 @@ function ReleaseSheet({
   order: OrderRequestDetail;
   busy: boolean;
   onClose: () => void;
-  onRelease: (body: { riderId?: string; recipientName: string; country: string; town: string; physicalAddress: string; notes: string }) => Promise<void>;
+  onRelease: (body: OrderReleaseRequest) => Promise<void>;
 }) {
+  const multipleRiders = hasProfileFeature(useOrderApprovals().profiles, "multipleRiders");
   const [riders, setRiders] = useState<MobileRider[]>([]);
   const [riderId, setRiderId] = useState(order.delivery?.riderId ?? "");
+  const [otherRiderIds, setOtherRiderIds] = useState<string[]>([]);
+  const otherChoices = riders.filter((rider) => rider.id !== riderId);
   const [recipientName, setRecipientName] = useState(order.delivery?.recipientName ?? order.customerName);
   const [physicalAddress, setPhysicalAddress] = useState(order.delivery?.physicalAddress ?? "");
   const [town, setTown] = useState(order.delivery?.town ?? "");
@@ -737,6 +747,27 @@ function ReleaseSheet({
             ))}
           </select>
         </SheetField>
+        {multipleRiders && riderId && otherChoices.length > 0 && (
+          <SheetField label="Other riders going with them">
+            <div className="flex flex-wrap gap-1.5">
+              {otherChoices.map((rider) => {
+                const picked = otherRiderIds.includes(rider.id);
+                return (
+                  <button
+                    key={rider.id}
+                    type="button"
+                    aria-pressed={picked}
+                    onClick={() => setOtherRiderIds((ids) => (picked ? ids.filter((id) => id !== rider.id) : [...ids, rider.id]))}
+                    className={`rounded-full border px-3 py-1.5 text-xs font-bold ${picked ? "border-blue bg-blue text-white" : "border-navy/15 bg-white text-navy"}`}
+                    data-no-relabel
+                  >
+                    {rider.name}
+                  </button>
+                );
+              })}
+            </div>
+          </SheetField>
+        )}
         <SheetField label="Notes">
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={`${sheetInputClass} h-auto py-2`} />
         </SheetField>
@@ -749,6 +780,8 @@ function ReleaseSheet({
             setError(null);
             void onRelease({
               riderId: riderId || undefined,
+              // Only riders still picked and never the main one (it may have changed since).
+              ...(multipleRiders && riderId ? { otherRiderIds: otherRiderIds.filter((id) => id !== riderId) } : {}),
               recipientName: recipientName.trim(),
               physicalAddress: physicalAddress.trim(),
               town: town.trim(),

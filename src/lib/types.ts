@@ -1797,6 +1797,8 @@ export type OrderRequestContent = Omit<CreateInvoiceRequest, "id" | "mpesaClaimK
 
 export type OrderRequestDetail = OrderRequestListItem & {
   dueDate: string;
+  /** Once dispatched: every rider taking it, main one first. */
+  dispatchRiders?: string[];
   invoiceNotes: string | null;
   lines: Array<{
     productId: string;
@@ -1827,4 +1829,13 @@ export type OrderRequestDetail = OrderRequestListItem & {
 export type OrderRequestAttention = { toApprove: number; toRelease: number; toDeliver: number; toComplete: number; latestPendingAt: string | null };
 
 /** The delivery note the stock location attaches on release (fee and cost were fixed at approval). */
-export type OrderReleaseRequest = { riderId?: string; recipientName: string; country: string; town: string; physicalAddress: string; notes: string };
+export type OrderReleaseRequest = {
+  riderId?: string;
+  /** Riders going out with the main one (custom profile feature "multipleRiders"). */
+  otherRiderIds?: string[];
+  recipientName: string;
+  country: string;
+  town: string;
+  physicalAddress: string;
+  notes: string;
+};
