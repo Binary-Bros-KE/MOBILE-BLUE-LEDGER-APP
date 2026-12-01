@@ -77,7 +77,7 @@ export function QuotationFormModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.listProducts(), api.listCustomers(), api.listRiders(), api.listSuppliers()])
+    Promise.all([api.listSellableProducts(), api.listCustomers(), api.listRiders(), api.listSuppliers()])
       .then(([productList, customerList, riderList, supplierList]) => {
         setProducts(productList);
         setCustomers(customerList);

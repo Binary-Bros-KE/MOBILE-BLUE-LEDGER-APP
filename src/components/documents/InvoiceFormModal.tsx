@@ -161,7 +161,7 @@ export function InvoiceFormModal({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([api.listProducts(), api.listPaymentMethods(), api.listCustomers(), api.listRiders(), api.listSuppliers()])
+    Promise.all([api.listSellableProducts(), api.listPaymentMethods(), api.listCustomers(), api.listRiders(), api.listSuppliers()])
       .then(([productList, methods, customerList, riderList, supplierList]) => {
         setProducts(productList);
         setPaymentMethods(methods);

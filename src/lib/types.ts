@@ -704,6 +704,8 @@ export type MobileTaxReport = {
 };
 
 export type ProductListItem = {
+  /** Custom profile feature "rawMaterials": bought and stocked, never sold (absent from an older server). */
+  isRawMaterial?: boolean;
   /** Base unit + selling in several units — see lib/product-units.ts. */
   unitOfMeasure: string | null;
   unitConfig: ProductUnitConfig | null;
@@ -813,6 +815,8 @@ export type ProductInput = {
   reorderLevel: number;
   trackStock: boolean;
   allowNegativeStock: boolean;
+  /** Custom profile feature "rawMaterials". Left out, it stays as it is. */
+  isRawMaterial?: boolean;
 };
 
 export type CreateProductInput = ProductInput & { openingStock: { locationId: string; quantity: number } | null };

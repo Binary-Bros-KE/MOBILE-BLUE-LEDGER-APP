@@ -5,6 +5,8 @@ import { type PackRow, UnitsSetup, type UnitsKind } from "./UnitsSetup";
 import { MEASURE_FAMILIES, priceConversionRatio, type ProductUnitConfig, unitFactor } from "@/lib/product-units";
 import { ChevronDown, Loader2, Plus, ScanLine } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { centsToPriceText, priceTextToCents, priceTextToExactCents } from "@/lib/money";
 import { initialPriceFollowing, markPointPriceChange, type PriceFollowing } from "@/lib/mark-point-form";
 import type { MobileCategory, ProductInput, ProductTaxTypeValue } from "@/lib/types";
@@ -32,6 +34,7 @@ type FormState = {
   reorderLevel: string;
   trackStock: boolean;
   allowNegativeStock: boolean;
+  isRawMaterial: boolean;
   openingLocationId: string;
   openingQuantity: string;
 };
@@ -67,6 +70,7 @@ function emptyForm(options: ProductManageOptions): FormState {
     reorderLevel: "",
     trackStock: true,
     allowNegativeStock: false,
+    isRawMaterial: false,
     openingLocationId: fixedStockLocation ?? options.branchScope ?? "",
     openingQuantity: "",
   };
@@ -99,6 +103,8 @@ export function ProductFormModal({
   onSaved: (createdId?: string) => void;
   onCategoryCreated: (category: MobileCategory) => void;
 }) {
+  // Custom profile feature "rawMaterials": the Raw material switch shows only for such a business.
+  const rawMaterials = hasProfileFeature(useOrderApprovals().profiles, "rawMaterials");
   const isEdit = productId !== null;
   const [form, setForm] = useState<FormState>(() => ({ ...emptyForm(options), ...(initialName ? { name: initialName } : {}) }));
   const [loading, setLoading] = useState(isEdit);
@@ -155,6 +161,7 @@ export function ProductFormModal({
           reorderLevel: countInPriceUnit(p.reorderLevel),
           trackStock: p.trackStock,
           allowNegativeStock: p.allowNegativeStock,
+          isRawMaterial: p.isRawMaterial ?? false,
           openingLocationId: "",
           openingQuantity: "",
         });
@@ -291,6 +298,7 @@ export function ProductFormModal({
       reorderLevel: toBaseCount(form.reorderLevel),
       trackStock: form.trackStock,
       allowNegativeStock: form.allowNegativeStock,
+      ...(rawMaterials ? { isRawMaterial: form.isRawMaterial } : {}),
     };
 
     setSaving(true);
@@ -539,6 +547,9 @@ export function ProductFormModal({
                 </select>
               </SheetField>
               {form.trackStock && <Toggle label="Allow selling below zero stock" checked={form.allowNegativeStock} onChange={(v) => set("allowNegativeStock", v)} />}
+              {rawMaterials && (
+                <Toggle label="Raw material: bought and stocked, never sold" checked={form.isRawMaterial} onChange={(v) => set("isRawMaterial", v)} />
+              )}
               <SheetField label="Description">
                 <textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={2} className={sheetInputClass} />
               </SheetField>

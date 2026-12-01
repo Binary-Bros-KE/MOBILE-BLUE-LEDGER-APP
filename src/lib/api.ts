@@ -396,6 +396,9 @@ export const api = {
     request<TransactionRow[]>(`/mobile/transactions${locationId ? `?locationId=${encodeURIComponent(locationId)}` : ""}`),
   listProducts: (options?: { includeAll?: boolean }) =>
     request<ProductListItem[]>(`/mobile/products${options?.includeAll ? "?includeAll=1" : ""}`),
+  /** What can be sold: never a raw material (custom profile feature "rawMaterials"); SERVER refuses one too. */
+  listSellableProducts: () =>
+    request<ProductListItem[]>("/mobile/products").then((products) => products.filter((product) => !product.isRawMaterial)),
   listCategories: () => request<MobileCategory[]>("/mobile/categories"),
   createCategory: (name: string) => request<MobileCategory>("/mobile/categories", { method: "POST", body: JSON.stringify({ name }) }),
   createProduct: (body: CreateProductInput) => request<{ id: string; sku: string }>("/mobile/products", { method: "POST", body: JSON.stringify(body) }),

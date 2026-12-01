@@ -139,7 +139,7 @@ export function CheckoutTab({
   useEffect(() => {
     // Every list falls back to this phone's last saved copy when offline, so the till keeps selling.
     Promise.all([
-      loadWithOfflineFallback("products", () => api.listProducts(), isOfflineError),
+      loadWithOfflineFallback("products", () => api.listSellableProducts(), isOfflineError),
       loadWithOfflineFallback("paymentMethods", () => api.listPaymentMethods(), isOfflineError),
       loadWithOfflineFallback("customers", () => api.listCustomers(), isOfflineError),
       loadWithOfflineFallback("riders", () => api.listRiders(), isOfflineError),
