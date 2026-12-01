@@ -192,6 +192,23 @@ export function DeliveryNoteModal({
                 </div>
               </div>
 
+              {(note.goods ?? []).length > 0 && (
+                <div className="mt-2 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-navy/40">Goods</p>
+                  <div className="mt-1 divide-y divide-dotted divide-navy/15">
+                    {(note.goods ?? []).map((good, index) => (
+                      <div key={index} className="flex items-baseline justify-between gap-3 py-1" data-no-relabel>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-navy">{good.name}</p>
+                          {good.detail && <p className="text-[11px] font-semibold text-navy/50">{good.detail}</p>}
+                        </div>
+                        <p className="flex-none text-sm font-bold text-blue">{good.quantity}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {note.riderName && (
                 <div className="mt-2 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
                   {[

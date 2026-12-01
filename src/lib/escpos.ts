@@ -174,6 +174,14 @@ export function buildDeliveryNote(note: MobileDeliveryNote, paperWidth: 58 | 80)
   field("Address", [note.deliveryAddress, note.town, note.country].filter(Boolean).join(", "));
   field("Notes", note.deliveryNotes);
 
+  if ((note.goods ?? []).length > 0) {
+    w.divider().bold(true).text("GOODS").bold(false);
+    for (const good of note.goods ?? []) {
+      w.bold(true).wrapped(`${good.quantity} x ${good.name}`).bold(false);
+      if (good.detail) w.wrapped(`  ${good.detail}`);
+    }
+  }
+
   // Every rider in full: "RIDER", or "RIDER 1", "RIDER 2"… with a line between each.
   const riders: DeliveryRiderDetails[] = note.riderName
     ? [{ name: note.riderName, phone: note.riderPhone, company: note.riderCompany, vehicleDescription: note.riderVehicleDescription }, ...(note.otherRiderDetails ?? [])]
