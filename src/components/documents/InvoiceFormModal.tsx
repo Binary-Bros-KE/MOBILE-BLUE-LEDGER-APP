@@ -524,15 +524,39 @@ export function InvoiceFormModal({
           )}
 
           {orderRequest && (
-            <label className="mb-2 block">
-              <span className="text-[11px] font-semibold text-navy/50">Delivery date</span>
-              <input
-                type="date"
-                value={deliveryDate}
-                onChange={(e) => setDeliveryDate(e.target.value)}
-                className="mt-1 h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
-              />
-            </label>
+            <div className="mb-2 flex min-w-0 items-end gap-2">
+              <label className="block min-w-0 flex-1">
+                <span className="text-[11px] font-semibold text-navy/50">Delivery date</span>
+                <input
+                  type="date"
+                  value={deliveryDate}
+                  onChange={(e) => setDeliveryDate(e.target.value)}
+                  className="mt-1 h-11 min-w-0 w-full max-w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setDeliveryModalOpen(true)}
+                aria-label={delivery ? "Edit delivery" : "Add delivery"}
+                aria-haspopup="dialog"
+                title={delivery ? `Delivery to ${delivery.town || delivery.physicalAddress} - ${formatCents(deliveryFeeCents, currency)}` : "Add delivery"}
+                className={`relative grid size-11 flex-none place-items-center rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue ${delivery ? "border-blue/30 bg-blue/5 text-blue" : "border-dashed border-navy/15 bg-white text-navy/50"}`}
+              >
+                <Truck className="size-4" aria-hidden="true" />
+                {delivery && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-blue" aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => setServiceChargesModalOpen(true)}
+                aria-label={serviceCharges.length > 0 ? "Edit service charges" : "Add a service charge"}
+                aria-haspopup="dialog"
+                title={serviceCharges.length > 0 ? `${serviceCharges.length} service charge${serviceCharges.length > 1 ? "s" : ""} - ${formatCents(serviceChargeFeeCents, currency)}` : "Add a service charge"}
+                className={`relative grid size-11 flex-none place-items-center rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue ${serviceCharges.length > 0 ? "border-blue/30 bg-blue/5 text-blue" : "border-dashed border-navy/15 bg-white text-navy/50"}`}
+              >
+                <Wrench className="size-4" aria-hidden="true" />
+                {serviceCharges.length > 0 && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-blue" aria-hidden="true" />}
+              </button>
+            </div>
           )}
 
           {allowMainStoreStock && !orderRequest && (
@@ -541,6 +565,8 @@ export function InvoiceFormModal({
             </p>
           )}
 
+          {!orderRequest && (
+          <>
           {delivery ? (
             <div
               role="button"
@@ -617,6 +643,9 @@ export function InvoiceFormModal({
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy/50">Add a service charge</span>
               <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
             </button>
+          )}
+
+          </>
           )}
 
           <CartItemsEditor
