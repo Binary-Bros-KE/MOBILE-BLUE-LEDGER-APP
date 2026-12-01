@@ -195,19 +195,19 @@ export function OrderRequestsTab({
 
   return (
     <div>
-      <div className="sticky top-16 z-20 bg-cream-dark">
-        <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
-          <div>
-            <p className="font-display text-lg text-navy">Invoices</p>
-            <p className="text-xs text-navy/50">Every order from request to delivery, with its document and payments.</p>
+      <div className="sticky top-16 z-20 min-w-0 bg-cream-dark">
+        <div className="flex min-w-0 flex-col gap-3 px-4 pt-4 pb-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-xl leading-snug break-words text-navy">Invoices</h1>
+            <p className="mt-1 text-xs leading-relaxed text-navy/60">Every order from request to delivery, with its document and payments.</p>
           </div>
-          <div className="flex flex-none items-center gap-1.5">
-          <StatementButton />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-none">
+          <StatementButton className="min-h-11 px-4 py-2.5" />
           {canCreate && (
             <button
               type="button"
               onClick={() => setFormTarget("new")}
-              className="flex flex-none items-center gap-1.5 rounded-lg bg-blue px-3 py-2 text-xs font-bold text-white"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-blue px-4 py-2.5 text-xs font-bold text-white"
             >
               <Plus className="size-4" aria-hidden="true" />
               New
@@ -215,7 +215,7 @@ export function OrderRequestsTab({
           )}
           </div>
         </div>
-        <div className="flex gap-1.5 overflow-x-auto px-4 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div role="group" aria-label="Filter order requests by status" className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-3">
           {FILTERS.map((option) => {
             const count = option.key === "mine" ? (orders?.filter(needsMe).length ?? 0) : 0;
             return (
@@ -245,14 +245,14 @@ export function OrderRequestsTab({
           >
             <OrderStatusIcon status={order.status} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-bold whitespace-nowrap text-navy">{order.requestNumber}</p>
-                <p className="flex-none font-display text-sm whitespace-nowrap text-navy">{formatCents(order.totalCents, currency)}</p>
+              <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                <p className="min-w-0 text-sm font-bold break-all text-navy">{order.requestNumber}</p>
+                <p className="ml-auto max-w-full font-display text-sm break-words text-navy">{formatCents(order.totalCents, currency)}</p>
               </div>
-              <p className="truncate text-sm font-semibold text-navy" data-no-relabel>
+              <p className="mt-1 text-sm leading-snug font-semibold break-words text-navy" data-no-relabel>
                 {order.customerName}
               </p>
-              <p className="text-xs text-navy/50">
+              <p className="mt-1 text-xs leading-relaxed break-words text-navy/50">
                 {order.requestedByName} · {when(order.requestedAt)}
               </p>
               <p className="mt-0.5 flex items-center gap-1 text-xs font-bold text-blue">
@@ -262,7 +262,7 @@ export function OrderRequestsTab({
               <PaymentLine order={order} />
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <StatusPill status={order.status} />
-                {order.invoiceNumber && <span className="text-[11px] font-bold text-navy/60">{order.invoiceNumber}</span>}
+                {order.invoiceNumber && <span className="min-w-0 text-[11px] font-bold break-all text-navy/60">{order.invoiceNumber}</span>}
                 {order.invoiceCancelled && <span className="text-[11px] font-bold text-red">Invoice cancelled</span>}
               </div>
             </div>

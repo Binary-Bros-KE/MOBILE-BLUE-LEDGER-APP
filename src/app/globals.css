@@ -52,8 +52,10 @@ body {
   color: #fff;
 }
 
-input,
-select,
-button {
-  font: inherit;
+@layer base {
+  input,
+  select,
+  button {
+    font: inherit;
+  }
 }

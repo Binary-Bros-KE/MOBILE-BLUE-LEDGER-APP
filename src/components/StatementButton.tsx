@@ -9,7 +9,7 @@ import { StatementDetailModal } from "./StatementDetailModal";
 /** "Statement" — pick a customer, see every invoice they haven't fully paid off yet. Lives on the
  * Invoices tab (and, for a business running Customer Order Requests, on the Orders tab that
  * replaces it), the same toolbar action as DESKTOP's InvoicesRoute. */
-export function StatementButton() {
+export function StatementButton({ className = "" }: { className?: string } = {}) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [customers, setCustomers] = useState<MobileCustomer[] | null>(null);
   const [customerSearch, setCustomerSearch] = useState("");
@@ -37,7 +37,7 @@ export function StatementButton() {
       <button
         type="button"
         onClick={openPicker}
-        className="flex items-center gap-1.5 rounded-lg border border-navy/15 bg-white px-3 py-1.5 text-xs font-bold text-navy"
+        className={`flex items-center justify-center gap-1.5 rounded-lg border border-navy/15 bg-white px-3 py-1.5 text-xs font-bold text-navy ${className}`}
       >
         <FileBarChart className="size-3.5" aria-hidden="true" />
         Statement
