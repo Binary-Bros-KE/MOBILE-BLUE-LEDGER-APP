@@ -234,8 +234,8 @@ export function OrderRequestsTab({
   return (
     <div>
       <div className="sticky top-16 z-20 min-w-0 bg-cream-dark">
-        <div className="flex min-w-0 items-center justify-between gap-3 px-4 pt-4 pb-3">
-          <h1 className="flex-none font-display text-xl leading-snug whitespace-nowrap text-navy" aria-label="Customer Order Requests">COR</h1>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
+          <h1 className="w-full min-w-0 font-display text-xl leading-snug text-navy sm:w-auto">Customer Order Request</h1>
           <div className="flex flex-none items-center gap-2">
             <StatementButton className="min-h-11 px-4 py-2.5" />
             {canCreate && (

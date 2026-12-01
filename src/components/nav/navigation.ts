@@ -105,10 +105,9 @@ export const navGroups: NavGroup[] = [
       { key: "invoices", label: "Invoices", icon: FileText, ready: true, permission: { module: "sales", action: "view" }, hiddenWithOrderApprovals: true },
       // Customer Order Requests (custom profile "orderApprovals"): replaces Invoices for such a
       // business — the orders from request to delivery, then the documents made before them.
-      // The short COR label keeps the mobile header compact.
       {
         key: "orderRequests",
-        label: "COR",
+        label: "Customer Order Request",
         icon: ClipboardCheck,
         ready: true,
         requiresOrderApprovals: true,
