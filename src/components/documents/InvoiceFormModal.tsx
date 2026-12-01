@@ -535,130 +535,6 @@ export function InvoiceFormModal({
             </label>
           )}
 
-          {orderRequest && customerId && owing?.customerId === customerId && (
-            <div className="mb-2 grid grid-cols-2 gap-2 rounded-lg bg-cream-dark/60 p-3 text-xs">
-              <div>
-                <p className="font-semibold text-navy/50">B/C before delivery</p>
-                <p className="font-bold text-navy">{formatCents(owing.owesCents, currency)}</p>
-              </div>
-              <div>
-                <p className="font-semibold text-navy/50">B/C after delivery</p>
-                <p className="font-bold text-navy">
-                  {formatCents(owing.owesCents + grandTotalCents - (paidLocked ? paidLocked.amountCents : payMode === "cash_before_delivery" ? grandTotalCents : 0), currency)}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {orderRequest && (
-            <div className="mb-2 rounded-lg border border-navy/10 bg-white p-3">
-              <span className="text-[11px] font-semibold text-navy/50">Payment</span>
-              {paidLocked ? (
-                <p className="mt-1 text-xs font-bold text-green">
-                  Paid before delivery · {paidLocked.methodName}
-                  {paidLocked.reference ? ` · ${paidLocked.reference}` : ""} · {formatCents(paidLocked.amountCents, currency)}. The total can&apos;t change.
-                </p>
-              ) : (
-                <>
-                  <div className="mt-1 grid grid-cols-2 gap-1 rounded-lg bg-cream-dark p-1">
-                    {(
-                      [
-                        ["cash_before_delivery", "Cash before delivery"],
-                        ["pay_later", "Pay later"],
-                      ] as const
-                    ).map(([mode, label]) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        disabled={Boolean(editId) && mode === "cash_before_delivery"}
-                        onClick={() => setPayMode(mode)}
-                        className={`rounded-md px-2 py-2 text-xs font-bold disabled:opacity-40 ${payMode === mode ? "bg-white text-navy shadow-sm" : "text-navy/50"}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  {payMode === "pay_later" ? (
-                    <div className="mt-2">
-                      <div className="flex flex-wrap gap-1.5">
-                        {[7, 14, 21, 30].map((days) => (
-                          <button
-                            key={days}
-                            type="button"
-                            onClick={() => setPayDays(days)}
-                            className={`rounded-full border px-3 py-1.5 text-xs font-bold ${payDays === days ? "border-blue bg-blue text-white" : "border-navy/15 text-navy"}`}
-                          >
-                            {days} days
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => setPayDays("custom")}
-                          className={`rounded-full border px-3 py-1.5 text-xs font-bold ${payDays === "custom" ? "border-blue bg-blue text-white" : "border-navy/15 text-navy"}`}
-                        >
-                          Custom
-                        </button>
-                      </div>
-                      {payDays === "custom" && (
-                        <input
-                          type="number"
-                          min={1}
-                          max={365}
-                          value={customDays}
-                          onChange={(e) => setCustomDays(e.target.value)}
-                          placeholder="Number of days"
-                          className="mt-2 h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
-                        />
-                      )}
-                      {termDaysValid && (
-                        <p className="mt-1.5 text-[11px] font-semibold text-navy/50">
-                          Due {new Date(openedAt + termDays * 86_400_000).toLocaleDateString("en-GB")}
-                        </p>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="mt-2 space-y-2">
-                      <p className="text-xs font-semibold text-navy/70">The customer pays the full {formatCents(grandTotalCents, currency)} now.</p>
-                      <select
-                        value={paymentMethodId}
-                        onChange={(e) => setPaymentMethodId(e.target.value)}
-                        className="h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
-                      >
-                        {(paymentMethods ?? []).map((method) => (
-                          <option key={method.id} value={method.id}>
-                            {method.name}
-                          </option>
-                        ))}
-                      </select>
-                      {selectedPaymentMethod?.requiresReference && (
-                        <input
-                          type="text"
-                          value={initialPaymentReference}
-                          onChange={(e) => setInitialPaymentReference(e.target.value)}
-                          placeholder={`${selectedPaymentMethod.name} reference`}
-                          className="h-9 w-full rounded-lg border border-navy/15 px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
-                        />
-                      )}
-                      {selectedPaymentMethod?.code === "MPESA" && locationId && mpesaVerification && mpesaVerificationActive(mpesaVerification) && (
-                        <MpesaVerifyControl
-                          locationId={locationId}
-                          state={mpesaVerification}
-                          amountCents={grandTotalCents}
-                          code={initialPaymentReference}
-                          claimKey={mpesaClaimKey}
-                          verifications={mpesaVerifications}
-                          currency={currency}
-                          onUseCode={setInitialPaymentReference}
-                          onVerified={(code, record) => setMpesaVerifications((prev) => ({ ...prev, [mpesaCodeKey(code)]: record }))}
-                        />
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
-
           {allowMainStoreStock && !orderRequest && (
             <p className="mt-2.5 text-[11px] font-semibold text-navy/50">
               Each product line can take its stock from this storefront or straight from the Main Store (this storefront&apos;s earmarked stock first, then unallocated) — use the line&apos;s &quot;Stock from&quot; select.
@@ -796,6 +672,131 @@ export function InvoiceFormModal({
                 <span className="text-sm font-semibold text-navy/60">Total</span>
                 <span className="font-display text-lg text-navy">{formatCents(grandTotalCents, currency)}</span>
               </div>
+            </div>
+          )}
+
+          {/* Live order balance and payment terms follow the products and total. */}
+          {orderRequest && cart.length > 0 && customerId && owing?.customerId === customerId && (
+            <div className="mt-3 mb-2 grid grid-cols-2 gap-2 rounded-lg bg-cream-dark/60 p-3 text-xs">
+              <div>
+                <p className="font-semibold text-navy/50">B/C before delivery</p>
+                <p className="font-bold text-navy">{formatCents(owing.owesCents, currency)}</p>
+              </div>
+              <div>
+                <p className="font-semibold text-navy/50">B/C after delivery</p>
+                <p className="font-bold text-navy">
+                  {formatCents(owing.owesCents + grandTotalCents - (paidLocked ? paidLocked.amountCents : payMode === "cash_before_delivery" ? grandTotalCents : 0), currency)}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {orderRequest && cart.length > 0 && (
+            <div className="mb-2 rounded-lg border border-navy/10 bg-white p-3">
+              <span className="text-[11px] font-semibold text-navy/50">Payment</span>
+              {paidLocked ? (
+                <p className="mt-1 text-xs font-bold text-green">
+                  Paid before delivery · {paidLocked.methodName}
+                  {paidLocked.reference ? ` · ${paidLocked.reference}` : ""} · {formatCents(paidLocked.amountCents, currency)}. The total can&apos;t change.
+                </p>
+              ) : (
+                <>
+                  <div className="mt-1 grid grid-cols-2 gap-1 rounded-lg bg-cream-dark p-1">
+                    {(
+                      [
+                        ["cash_before_delivery", "Cash before delivery"],
+                        ["pay_later", "Pay later"],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        disabled={Boolean(editId) && mode === "cash_before_delivery"}
+                        onClick={() => setPayMode(mode)}
+                        className={`rounded-md px-2 py-2 text-xs font-bold disabled:opacity-40 ${payMode === mode ? "bg-white text-navy shadow-sm" : "text-navy/50"}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {payMode === "pay_later" ? (
+                    <div className="mt-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {[7, 14, 21, 30].map((days) => (
+                          <button
+                            key={days}
+                            type="button"
+                            onClick={() => setPayDays(days)}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-bold ${payDays === days ? "border-blue bg-blue text-white" : "border-navy/15 text-navy"}`}
+                          >
+                            {days} days
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setPayDays("custom")}
+                          className={`rounded-full border px-3 py-1.5 text-xs font-bold ${payDays === "custom" ? "border-blue bg-blue text-white" : "border-navy/15 text-navy"}`}
+                        >
+                          Custom
+                        </button>
+                      </div>
+                      {payDays === "custom" && (
+                        <input
+                          type="number"
+                          min={1}
+                          max={365}
+                          value={customDays}
+                          onChange={(e) => setCustomDays(e.target.value)}
+                          placeholder="Number of days"
+                          className="mt-2 h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                        />
+                      )}
+                      {termDaysValid && (
+                        <p className="mt-1.5 text-[11px] font-semibold text-navy/50">
+                          Due {new Date(openedAt + termDays * 86_400_000).toLocaleDateString("en-GB")}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="mt-2 space-y-2">
+                      <p className="text-xs font-semibold text-navy/70">The customer pays the full {formatCents(grandTotalCents, currency)} now.</p>
+                      <select
+                        value={paymentMethodId}
+                        onChange={(e) => setPaymentMethodId(e.target.value)}
+                        className="h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                      >
+                        {(paymentMethods ?? []).map((method) => (
+                          <option key={method.id} value={method.id}>
+                            {method.name}
+                          </option>
+                        ))}
+                      </select>
+                      {selectedPaymentMethod?.requiresReference && (
+                        <input
+                          type="text"
+                          value={initialPaymentReference}
+                          onChange={(e) => setInitialPaymentReference(e.target.value)}
+                          placeholder={`${selectedPaymentMethod.name} reference`}
+                          className="h-9 w-full rounded-lg border border-navy/15 px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                        />
+                      )}
+                      {selectedPaymentMethod?.code === "MPESA" && locationId && mpesaVerification && mpesaVerificationActive(mpesaVerification) && (
+                        <MpesaVerifyControl
+                          locationId={locationId}
+                          state={mpesaVerification}
+                          amountCents={grandTotalCents}
+                          code={initialPaymentReference}
+                          claimKey={mpesaClaimKey}
+                          verifications={mpesaVerifications}
+                          currency={currency}
+                          onUseCode={setInitialPaymentReference}
+                          onVerified={(code, record) => setMpesaVerifications((prev) => ({ ...prev, [mpesaCodeKey(code)]: record }))}
+                        />
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           )}
 
