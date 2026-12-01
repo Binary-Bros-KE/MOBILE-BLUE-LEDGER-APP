@@ -342,7 +342,8 @@ export function AppShell() {
               canCreate={can("products", "create")}
               canEdit={can("products", "edit")}
               canAdjustStock={can("inventory", "edit")}
-              canTransferStock={can("stock_transfers", "create")}
+              // Custom profile feature: transfers only through Goods Received (always a receipt).
+              canTransferStock={can("stock_transfers", "create") && !hasProfileFeature(session?.customProfiles, "receiptOnlyTransfers")}
               viewerIsSuperAdmin={session?.isSuperAdmin ?? false}
               viewerBranchId={session?.branchId ?? null}
               vatRatePercent={session?.vatRatePercent ?? 0}
