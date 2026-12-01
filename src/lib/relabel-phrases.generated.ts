@@ -6,7 +6,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
   "exact": [
     "&apos;s account. An invoice is created and you collect payment later from the Customers tab.",
     "/mobile/invoices",
-    "A \"Balance brought forward\" invoice: it counts in what they owe and is paid like any invoice, but is never counted as a sale.",
+    "A &ldquo;Balance brought forward&rdquo; invoice: it counts in what they owe and is paid like any invoice, but is never counted as a sale.",
     "Add delivery for this invoice",
     "Applied to the oldest invoices first.",
     "Approve? This creates the invoice and deducts the stock now.",
