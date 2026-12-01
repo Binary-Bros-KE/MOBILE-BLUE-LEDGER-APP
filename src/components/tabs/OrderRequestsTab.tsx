@@ -365,6 +365,10 @@ export function OrderRequestsTab({
             closeOrder();
             setDocumentOf({ orderId: shownId, saleId });
           }}
+          onOpenDeliveryNote={(saleId) => {
+            closeOrder();
+            setDeliveryNoteOf({ orderId: shownId, saleId });
+          }}
           onEdit={(id) => {
             closeOrder();
             setFormTarget(id);
@@ -414,6 +418,7 @@ function OrderRequestSheet({
   currency,
   onClose,
   onOpenDocument,
+  onOpenDeliveryNote,
   onEdit,
   onChanged,
 }: {
@@ -421,6 +426,7 @@ function OrderRequestSheet({
   currency: string;
   onClose: () => void;
   onOpenDocument: (saleId: string) => void;
+  onOpenDeliveryNote: (saleId: string) => void;
   onEdit: (id: string) => void;
   onChanged: () => void;
 }) {
@@ -661,10 +667,16 @@ function OrderRequestSheet({
                   Complete order
                 </button>
               ))}
+            {order.saleId && !order.invoiceCancelled && ["released", "delivered", "completed"].includes(order.status) && (
+              <button type="button" onClick={() => onOpenDeliveryNote(order.saleId!)} className={secondaryButton}>
+                <Truck className="size-4" aria-hidden="true" />
+                Delivery note
+              </button>
+            )}
             {order.saleId && (
               <button type="button" onClick={() => onOpenDocument(order.saleId!)} className={secondaryButton}>
                 <FileText className="size-4" aria-hidden="true" />
-                Open invoice{order.deliveryNoteNumber ? " & delivery note" : ""}
+                Open invoice
               </button>
             )}
           </div>
