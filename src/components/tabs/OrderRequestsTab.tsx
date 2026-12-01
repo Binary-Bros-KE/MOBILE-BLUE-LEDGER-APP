@@ -35,11 +35,11 @@ const STATUS_LABEL: Record<OrderRequestStatus, string> = {
 };
 
 /** One colour per stage, the same as the notification headlines (SERVER order-request-service.ts
- * HEADLINE): green new, orange approved, blue dispatched, purple delivered, grey completed, red
+ * HEADLINE): orange new, green approved, blue dispatched, purple delivered, grey completed, red
  * rejected — so an order's stage reads at a glance. */
 const STATUS_STYLE: Record<OrderRequestStatus, { pill: string; bar: string; circle: string; icon: LucideIcon }> = {
-  pending: { pill: "border-green bg-green/10 text-green", bar: "border-l-green", circle: "bg-green", icon: ClipboardList },
-  approved: { pill: "border-orange-500 bg-orange-500/10 text-orange-600", bar: "border-l-orange-500", circle: "bg-orange-500", icon: CheckCircle2 },
+  pending: { pill: "border-orange-500 bg-orange-500/10 text-orange-600", bar: "border-l-orange-500", circle: "bg-orange-500", icon: ClipboardList },
+  approved: { pill: "border-green bg-green/10 text-green", bar: "border-l-green", circle: "bg-green", icon: CheckCircle2 },
   released: { pill: "border-blue bg-blue/10 text-blue", bar: "border-l-blue", circle: "bg-blue", icon: Truck },
   delivered: { pill: "border-purple-600 bg-purple-600/10 text-purple-700", bar: "border-l-purple-600", circle: "bg-purple-600", icon: PackageCheck },
   completed: { pill: "border-navy/30 bg-navy/5 text-navy/60", bar: "border-l-navy/30", circle: "bg-navy/40", icon: CheckCircle2 },
