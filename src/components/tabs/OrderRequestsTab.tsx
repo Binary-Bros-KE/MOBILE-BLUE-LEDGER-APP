@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Loader2, PackageCheck, Plus, Store, Truck, User, XCircle, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Loader2, PackageCheck, Plus, Store, Truck, User, X, XCircle, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
@@ -705,7 +705,9 @@ function ReleaseSheet({
   const [riders, setRiders] = useState<MobileRider[]>([]);
   const [riderId, setRiderId] = useState(order.delivery?.riderId ?? "");
   const [otherRiderIds, setOtherRiderIds] = useState<string[]>([]);
-  const otherChoices = riders.filter((rider) => rider.id !== riderId);
+  // Picked riders show as chips; the dropdown offers only the rest, so a long rider list stays one control.
+  const pickedOthers = otherRiderIds.filter((id) => id !== riderId).map((id) => riders.find((rider) => rider.id === id)).filter((rider): rider is MobileRider => Boolean(rider));
+  const otherChoices = riders.filter((rider) => rider.id !== riderId && !otherRiderIds.includes(rider.id));
   const [recipientName, setRecipientName] = useState(order.delivery?.recipientName ?? order.customerName);
   const [physicalAddress, setPhysicalAddress] = useState(order.delivery?.physicalAddress ?? "");
   const [town, setTown] = useState(order.delivery?.town ?? "");
@@ -747,25 +749,42 @@ function ReleaseSheet({
             ))}
           </select>
         </SheetField>
-        {multipleRiders && riderId && otherChoices.length > 0 && (
+        {multipleRiders && riderId && (pickedOthers.length > 0 || otherChoices.length > 0) && (
           <SheetField label="Other riders going with them">
-            <div className="flex flex-wrap gap-1.5">
-              {otherChoices.map((rider) => {
-                const picked = otherRiderIds.includes(rider.id);
-                return (
-                  <button
-                    key={rider.id}
-                    type="button"
-                    aria-pressed={picked}
-                    onClick={() => setOtherRiderIds((ids) => (picked ? ids.filter((id) => id !== rider.id) : [...ids, rider.id]))}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-bold ${picked ? "border-blue bg-blue text-white" : "border-navy/15 bg-white text-navy"}`}
-                    data-no-relabel
-                  >
+            {pickedOthers.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {pickedOthers.map((rider) => (
+                  <span key={rider.id} className="inline-flex items-center gap-1 rounded-full bg-blue py-1 pl-3 pr-1 text-xs font-bold text-white" data-no-relabel>
                     {rider.name}
-                  </button>
-                );
-              })}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => setOtherRiderIds((ids) => ids.filter((id) => id !== rider.id))}
+                      aria-label={`Remove ${rider.name}`}
+                      className="grid size-5 place-items-center rounded-full hover:bg-white/20"
+                    >
+                      <X className="size-3" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            {otherChoices.length > 0 && (
+              <select
+                value=""
+                onChange={(e) => {
+                  const picked = e.target.value;
+                  if (picked) setOtherRiderIds((ids) => [...ids, picked]);
+                }}
+                className={sheetInputClass}
+              >
+                <option value="">{pickedOthers.length > 0 ? "Add another rider" : "Add a rider"}</option>
+                {otherChoices.map((rider) => (
+                  <option key={rider.id} value={rider.id}>
+                    {rider.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </SheetField>
         )}
         <SheetField label="Notes">
