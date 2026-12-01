@@ -87,6 +87,10 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const open = windows.find((client) => client.url.startsWith(self.location.origin));
       if (!open) return self.clients.openWindow(target);
+      // Login and other pages do not mount the app notification listener.
+      if (new URL(open.url).pathname !== "/") {
+        return open.navigate(target).then((client) => (client || open).focus());
+      }
       // Already open: bring it forward and let it go to what the notification is about (an order).
       open.postMessage({ type: "open-url", url: target });
       return open.focus();

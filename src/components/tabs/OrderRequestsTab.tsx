@@ -9,6 +9,7 @@ import { hasProfileFeature } from "@/lib/custom-profiles";
 import { useOrderApprovals } from "@/lib/order-approvals";
 import type { InvoiceListItem, MobileRider, OrderReleaseRequest, OrderRequestDetail, OrderRequestListItem, OrderRequestStatus } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
+import { DeliveryNoteModal } from "../DeliveryNoteModal";
 import { DocumentDetailModal } from "../DocumentDetailModal";
 import { InvoiceFormModal } from "../documents/InvoiceFormModal";
 import { SaleNotificationsCard } from "../settings/SaleNotificationsCard";
@@ -126,6 +127,7 @@ export function OrderRequestsTab({
   canManageDelivery,
   canApproveDocuments,
   openOrderId,
+  openDeliveryNote = false,
   onOpened,
   onChanged,
 }: {
@@ -142,6 +144,8 @@ export function OrderRequestsTab({
   canApproveDocuments: boolean;
   /** An order to open straight away (from a notification). */
   openOrderId: string | null;
+  /** A dispatched-order notification opens its delivery note before its order details. */
+  openDeliveryNote?: boolean;
   onOpened: () => void;
   /** Something changed — AppShell refreshes the menu badge. */
   onChanged: () => void;
@@ -155,6 +159,30 @@ export function OrderRequestsTab({
   const [formTarget, setFormTarget] = useState<"new" | string | null>(null);
   // The order's invoice/delivery note, opened from its sheet (which closes meanwhile and reopens after).
   const [documentOf, setDocumentOf] = useState<{ orderId: string | null; saleId: string } | null>(null);
+
+  const [deliveryNoteOf, setDeliveryNoteOf] = useState<{ orderId: string; saleId: string } | null>(null);
+  const [deliveryNoteError, setDeliveryNoteError] = useState<{ orderId: string; message: string } | null>(null);
+  const openingDeliveryNote = Boolean(openOrderId && openDeliveryNote);
+
+  useEffect(() => {
+    if (!openOrderId || !openDeliveryNote) return;
+    let cancelled = false;
+    setDeliveryNoteError(null);
+    void api.getOrderRequest(openOrderId).then(order => {
+      if (cancelled) return;
+      if (!order.saleId || order.invoiceCancelled || !["released", "delivered", "completed"].includes(order.status)) {
+        throw new Error("The delivery note is unavailable. Open the order to check its current status.");
+      }
+      setDeliveryNoteOf({ orderId: order.id, saleId: order.saleId });
+      setSelectedId(null);
+      setDocumentOf(null);
+      setFormTarget(null);
+      onOpened();
+    }).catch(err => {
+      if (!cancelled) setDeliveryNoteError({ orderId: openOrderId, message: err instanceof Error ? err.message : "Could not open the delivery note. Open the order to try again." });
+    });
+    return () => { cancelled = true; };
+  }, [openOrderId, openDeliveryNote, onOpened]);
 
   const refresh = useCallback(() => {
     api
@@ -176,6 +204,10 @@ export function OrderRequestsTab({
   const shownId = openOrderId ?? selectedId;
   function closeOrder(): void {
     setSelectedId(null);
+    setDeliveryNoteOf(null);
+    setDeliveryNoteError(null);
+    setDocumentOf(null);
+    setFormTarget(null);
     onOpened();
   }
 
@@ -288,14 +320,47 @@ export function OrderRequestsTab({
         <SaleNotificationsCard variant="orders" />
       </div>
 
-      {shownId && (
+      {openingDeliveryNote && (
+        <BottomSheet title="Delivery Note" onClose={() => {
+          const orderId = openOrderId;
+          closeOrder();
+          setSelectedId(orderId);
+        }}>
+          {deliveryNoteError?.orderId === openOrderId ? (
+            <>
+              <SheetError message={deliveryNoteError.message} />
+              <button type="button" onClick={() => {
+                const orderId = openOrderId;
+                closeOrder();
+                setSelectedId(orderId);
+              }} className="mt-3 w-full rounded-lg bg-blue py-3 text-sm font-bold text-white">View order</button>
+            </>
+          ) : <p className="flex items-center justify-center gap-2 py-8 text-sm text-navy/50"><Loader2 className="size-4 animate-spin" aria-hidden="true" />Opening delivery note...</p>}
+        </BottomSheet>
+      )}
+
+      {deliveryNoteOf && !shownId && !openingDeliveryNote && (
+        <DeliveryNoteModal
+          key={deliveryNoteOf.orderId}
+          saleId={deliveryNoteOf.saleId}
+          kind="sale"
+          canManageDelivery={canManageDelivery}
+          onDeliveredChange={changed}
+          onClose={() => {
+            setSelectedId(deliveryNoteOf.orderId);
+            setDeliveryNoteOf(null);
+          }}
+        />
+      )}
+
+      {shownId && !openingDeliveryNote && (
         <OrderRequestSheet
           id={shownId}
           currency={currency}
           onClose={closeOrder}
           onOpenDocument={(saleId) => {
-            setDocumentOf({ orderId: shownId, saleId });
             closeOrder();
+            setDocumentOf({ orderId: shownId, saleId });
           }}
           onEdit={(id) => {
             closeOrder();
@@ -305,7 +370,7 @@ export function OrderRequestsTab({
         />
       )}
 
-      {documentOf && (
+      {documentOf && !openOrderId && (
         <DocumentDetailModal
           saleId={documentOf.saleId}
           canApprove={canApproveDocuments}
@@ -318,7 +383,7 @@ export function OrderRequestsTab({
         />
       )}
 
-      {formTarget && (
+      {formTarget && !openOrderId && (
         <InvoiceFormModal
           branchId={branchId}
           branchName={branchName}

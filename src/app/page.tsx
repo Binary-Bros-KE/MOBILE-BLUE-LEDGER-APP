@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { notificationLoginPath } from "@/lib/order-notification-link";
 import { useAuth } from "@/lib/auth-context";
 import { AppShell } from "@/components/nav/AppShell";
 
@@ -11,7 +12,7 @@ export default function HomePage() {
 
   useEffect(() => {
     if (status === "unauthenticated") {
-      router.replace("/login");
+      router.replace(notificationLoginPath(window.location.href));
     }
   }, [status, router]);
 

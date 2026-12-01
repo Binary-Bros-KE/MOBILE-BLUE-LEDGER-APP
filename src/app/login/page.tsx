@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import { AlertTriangle, Loader2, Lock } from "lucide-react";
 import { ApiError, LICENSE_KEY_STORAGE_KEY } from "@/lib/api";
+import { notificationReturnPath } from "@/lib/order-notification-link";
 import { useAuth } from "@/lib/auth-context";
 import { billing, owedPeriods, type PaymentSchedule, type Wallet } from "@/lib/billing";
 import { computeBalanceReminder } from "@/lib/billing-warnings";
@@ -44,7 +45,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (status === "authenticated") {
-      router.replace("/");
+      router.replace(notificationReturnPath(window.location.href));
     }
   }, [status, router]);
 
@@ -66,7 +67,7 @@ export default function LoginPage() {
     setError(null);
     try {
       await login(licenseKey, employeeCode, pin);
-      router.replace("/");
+      router.replace(notificationReturnPath(window.location.href));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not reach the API. Check your connection.");
       if (err instanceof ApiError && err.status === 403 && err.message.includes("PAYMENT_OVERDUE")) {

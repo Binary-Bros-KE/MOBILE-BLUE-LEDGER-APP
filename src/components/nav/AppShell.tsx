@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu } from "lucide-react";
+import { notificationPath, orderNotificationFromUrl } from "@/lib/order-notification-link";
 import { api, isOfflineError } from "@/lib/api";
 import { loadWithOfflineFallback } from "@/lib/offline-cache";
 import { setActiveProfiles, startRelabeling } from "@/lib/relabel";
@@ -81,7 +82,14 @@ export function AppShell() {
   const [openOrderId, setOpenOrderId] = useState<string | null>(() =>
     typeof window === "undefined" ? null : orderFromUrl(window.location.href) || null,
   );
-  const clearOpenOrder = useCallback(() => setOpenOrderId(null), []);
+  const [openDeliveryNote, setOpenDeliveryNote] = useState(() =>
+    typeof window !== "undefined" && Boolean(orderNotificationFromUrl(window.location.href)?.deliveryNote),
+  );
+  const clearOpenOrder = useCallback(() => {
+    setOpenOrderId(null);
+    setOpenDeliveryNote(false);
+    if (orderFromUrl(window.location.href) !== null) window.history.replaceState(null, "", "/");
+  }, []);
   const [attention, setAttention] = useState<OrderRequestAttention | null>(null);
   const [session, setSession] = useState<MobileSessionInfo | null>(null);
 
@@ -152,8 +160,8 @@ export function AppShell() {
   const orderBadge = orderApprovals && attention ? attention.toApprove + attention.toRelease + attention.toDeliver + attention.toComplete : 0;
 
   useEffect(() => {
-    // The launch link has done its job: keep the address bar clean so a refresh doesn't reopen it.
-    if (orderFromUrl(window.location.href) !== null || new URL(window.location.href).searchParams.get("tab") === "approvals") {
+    // Keep order targets until opened so an expired session can resume them after sign-in.
+    if (new URL(window.location.href).searchParams.get("tab") === "approvals") {
       window.history.replaceState(null, "", "/");
     }
     const onMessage = (event: MessageEvent) => {
@@ -169,6 +177,9 @@ export function AppShell() {
       setActiveTabState("orderRequests");
       localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, "orderRequests");
       setOpenOrderId(orderId || null);
+      setOpenDeliveryNote(Boolean(orderNotificationFromUrl(data.url)?.deliveryNote));
+      const targetPath = notificationPath(data.url);
+      if (targetPath) window.history.replaceState(null, "", targetPath);
     };
     navigator.serviceWorker?.addEventListener("message", onMessage);
     return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
@@ -310,6 +321,7 @@ export function AppShell() {
               canManageDelivery={can("sales", "edit")}
               canApproveDocuments={can("approvals", "approve")}
               openOrderId={openOrderId}
+              openDeliveryNote={openDeliveryNote}
               onOpened={clearOpenOrder}
               onChanged={refreshAttention}
             />
