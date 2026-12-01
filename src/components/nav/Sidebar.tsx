@@ -10,6 +10,7 @@ export function Sidebar({
   open,
   navGroups,
   activeTab,
+  badges,
   employeeName,
   roleName,
   onSelect,
@@ -21,6 +22,8 @@ export function Sidebar({
    * component just renders whatever it's given, no permission logic of its own. */
   navGroups: NavGroup[];
   activeTab: TabKey;
+  /** Things waiting on this employee, per tab (e.g. order requests to approve). */
+  badges?: Partial<Record<TabKey, number>>;
   employeeName: string;
   roleName: string;
   onSelect: (key: TabKey) => void;
@@ -92,6 +95,11 @@ export function Sidebar({
                               )}
                               <item.icon className="relative z-10 size-4 flex-none" aria-hidden="true" />
                               <span className="relative z-10">{item.label}</span>
+                              {(badges?.[item.key] ?? 0) > 0 && (
+                                <span className="relative z-10 ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-red px-1.5 text-[10px] font-extrabold text-white">
+                                  {badges?.[item.key]}
+                                </span>
+                              )}
                               {!item.ready && (
                                 <span className="relative z-10 ml-auto text-[9px] font-bold tracking-wide text-white/40 uppercase">
                                   Soon

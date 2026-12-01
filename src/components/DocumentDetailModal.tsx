@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Ban, Copy, Download, Loader2, Package, Printer, Settings2, Share2, Trash2, Undo2, X } from "lucide-react";
 import { api, ApiError, getShareDownloadUrl } from "@/lib/api";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { groupItemsBySections } from "@/lib/document-sections";
 import { formatCents } from "@/lib/money";
 import { taxBreakdownLabel } from "@/lib/tax";
@@ -102,6 +103,8 @@ export function DocumentDetailModal({
    * this phone has a receipt printer set up with "print every sale" on. */
   autoPrint?: boolean;
 }) {
+  // Customer Order Requests: someone who must place a request can't Duplicate or Convert to Invoice.
+  const { directInvoicing } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
@@ -806,6 +809,7 @@ export function DocumentDetailModal({
                   </button>
                 )}
                 <div className="grid grid-cols-2 gap-2">
+                  {directInvoicing && (
                   <button
                     type="button"
                     onClick={() => void handleDuplicate()}
@@ -815,6 +819,7 @@ export function DocumentDetailModal({
                     {busyAction === "duplicate" ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
                     Duplicate
                   </button>
+                  )}
                   {canApprove ? (
                     !confirmCancel ? (
                       <button
@@ -996,6 +1001,7 @@ export function DocumentDetailModal({
                       >
                         Convert to Sale
                       </button>
+                      {directInvoicing && (
                       <button
                         type="button"
                         onClick={() => {
@@ -1013,6 +1019,7 @@ export function DocumentDetailModal({
                       >
                         Convert to Invoice
                       </button>
+                      )}
                     </div>
                   </>
                 )}

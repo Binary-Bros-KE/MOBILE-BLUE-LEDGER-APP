@@ -7,8 +7,10 @@ import { Menu } from "lucide-react";
 import { api, isOfflineError } from "@/lib/api";
 import { loadWithOfflineFallback } from "@/lib/offline-cache";
 import { setActiveProfiles, startRelabeling } from "@/lib/relabel";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { setOrderApprovalsState } from "@/lib/order-approvals";
 import { useAuth } from "@/lib/auth-context";
-import type { MobileSessionInfo } from "@/lib/types";
+import type { MobileSessionInfo, OrderRequestAttention } from "@/lib/types";
 import { OfflineStatusBar } from "../OfflineStatusBar";
 import { ApprovalsTab } from "../tabs/ApprovalsTab";
 import { CashUpTab } from "../tabs/CashUpTab";
@@ -19,6 +21,7 @@ import { EmployeesTab } from "../tabs/EmployeesTab";
 import { RolesTab } from "../tabs/RolesTab";
 import { ExpensesTab } from "../tabs/ExpensesTab";
 import { InvoicesTab } from "../tabs/InvoicesTab";
+import { OrderRequestsTab } from "../tabs/OrderRequestsTab";
 import { ProductsTab } from "../tabs/ProductsTab";
 import { strictMarkPoint } from "@/lib/mark-point";
 import { PurchasesTab } from "../tabs/PurchasesTab";
@@ -51,6 +54,13 @@ function isTabKey(value: string | null): value is TabKey {
   return value !== null && value in TAB_LABELS;
 }
 
+/** A notification's link (`/?tab=order-requests&order=<id>`, SERVER order-request-service.ts) → the
+ * order to open, or null. */
+function orderFromUrl(url: string): string | null {
+  const params = new URL(url, "http://x").searchParams;
+  return params.get("tab") === "order-requests" ? (params.get("order") ?? "") : null;
+}
+
 export function AppShell() {
   const { logout } = useAuth();
   const router = useRouter();
@@ -59,10 +69,17 @@ export function AppShell() {
   // the owner was last looking at, instead of always resetting to Dashboard.
   const [activeTab, setActiveTabState] = useState<TabKey>(() => {
     if (typeof window === "undefined") return "dashboard";
+    if (orderFromUrl(window.location.href) !== null) return "orderRequests";
     const stored = localStorage.getItem(ACTIVE_TAB_STORAGE_KEY);
     return isTabKey(stored) ? stored : "dashboard";
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // An order to open from a notification tap (the app's own URL on launch, or a message from sw.js).
+  const [openOrderId, setOpenOrderId] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : orderFromUrl(window.location.href) || null,
+  );
+  const clearOpenOrder = useCallback(() => setOpenOrderId(null), []);
+  const [attention, setAttention] = useState<OrderRequestAttention | null>(null);
   const [session, setSession] = useState<MobileSessionInfo | null>(null);
 
   // Offline, the last known session keeps the menu and permissions working (OfflineStatusBar makes it
@@ -89,6 +106,58 @@ export function AppShell() {
   const profileCodes = (session?.customProfiles ?? []).join(",");
   useEffect(() => startRelabeling(setActiveProfiles(profileCodes ? profileCodes.split(",") : [])), [profileCodes]);
 
+  // Customer Order Requests (custom profile "orderApprovals"): who may invoice directly, the menu badge,
+  // and notification taps that open an order.
+  const orderApprovals = hasProfileFeature(session?.customProfiles, "orderApprovals");
+  useEffect(() => {
+    setOrderApprovalsState(
+      session?.customProfiles ?? [],
+      (session?.isSuperAdmin ?? false) || (session?.permissions?.order_requests?.includes("approve") ?? false),
+    );
+  }, [session]);
+
+  const refreshAttention = useCallback(() => {
+    if (!orderApprovals) return;
+    api
+      .getOrderRequestAttention()
+      .then(setAttention)
+      .catch(() => {
+        // A badge is a nicety; the tab itself shows the real state.
+      });
+  }, [orderApprovals]);
+
+  useEffect(() => {
+    if (!orderApprovals) return;
+    refreshAttention();
+    const timer = setInterval(refreshAttention, 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshAttention();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [orderApprovals, refreshAttention]);
+
+  const orderBadge = orderApprovals && attention ? attention.toApprove + attention.toRelease + attention.toDeliver + attention.toComplete : 0;
+
+  useEffect(() => {
+    // The launch link has done its job: keep the address bar clean so a refresh doesn't reopen it.
+    if (orderFromUrl(window.location.href) !== null) window.history.replaceState(null, "", "/");
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (data?.type !== "open-url" || !data.url) return;
+      const orderId = orderFromUrl(data.url);
+      if (orderId === null) return;
+      setActiveTabState("orderRequests");
+      localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, "orderRequests");
+      setOpenOrderId(orderId || null);
+    };
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, []);
+
   // Only Dashboard shows until real permissions arrive — no flash of tabs this employee doesn't
   // actually have access to while /mobile/me is still loading.
   const groups = visibleNavGroups(
@@ -96,6 +165,7 @@ export function AppShell() {
     session?.isSuperAdmin ?? false,
     session?.onlineStore ?? false,
     session?.postersEnabled ?? false,
+    orderApprovals,
   );
   // Super Admin passes every check by definition — see visibleNavGroups.
   const can = (module: string, action: string): boolean =>
@@ -131,9 +201,10 @@ export function AppShell() {
           type="button"
           onClick={() => setDrawerOpen(true)}
           aria-label="Open menu"
-          className="grid size-8 place-items-center rounded-md text-white/80 hover:bg-white/10 hover:text-white"
+          className="relative grid size-8 place-items-center rounded-md text-white/80 hover:bg-white/10 hover:text-white"
         >
           <Menu className="size-5" aria-hidden="true" />
+          {orderBadge > 0 && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red ring-2 ring-navy" aria-hidden="true" />}
         </button>
         <img src="/BLUE_LEDGER.png" alt="" className="size-6" />
         <span className="font-display text-sm">{TAB_LABELS[activeTab]}</span>
@@ -149,6 +220,7 @@ export function AppShell() {
         open={drawerOpen}
         navGroups={groups}
         activeTab={activeTab}
+        badges={{ orderRequests: orderBadge }}
         employeeName={session?.employeeName ?? "Owner"}
         roleName={session?.roleName ?? "Super Admin"}
         onSelect={setActiveTab}
@@ -201,6 +273,22 @@ export function AppShell() {
               invoiceEditsDisabled={session?.invoiceEditsDisabled ?? false}
               invoiceStockFromMainStore={session?.invoiceStockFromMainStore ?? false}
               defaultIncludeBusinessInfo={session?.defaultIncludeBusinessInfo}
+            />
+          )}
+          {activeTab === "orderRequests" && (
+            <OrderRequestsTab
+              branchId={session?.branchId ?? null}
+              branchName={session?.branchName ?? null}
+              currency={session?.currency ?? "KES"}
+              tenantTaxConfig={{ vatRatePercent: session?.vatRatePercent ?? 0, pricesTaxInclusive: session?.pricesTaxInclusive ?? false }}
+              allowMainStoreStock={session?.invoiceStockFromMainStore ?? false}
+              defaultIncludeBusinessInfo={session?.defaultIncludeBusinessInfo}
+              canCreate={can("order_requests", "create")}
+              canApprove={can("order_requests", "approve")}
+              canManageDelivery={can("sales", "edit")}
+              openOrderId={openOrderId}
+              onOpened={clearOpenOrder}
+              onChanged={refreshAttention}
             />
           )}
           {activeTab === "quotations" && (

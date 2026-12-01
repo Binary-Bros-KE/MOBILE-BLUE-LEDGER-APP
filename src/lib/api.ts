@@ -108,6 +108,12 @@ import type {
   WorkingHoursUpsertInput,
   SalePushScope,
   SalePushStatus,
+  OrderReleaseRequest,
+  OrderRequestAttention,
+  OrderRequestContent,
+  OrderRequestDetail,
+  OrderRequestListItem,
+  OrderRequestStatus,
 } from "./types";
 import { timezoneOffsetMinutes } from "./period";
 
@@ -299,6 +305,22 @@ export const api = {
   listInvoices: (locationId?: string) =>
     request<InvoiceListItem[]>(`/mobile/invoices${locationId ? `?locationId=${encodeURIComponent(locationId)}` : ""}`),
   createInvoice: (body: CreateInvoiceRequest) => request<DocumentIdResult>("/mobile/invoices", { method: "POST", body: JSON.stringify(body) }),
+  // Customer Order Requests — SERVER order-request-service.ts.
+  listOrderRequests: (status?: OrderRequestStatus) =>
+    request<OrderRequestListItem[]>(`/mobile/order-requests${status ? `?status=${status}` : ""}`),
+  getOrderRequestAttention: () => request<OrderRequestAttention>("/mobile/order-requests/attention"),
+  getOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}`),
+  createOrderRequest: (body: OrderRequestContent & { id: string; approveNow?: boolean }) =>
+    request<OrderRequestDetail>("/mobile/order-requests", { method: "POST", body: JSON.stringify(body) }),
+  updateOrderRequest: (id: string, body: OrderRequestContent) =>
+    request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
+  approveOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/approve`, { method: "POST", body: "{}" }),
+  rejectOrderRequest: (id: string, reason: string) =>
+    request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
+  releaseOrderRequest: (id: string, body: OrderReleaseRequest) =>
+    request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/release`, { method: "POST", body: JSON.stringify(body) }),
+  deliverOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/deliver`, { method: "POST", body: "{}" }),
+  completeOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/complete`, { method: "POST", body: "{}" }),
   getInvoiceEditData: (id: string) => request<MobileInvoiceEditData>(`/mobile/invoices/${id}/edit`),
   updateInvoice: (id: string, body: CreateInvoiceRequest) => request<DocumentIdResult>(`/mobile/invoices/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   recordInvoicePayment: (id: string, body: RecordPaymentRequest) =>

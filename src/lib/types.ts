@@ -1714,3 +1714,75 @@ export type GoodsReceivedNote = GoodsReceivedListItem & {
     mainStoreNewQuantity: number | null;
   }>;
 };
+
+// --- Customer Order Requests (SERVER services/order-request-service.ts; custom profile "orderApprovals") ---
+
+export type OrderRequestStatus = "pending" | "rejected" | "approved" | "released" | "delivered" | "completed";
+
+/** What the signed-in employee may do with this order right now — decided by SERVER from live
+ * permissions; the app shows exactly these buttons. */
+export type OrderRequestActions = { edit: boolean; approve: boolean; reject: boolean; release: boolean; deliver: boolean; complete: boolean };
+
+export type OrderRequestListItem = {
+  id: string;
+  requestNumber: string;
+  status: OrderRequestStatus;
+  customerId: string;
+  customerName: string;
+  locationId: string;
+  locationName: string;
+  stockSource: InvoiceStockSource;
+  stockLocationId: string | null;
+  stockLocationName: string;
+  totalCents: number;
+  requestedById: string;
+  requestedByName: string;
+  requestedAt: string;
+  edited: boolean;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  rejectReason: string | null;
+  saleId: string | null;
+  invoiceNumber: string | null;
+  deliveryNoteNumber: string | null;
+  releasedAt: string | null;
+  deliveredAt: string | null;
+  completedAt: string | null;
+  invoiceCancelled: boolean;
+  actions: OrderRequestActions;
+};
+
+/** The request's content as SERVER stores it — an invoice without payment, one stock source. */
+export type OrderRequestContent = Omit<CreateInvoiceRequest, "id" | "mpesaClaimKey" | "initialPayment"> & {
+  stockSource: InvoiceStockSource;
+};
+
+export type OrderRequestDetail = OrderRequestListItem & {
+  dueDate: string;
+  invoiceNotes: string | null;
+  lines: Array<{
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitCode: string | null;
+    unitFactor: number | null;
+    unitPriceCents: number;
+    discountAmountCents: number;
+    lineTotalCents: number;
+  }>;
+  serviceCharges: Array<{ name: string; feeCents: number }>;
+  delivery: CheckoutDeliveryInput | null;
+  payload: OrderRequestContent & {
+    items: Array<
+      CheckoutItemInput & { stockSource?: InvoiceStockSource; unitPriceCents?: number; unitCode?: string | null; variantKey?: string | null; sectionLabel?: string | null }
+    >;
+  };
+  /** Pending only: why approving would fail right now (usually short stock), else null. */
+  stockProblem: string | null;
+  events: Array<{ at: string; by: string; byName: string; action: string; note: string | null }>;
+};
+
+export type OrderRequestAttention = { toApprove: number; toRelease: number; toDeliver: number; toComplete: number; latestPendingAt: string | null };
+
+/** The delivery note the stock location attaches on release (fee and cost were fixed at approval). */
+export type OrderReleaseRequest = { riderId?: string; recipientName: string; country: string; town: string; physicalAddress: string; notes: string };

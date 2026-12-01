@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { PERMISSION_ACTION_LABELS, PERMISSION_MODULES, samePermissions, type PermissionsMap } from "@/lib/permissions";
 import type { MobileRoleDetail } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
@@ -15,6 +17,7 @@ import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomS
  */
 export function RoleEditSheet({ role, canEdit, onClose, onSaved }: { role: MobileRoleDetail | null; canEdit: boolean; onClose: () => void; onSaved: () => void }) {
   const isNew = role === null;
+  const { profiles } = useOrderApprovals();
   const [roleName, setRoleName] = useState(role?.roleName ?? "");
   const [description, setDescription] = useState(role?.description ?? "");
   const [permissions, setPermissions] = useState<PermissionsMap>(() => structuredClone(role?.permissions ?? { dashboard: ["view"], owner_app: ["view"] }));
@@ -104,7 +107,7 @@ export function RoleEditSheet({ role, canEdit, onClose, onSaved }: { role: Mobil
         {notice && <p className="text-xs font-semibold text-green">{notice}</p>}
 
         <div className="divide-y divide-navy/10 rounded-lg border border-navy/10">
-          {PERMISSION_MODULES.map((module) => {
+          {PERMISSION_MODULES.filter((module) => !("profileFeature" in module) || hasProfileFeature(profiles, module.profileFeature)).map((module) => {
             const granted = role?.isSuperAdmin ? [...module.actions] : (permissions[module.key] ?? []);
             const all = granted.length === module.actions.length;
             return (

@@ -85,7 +85,10 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       const open = windows.find((client) => client.url.startsWith(self.location.origin));
-      return open ? open.focus() : self.clients.openWindow(target);
+      if (!open) return self.clients.openWindow(target);
+      // Already open: bring it forward and let it go to what the notification is about (an order).
+      open.postMessage({ type: "open-url", url: target });
+      return open.focus();
     }),
   );
 });

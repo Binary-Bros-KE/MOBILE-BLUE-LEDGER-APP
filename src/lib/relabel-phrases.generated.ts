@@ -8,6 +8,8 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "/mobile/invoices",
     "Add delivery for this invoice",
     "Applied to the oldest invoices first.",
+    "Approve? This creates the invoice and deducts the stock now.",
+    "Approved orders become invoices and deduct stock.",
     "Back to Main Store",
     "Cancel Invoice",
     "Choose what comes off this invoice. A manager approves it; then stock goes back and what's owed comes down first.",
@@ -30,11 +32,13 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Invoice",
     "Invoice Cancellations",
     "Invoice Value",
+    "Invoice cancelled",
     "Invoice number, shipping & notes",
     "Invoices",
     "Main Store",
     "Main Store (",
-    "Main Store is called Factory and listed with the storefronts; invoices are called Customer Order Requests.",
+    "Main Store is called Factory and listed with the storefronts; invoices are called Customer Order Requests and go through approval, release with a delivery note, delivery and completion.",
+    "Main Store orders need the admin &quot;Invoice stock from Main Store&quot; setting.",
     "Main Store ·",
     "Main Store:",
     "New Invoice",
@@ -42,6 +46,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "No invoices yet.",
     "No outstanding invoices",
     "Only sales and invoices made in this app (e.g. by salesmen on their phones).",
+    "Open invoice",
     "Optional notes for this invoice",
     "Sales + invoice payments received",
     "Search for a customer to see every invoice they haven&apos;t fully paid off yet.",
@@ -54,6 +59,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Supplier's invoice number",
     "Taken straight from the Main Store — this storefront&apos;s earmarked stock first, then unallocated. No transfer needed.",
     "Takes this storefront&apos;s earmarked Main Store stock first, then unallocated stock.",
+    "Testing only: Customer Order Requests on the phone before the desktop part ships. Desktops at this business can still invoice directly.",
     "This quotation was for a walk-in — an invoice needs a customer to bill.",
     "Why should this invoice be cancelled?",
     "invoice",
@@ -91,10 +97,6 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     [
       "/mobile/invoices/",
       "/request-cancel"
-    ],
-    [
-      "Failed to ",
-      " invoice — check your connection and try again."
     ]
   ]
 };

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { displayPriceCents, formatQuantity, priceUnitSuffix } from "@/lib/product-units";
 import { ChevronRight, PauseCircle, Plus, Wrench, ScanLine, Search, ShoppingCart, Store, Trash2, Truck, UserRound, X } from "lucide-react";
 import { api, ApiError, isOfflineError } from "@/lib/api";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { effectiveUnitPriceCents, lineAmountInSaleUnit, linePriceInSaleUnitCents, linePriceOverrideCents, naturalUnitPriceCents, serviceChargeDraftsToInputs, sumServiceChargeDraftFeeCents } from "@/lib/cart-totals";
 import { formatCents, unitCostToTotalCents } from "@/lib/money";
 import { computeLineTax, resolveProductTaxConfig, type TenantTaxConfig } from "@/lib/tax";
@@ -60,6 +61,8 @@ export function CheckoutTab({
    * configured default, null/undefined falls back to true. */
   defaultIncludeBusinessInfo?: boolean | null;
 }) {
+  // Customer Order Requests: someone who must place a request can't put a sale on account.
+  const { directInvoicing } = useOrderApprovals();
   const [products, setProducts] = useState<ProductListItem[] | null>(null);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[] | null>(null);
   const [customers, setCustomers] = useState<MobileCustomer[]>([]);
@@ -976,7 +979,7 @@ export function CheckoutTab({
           customerPhone={customerId ? (customers.find((c) => c.id === customerId)?.phone ?? null) : null}
           locationId={effectiveLocationId ?? ""}
           claimKey={paymentClaimKey}
-          canPutOnAccount
+          canPutOnAccount={directInvoicing}
           submitting={submitting}
           error={submitError}
           onCharge={(payments) => void handleCheckout(payments)}

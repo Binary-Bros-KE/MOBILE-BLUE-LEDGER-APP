@@ -7,7 +7,21 @@ import { api, ApiError } from "@/lib/api";
 import { buildCartFromEditableItems, computeCartTotals, lineAmountInSaleUnit, linePriceOverrideCents, serviceChargeDraftsToInputs, serviceChargeInputsToDrafts, sumServiceChargeDraftFeeCents } from "@/lib/cart-totals";
 import { formatCents, unitCostToTotalCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
-import type { CheckoutCartLine, MobileCustomer, MobileEditableDelivery, MobileRider, MobileSupplier, MpesaVerifications, PaymentMethodOption, ProductListItem, ServiceChargeDraft } from "@/lib/types";
+import type {
+  CheckoutCartLine,
+  InvoiceStockSource,
+  MobileCustomer,
+  MobileEditableDelivery,
+  MobileEditableItem,
+  MobileLocation,
+  MobileRider,
+  MobileSupplier,
+  MpesaVerifications,
+  OrderRequestDetail,
+  PaymentMethodOption,
+  ProductListItem,
+  ServiceChargeDraft,
+} from "@/lib/types";
 import { CheckboxField } from "../CheckboxField";
 import { MpesaVerifyControl, mpesaCodeKey, mpesaVerificationActive, mpesaVerificationStrict, useMpesaVerificationState } from "../mpesa/MpesaVerification";
 import { ServiceChargesModal } from "../ServiceChargesModal";
@@ -25,6 +39,24 @@ function deliveryDraftFromEditable(d: MobileEditableDelivery): DeliveryDraft {
     notes: d.notes,
     fee: d.feeCents > 0 ? (d.feeCents / 100).toFixed(2) : "",
     cost: d.costCents > 0 ? (d.costCents / 100).toFixed(2) : "",
+  };
+}
+
+/** A stored order request line as the edit form's cart expects it (its unit price was frozen by
+ * SERVER when the request was saved). */
+function editableFromRequestItem(item: OrderRequestDetail["payload"]["items"][number]): MobileEditableItem {
+  return {
+    productId: item.productId,
+    variantKey: item.variantKey ?? null,
+    variantLabel: null,
+    sectionLabel: item.sectionLabel ?? null,
+    quantity: item.quantity,
+    unitPriceCents: item.unitPriceCents ?? 0,
+    unitCode: item.unitCode ?? null,
+    discountAmountCents: item.discountAmountCents ?? 0,
+    isLocallySourced: item.isLocallySourced ?? false,
+    localCostCents: item.localCostCents ?? null,
+    localSupplierId: item.localSupplierId ?? null,
   };
 }
 
@@ -48,6 +80,7 @@ export function InvoiceFormModal({
   editId,
   defaultIncludeBusinessInfo,
   allowMainStoreStock = false,
+  orderRequest,
   onClose,
   onCreated,
 }: {
@@ -62,6 +95,11 @@ export function InvoiceFormModal({
   defaultIncludeBusinessInfo?: boolean | null;
   /** Admin "Invoice stock from Main Store" toggle — shows the Stock From picker. */
   allowMainStoreStock?: boolean;
+  /** Customer Order Requests (lib/order-approvals.ts): places a request instead of an invoice, or with
+   * `editId` (then a request id) changes a pending one. No payment here, and ONE stock source for the
+   * whole order (Store or Main Store), chosen by whoever places it. An approver can also create and
+   * approve in one step. */
+  orderRequest?: { canApprove: boolean };
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
@@ -94,6 +132,16 @@ export function InvoiceFormModal({
   const [mpesaVerifications, setMpesaVerifications] = useState<MpesaVerifications>({});
   const [mpesaClaimKey] = useState(() => `claim_${crypto.randomUUID()}`);
 
+  // Customer Order Requests only. A plain flag for effects (the prop is a new object every render).
+  const requestMode = Boolean(orderRequest);
+  const [stockSource, setStockSource] = useState<InvoiceStockSource>("storefront");
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [storefronts, setStorefronts] = useState<MobileLocation[] | null>(null);
+  const [storefrontId, setStorefrontId] = useState("");
+  // A branch-less employee (a travelling salesperson) picks the storefront the order is billed from.
+  const locationId = branchId ?? (storefrontId || null);
+  const locationName = branchName ?? storefronts?.find((location) => location.id === storefrontId)?.locationName ?? null;
+
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -110,11 +158,58 @@ export function InvoiceFormModal({
       .catch((err) => setLoadError(err instanceof ApiError ? err.message : "Could not load products or payment methods."));
   }, []);
 
+  useEffect(() => {
+    if (!requestMode || branchId) return;
+    api
+      .listStorefronts()
+      .then((list) => {
+        setStorefronts(list);
+        if (list.length === 1) setStorefrontId((current) => current || (list[0] as MobileLocation).id);
+      })
+      .catch(() => setStorefronts([]));
+  }, [requestMode, branchId]);
+
+  // Editing a pending order request: its stored content, against the CURRENT catalogue.
+  useEffect(() => {
+    if (!requestMode || !editId || !products) return;
+    api
+      .getOrderRequest(editId)
+      .then((detail) => {
+        const p = detail.payload;
+        setCustomerId(p.customerId);
+        setTransactionType(p.transactionType);
+        setDueDate(p.dueDate);
+        setInvoiceNotes(p.invoiceNotes ?? "");
+        setCart(buildCartFromEditableItems(p.items.map(editableFromRequestItem), products));
+        setDelivery(
+          p.delivery
+            ? deliveryDraftFromEditable({
+                riderId: p.delivery.riderId ?? null,
+                recipientName: p.delivery.recipientName,
+                country: p.delivery.country ?? "",
+                town: p.delivery.town ?? "",
+                physicalAddress: p.delivery.physicalAddress,
+                notes: p.delivery.notes ?? "",
+                feeCents: p.delivery.feeCents ?? 0,
+                costCents: p.delivery.costCents ?? 0,
+              })
+            : null,
+        );
+        setServiceCharges(serviceChargeInputsToDrafts(p.serviceCharges ?? []));
+        setIncludeTaxBreakdown(p.includeTaxBreakdown ?? true);
+        setIncludeBusinessInfo(p.includeBusinessInfo ?? true);
+        setStockSource(p.stockSource);
+        setStorefrontId(detail.locationId);
+        setPrefilled(true);
+      })
+      .catch((err) => setLoadError(err instanceof ApiError ? err.message : "Could not load this order request."));
+  }, [requestMode, editId, products]);
+
   // Prefill waits for products to load first — buildCartFromEditableItems needs the CURRENT catalog
   // to resolve each line's live taxType/pricesTaxInclusive/minimumPriceCents, not just its own
   // frozen unitPriceCents.
   useEffect(() => {
-    if (!editId || !products) return;
+    if (!editId || !products || requestMode) return;
     api
       .getInvoiceEditData(editId)
       .then((data) => {
@@ -130,7 +225,7 @@ export function InvoiceFormModal({
         setPrefilled(true);
       })
       .catch((err) => setLoadError(err instanceof ApiError ? err.message : "Could not load this invoice for editing."));
-  }, [editId, products]);
+  }, [editId, products, requestMode]);
 
   const selectedPaymentMethod = paymentMethods?.find((m) => m.id === paymentMethodId) ?? null;
   const customerLabel = customerId ? (customers.find((c) => c.id === customerId)?.name ?? "") : "";
@@ -139,9 +234,9 @@ export function InvoiceFormModal({
   const serviceChargeFeeCents = sumServiceChargeDraftFeeCents(serviceCharges);
   const grandTotalCents = totals.itemsGrandTotalCents + deliveryFeeCents + serviceChargeFeeCents;
 
-  async function handleSubmit(): Promise<void> {
-    if (!branchId) {
-      setSubmitError("Choose a storefront first — your account has no branch assigned.");
+  async function handleSubmit(approveNow = false): Promise<void> {
+    if (!locationId) {
+      setSubmitError(orderRequest ? "Choose the storefront this order is billed from." : "Choose a storefront first — your account has no branch assigned.");
       return;
     }
     if (!customerId) {
@@ -156,7 +251,7 @@ export function InvoiceFormModal({
       setSubmitError("Choose a due date.");
       return;
     }
-    if (!editId && collectInitialPayment) {
+    if (!editId && !orderRequest && collectInitialPayment) {
       if (!paymentMethodId) {
         setSubmitError("Choose a payment method for the initial payment.");
         return;
@@ -201,7 +296,7 @@ export function InvoiceFormModal({
           localCostCents: line.isLocallySourced && line.localCost.trim() ? unitCostToTotalCents(line.localCost, lineAmountInSaleUnit(line)) : undefined,
           localSupplierId: line.isLocallySourced ? (line.localSupplierId ?? undefined) : undefined,
           // Only sent when the per-line select is shown — omitted keeps an edited line's current source.
-          stockSource: allowMainStoreStock ? (line.stockSource ?? "storefront") : undefined,
+          stockSource: allowMainStoreStock && !orderRequest ? (line.stockSource ?? "storefront") : undefined,
         })),
         initialPayment:
           !editId && collectInitialPayment && initialPaymentAmount.trim()
@@ -220,12 +315,23 @@ export function InvoiceFormModal({
             }
           : undefined,
         serviceCharges: serviceChargeDraftsToInputs(serviceCharges),
-        locationId: branchId,
+        locationId,
       };
+      if (orderRequest) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- a request carries no payment
+        const { mpesaClaimKey: _claim, initialPayment: _payment, ...content } = body;
+        const requestBody = { ...content, stockSource };
+        const result = editId
+          ? await api.updateOrderRequest(editId, requestBody)
+          : await api.createOrderRequest({ ...requestBody, id: requestId, approveNow });
+        onCreated(result.id);
+        return;
+      }
       const result = editId ? await api.updateInvoice(editId, body) : await api.createInvoice(body);
       onCreated(result.id);
     } catch (err) {
-      setSubmitError(err instanceof ApiError ? err.message : `Failed to ${editId ? "save" : "create"} invoice — check your connection and try again.`);
+      const what = orderRequest ? "order request" : "invoice";
+      setSubmitError(err instanceof ApiError ? err.message : `Failed to ${editId ? "save" : "create"} ${what} — check your connection and try again.`);
     } finally {
       setSubmitting(false);
     }
@@ -243,8 +349,11 @@ export function InvoiceFormModal({
       >
         <div className="flex items-start justify-between p-5 pb-3">
           <div>
-            <p className="font-display text-lg text-navy">{editId ? "Edit Invoice" : "New Invoice"}</p>
-            {branchName && <p className="text-xs text-navy/50">Billed from {branchName}</p>}
+            <p className="font-display text-lg text-navy">
+              {orderRequest ? (editId ? "Edit Order Request" : "New Order Request") : editId ? "Edit Invoice" : "New Invoice"}
+            </p>
+            {locationName && <p className="text-xs text-navy/50">Billed from {locationName}</p>}
+            {orderRequest && !editId && <p className="text-xs text-navy/50">Nothing is deducted until it&apos;s approved.</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 flex-none place-items-center rounded-full text-navy/40 hover:bg-cream-dark hover:text-navy">
             <X className="size-4" aria-hidden="true" />
@@ -290,7 +399,48 @@ export function InvoiceFormModal({
             </label>
           </div>
 
-          {allowMainStoreStock && (
+          {orderRequest && !branchId && (
+            <label className="mb-2 block">
+              <span className="text-[11px] font-semibold text-navy/50">Storefront</span>
+              <select
+                value={storefrontId}
+                onChange={(e) => setStorefrontId(e.target.value)}
+                disabled={Boolean(editId)}
+                className="mt-1 h-9 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none disabled:opacity-60"
+              >
+                <option value="">{storefronts ? "Choose a storefront" : "Loading…"}</option>
+                {(storefronts ?? []).map((location) => (
+                  <option key={location.id} value={location.id}>
+                    {location.locationName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {orderRequest && (
+            <div className="mb-2">
+              <span className="text-[11px] font-semibold text-navy/50">Stock from</span>
+              <div className="mt-1 grid grid-cols-2 gap-1 rounded-lg bg-cream-dark p-1">
+                {(["storefront", "main_store"] as const).map((source) => (
+                  <button
+                    key={source}
+                    type="button"
+                    onClick={() => setStockSource(source)}
+                    disabled={source === "main_store" && !allowMainStoreStock}
+                    className={`truncate rounded-md px-2 py-2 text-xs font-bold disabled:opacity-40 ${stockSource === source ? "bg-white text-navy shadow-sm" : "text-navy/50"}`}
+                  >
+                    {source === "storefront" ? (locationName ?? "Storefront") : "Main Store"}
+                  </button>
+                ))}
+              </div>
+              {!allowMainStoreStock && (
+                <p className="mt-1 text-[11px] text-navy/40">Main Store orders need the admin &quot;Invoice stock from Main Store&quot; setting.</p>
+              )}
+            </div>
+          )}
+
+          {allowMainStoreStock && !orderRequest && (
             <p className="mt-2.5 text-[11px] font-semibold text-navy/50">
               Each product line can take its stock from this storefront or straight from the Main Store (this storefront&apos;s earmarked stock first, then unallocated) — use the line&apos;s &quot;Stock from&quot; select.
             </p>
@@ -382,8 +532,8 @@ export function InvoiceFormModal({
             onSuppliersChange={setSuppliers}
             currency={currency}
             tenantTaxConfig={tenantTaxConfig}
-            locationId={branchId}
-            allowMainStoreStock={allowMainStoreStock}
+            locationId={locationId}
+            allowMainStoreStock={allowMainStoreStock && !orderRequest}
           />
 
           <label className="mt-3 block">
@@ -444,14 +594,14 @@ export function InvoiceFormModal({
             onChange={setIncludeBusinessInfo}
           />
 
-          {!editId && (
+          {!editId && !orderRequest && (
           <label className="mt-3 flex cursor-pointer items-center gap-1.5 text-xs font-bold text-navy/60">
             <input type="checkbox" checked={collectInitialPayment} onChange={() => setCollectInitialPayment((v) => !v)} className="size-3.5 accent-blue" />
             Collect an initial payment now
           </label>
           )}
 
-          {!editId && collectInitialPayment && (
+          {!editId && !orderRequest && collectInitialPayment && (
             <div className="mt-2 space-y-2 rounded-lg bg-cream-dark/60 p-3">
               <div className="grid grid-cols-2 gap-2">
                 <select
@@ -502,6 +652,31 @@ export function InvoiceFormModal({
 
           {submitError && <p className="mt-3 rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{submitError}</p>}
 
+          {orderRequest ? (
+            <div className="mt-4 space-y-2">
+              {orderRequest.canApprove && !editId && (
+                <button
+                  type="button"
+                  onClick={() => void handleSubmit(true)}
+                  disabled={submitting}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {submitting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                  Create &amp; Approve
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleSubmit(false)}
+                disabled={submitting}
+                className={`flex w-full items-center justify-center gap-2 rounded-lg py-3 text-sm font-bold disabled:opacity-50 ${
+                  orderRequest.canApprove && !editId ? "border border-navy/15 bg-white text-navy" : "bg-blue text-white"
+                }`}
+              >
+                {editId ? "Save Changes" : "Submit for Approval"}
+              </button>
+            </div>
+          ) : (
           <button
             type="button"
             onClick={() => void handleSubmit()}
@@ -511,6 +686,7 @@ export function InvoiceFormModal({
             {submitting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {submitting ? (editId ? "Saving…" : "Creating…") : editId ? "Save Changes" : "Create Invoice"}
           </button>
+          )}
           </>
           )}
         </div>

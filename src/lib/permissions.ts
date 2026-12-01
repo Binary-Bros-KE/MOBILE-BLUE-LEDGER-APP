@@ -10,6 +10,9 @@ export const PERMISSION_MODULES = [
   { key: "stock_transfers", label: "Stock Transfers", actions: ["view", "create", "approve", "export"] },
   { key: "sales", label: "Sales", actions: ["view", "create", "edit", "delete", "approve", "export"] },
   { key: "quotations", label: "Quotations", actions: ["view", "create", "edit", "delete", "export"] },
+  // Customer Order Requests (custom profile "orderApprovals") — only listed for a business that has it.
+  { key: "order_requests", label: "Order Requests", actions: ["view", "create", "edit", "approve"], profileFeature: "orderApprovals" },
+  { key: "order_fulfilment", label: "Order Fulfilment", actions: ["view", "edit"], profileFeature: "orderApprovals" },
   { key: "purchases", label: "Purchases", actions: ["view", "create", "edit", "delete", "approve", "export"] },
   { key: "customers", label: "Customers", actions: ["view", "create", "edit", "delete", "export"] },
   { key: "suppliers", label: "Suppliers", actions: ["view", "create", "edit", "delete", "export"] },

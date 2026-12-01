@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bike,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   CreditCard,
   FileSpreadsheet,
@@ -33,6 +34,7 @@ export type TabKey =
   | "cashUp"
   | "sales"
   | "invoices"
+  | "orderRequests"
   | "quotations"
   | "transactions"
   | "products"
@@ -74,6 +76,8 @@ export type NavItem = {
   requiresOnlineStore?: boolean;
   /** Only for a business with the admin "Social posters" toggle (MobileSessionInfo.postersEnabled). */
   requiresPosters?: boolean;
+  /** Only for a business running Customer Order Requests (custom profile "orderApprovals"). */
+  requiresOrderApprovals?: boolean;
 };
 
 export type NavGroup = { title: string; items: NavItem[] };
@@ -97,6 +101,22 @@ export const navGroups: NavGroup[] = [
       // own InvoicesRoute, no separate Statements nav entry. Invoices are just Sales with an
       // invoiceNumber set — DESKTOP gates them under the same "sales" permission, not a distinct one.
       { key: "invoices", label: "Invoices", icon: FileText, ready: true, permission: { module: "sales", action: "view" } },
+      // Customer Order Requests (custom profile "orderApprovals") — for whoever places, approves,
+      // releases or delivers them.
+      {
+        key: "orderRequests",
+        label: "Order Requests",
+        icon: ClipboardCheck,
+        ready: true,
+        requiresOrderApprovals: true,
+        permissionAnyOf: [
+          { module: "order_requests", action: "view" },
+          { module: "order_requests", action: "create" },
+          { module: "order_requests", action: "approve" },
+          { module: "order_fulfilment", action: "view" },
+          { module: "order_fulfilment", action: "edit" },
+        ],
+      },
       { key: "quotations", label: "Quotations", icon: FileSpreadsheet, ready: true, permission: { module: "quotations", action: "view" } },
       // The website's orders, read-only — same online_store.view DESKTOP's Online Orders needs.
       {
@@ -204,6 +224,7 @@ export function visibleNavGroups(
   isSuperAdmin: boolean,
   onlineStore = false,
   postersEnabled = false,
+  orderApprovals = false,
 ): NavGroup[] {
   const perms = permissions ?? {};
   return navGroups
@@ -212,6 +233,7 @@ export function visibleNavGroups(
       items: group.items.filter((item) => {
         if (item.requiresOnlineStore && !onlineStore) return false;
         if (item.requiresPosters && !postersEnabled) return false;
+        if (item.requiresOrderApprovals && !orderApprovals) return false;
         if (item.superAdminOnly) return isSuperAdmin;
         // A Super Admin has every permission by definition — never limited by the role's stored JSON
         // (same rule as SERVER's requireMobilePermission and DESKTOP's auth-service).

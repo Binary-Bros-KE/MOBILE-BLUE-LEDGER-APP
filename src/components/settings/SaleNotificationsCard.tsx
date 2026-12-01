@@ -12,8 +12,10 @@ const SUPPORT_MESSAGE: Record<Exclude<SalePushSupport, "ok">, string> = {
   unsupported: "This browser can't show notifications. Use Chrome on Android, or Safari from the Home Screen on iPhone.",
 };
 
-/** Super Admins only: a notification on this phone whenever a sale or invoice is made. */
-export function SaleNotificationsCard() {
+/** A notification on this phone whenever a sale or invoice is made (Super Admins, Settings), or —
+ * `variant="orders"`, on the Order Requests screen — whenever a Customer Order Request needs this
+ * employee. One subscription per phone serves both; SERVER decides who gets which. */
+export function SaleNotificationsCard({ variant = "sales" }: { variant?: "sales" | "orders" }) {
   const [support, setSupport] = useState<SalePushSupport>("ok");
   const [status, setStatus] = useState<SalePushStatus | null>(null);
   const [endpoint, setEndpoint] = useState<string | null>(null);
@@ -78,9 +80,13 @@ export function SaleNotificationsCard() {
     <section className="rounded-lg bg-white p-4 shadow-sm">
       <h2 className="mb-2 flex items-center gap-2 text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">
         <BellRing className="size-3.5" aria-hidden="true" />
-        Sale Notifications
+        {variant === "orders" ? "Order Notifications" : "Sale Notifications"}
       </h2>
-      <p className="text-xs text-navy/70">Get a notification on this phone whenever a sale or invoice is made — even when the app is closed.</p>
+      <p className="text-xs text-navy/70">
+        {variant === "orders"
+          ? "Get a notification on this phone whenever an order request needs you — even when the app is closed."
+          : "Get a notification on this phone whenever a sale or invoice is made — even when the app is closed."}
+      </p>
 
       {support !== "ok" ? (
         <p className="mt-3 rounded border border-gold/40 bg-gold/10 px-3 py-2 text-xs font-semibold text-gold-text">{SUPPORT_MESSAGE[support]}</p>
@@ -104,7 +110,13 @@ export function SaleNotificationsCard() {
             </button>
           </div>
 
-          {on && (
+          {on && variant === "orders" && (
+            <button type="button" disabled={busy} onClick={() => void test()} className="text-xs font-bold text-blue disabled:opacity-50">
+              Send a test notification
+            </button>
+          )}
+
+          {on && variant === "sales" && (
             <>
               <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-navy/5 p-1">
                 {(

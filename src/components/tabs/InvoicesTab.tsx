@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileBarChart, Plus, Search } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import type { TenantTaxConfig } from "@/lib/tax";
 import type { InvoiceListItem, MobileCustomer, MobileLocation } from "@/lib/types";
 import { DocumentDetailModal } from "../DocumentDetailModal";
@@ -48,6 +49,8 @@ export function InvoicesTab({
   /** See InvoiceFormModal's identical prop for the same reasoning. */
   defaultIncludeBusinessInfo?: boolean | null;
 }) {
+  const orderApprovals = useOrderApprovals();
+  const [notice, setNotice] = useState<string | null>(null);
   const [locations, setLocations] = useState<MobileLocation[] | null>(null);
   const [invoices, setInvoices] = useState<InvoiceListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -167,6 +170,7 @@ export function InvoicesTab({
       </div>
 
       <div className="px-4 py-4">
+        {notice && <div className="mb-3 rounded border border-green/30 bg-green/10 px-4 py-3 text-sm font-semibold text-green">{notice}</div>}
         {error && <div className="rounded border border-red/30 bg-red/10 px-4 py-3 text-sm font-semibold text-red">{error}</div>}
         {!invoices && !error && <p className="py-10 text-center text-sm text-navy/50">Loading…</p>}
         {invoices && filteredInvoices?.length === 0 && (
@@ -202,7 +206,7 @@ export function InvoicesTab({
           canApprove={canApprove}
           canManageDelivery={canManageDelivery}
           onEdit={
-            invoiceEditsDisabled
+            invoiceEditsDisabled || !orderApprovals.directInvoicing
               ? undefined
               : () => {
                   const id = selectedInvoiceId;
@@ -222,10 +226,15 @@ export function InvoicesTab({
           editId={formTarget === "new" ? undefined : formTarget}
           defaultIncludeBusinessInfo={defaultIncludeBusinessInfo}
           allowMainStoreStock={invoiceStockFromMainStore}
+          orderRequest={formTarget === "new" && orderApprovals.enabled ? { canApprove: orderApprovals.canApprove } : undefined}
           onClose={() => setFormTarget(null)}
           onCreated={(id) => {
             setFormTarget(null);
             refreshInvoices();
+            if (formTarget === "new" && orderApprovals.enabled) {
+              setNotice("Order request placed — follow it under Order Requests.");
+              return;
+            }
             setSelectedInvoiceId(id);
           }}
         />
