@@ -130,6 +130,7 @@ export function CustomersTab({ currency, canCollect, canEdit }: { currency: stri
           customer={debtFor}
           currency={currency}
           canCollect={canCollect}
+          canAdjust={canEdit}
           onEdit={
             canEdit
               ? () => {

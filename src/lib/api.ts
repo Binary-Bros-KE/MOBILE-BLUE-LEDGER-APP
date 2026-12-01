@@ -1,3 +1,4 @@
+import { notificationLoginPath } from "./order-notification-link";
 import type {
   CheckoutRequest,
   CollectCustomerPaymentInput,
@@ -164,7 +165,7 @@ function handleUnauthorized(): void {
   if (typeof window === "undefined") return;
   localStorage.removeItem(TOKEN_STORAGE_KEY);
   if (window.location.pathname !== "/login") {
-    window.location.href = "/login";
+    window.location.href = notificationLoginPath(window.location.href);
   }
 }
 
@@ -397,6 +398,12 @@ export const api = {
   listProducts: (options?: { includeAll?: boolean }) =>
     request<ProductListItem[]>(`/mobile/products${options?.includeAll ? "?includeAll=1" : ""}`),
   /** What can be sold: never a raw material (custom profile feature "rawMaterials"); SERVER refuses one too. */
+  /** A customer's balance brought forward (SERVER balance-forward-service.ts; Customers → Edit). */
+  createBalanceForward: (customerId: string, body: { id: string; amountCents: number; asOfDate: string; notes: string }) =>
+    request<{ id: string; invoiceNumber: string }>(`/mobile/customers/${encodeURIComponent(customerId)}/balance-forward`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   listSellableProducts: () =>
     request<ProductListItem[]>("/mobile/products").then((products) => products.filter((product) => !product.isRawMaterial)),
   listCategories: () => request<MobileCategory[]>("/mobile/categories"),
