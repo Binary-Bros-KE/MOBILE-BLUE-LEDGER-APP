@@ -295,6 +295,7 @@ export function AppShell() {
               canCreate={can("order_requests", "create")}
               canApprove={can("order_requests", "approve")}
               canManageDelivery={can("sales", "edit")}
+              canApproveDocuments={can("approvals", "approve")}
               openOrderId={openOrderId}
               onOpened={clearOpenOrder}
               onChanged={refreshAttention}

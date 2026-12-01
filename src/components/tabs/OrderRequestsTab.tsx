@@ -5,12 +5,14 @@ import { AlertTriangle, CheckCircle2, ClipboardList, FileText, Loader2, PackageC
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
-import type { MobileRider, OrderRequestDetail, OrderRequestListItem, OrderRequestStatus } from "@/lib/types";
+import type { InvoiceListItem, MobileRider, OrderRequestDetail, OrderRequestListItem, OrderRequestStatus } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
 import { DocumentDetailModal } from "../DocumentDetailModal";
 import { InvoiceFormModal } from "../documents/InvoiceFormModal";
 import { SaleNotificationsCard } from "../settings/SaleNotificationsCard";
 import { FilterChip } from "../FilterChip";
+import { InvoiceCard } from "../InvoiceCard";
+import { StatementButton } from "../StatementButton";
 
 /**
  * Customer Order Requests (custom profile "orderApprovals"; SERVER order-request-service.ts):
@@ -47,6 +49,7 @@ const STATUS_STYLE: Record<OrderRequestStatus, { pill: string; bar: string; circ
 };
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
+  { key: "all", label: "All" },
   { key: "mine", label: "Needs me" },
   { key: "pending", label: "Pending" },
   { key: "approved", label: "To dispatch" },
@@ -54,7 +57,6 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: "delivered", label: "Delivered" },
   { key: "completed", label: "Completed" },
   { key: "rejected", label: "Rejected" },
-  { key: "all", label: "All" },
 ];
 
 const EVENT_LABEL: Record<string, string> = {
@@ -90,6 +92,13 @@ function OrderStatusIcon({ status }: { status: OrderRequestStatus }) {
   );
 }
 
+/** Orders still moving come first (newest first), then completed, then rejected. */
+const STAGE_ORDER: Record<OrderRequestStatus, number> = { pending: 0, approved: 0, released: 0, delivered: 0, completed: 1, rejected: 2 };
+
+function byStage(a: OrderRequestListItem, b: OrderRequestListItem): number {
+  return STAGE_ORDER[a.status] - STAGE_ORDER[b.status] || b.requestedAt.localeCompare(a.requestedAt);
+}
+
 function needsMe(item: OrderRequestListItem): boolean {
   return Object.values(item.actions).some(Boolean) && !(item.status === "pending" && !item.actions.approve);
 }
@@ -112,6 +121,7 @@ export function OrderRequestsTab({
   canCreate,
   canApprove,
   canManageDelivery,
+  canApproveDocuments,
   openOrderId,
   onOpened,
   onChanged,
@@ -125,6 +135,8 @@ export function OrderRequestsTab({
   canCreate: boolean;
   canApprove: boolean;
   canManageDelivery: boolean;
+  /** approvals.approve — how a document's cancellation works (DocumentDetailModal). */
+  canApproveDocuments: boolean;
   /** An order to open straight away (from a notification). */
   openOrderId: string | null;
   onOpened: () => void;
@@ -133,11 +145,13 @@ export function OrderRequestsTab({
 }) {
   const [orders, setOrders] = useState<OrderRequestListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("mine");
+  const [filter, setFilter] = useState<Filter>("all");
+  // Documents made before (or without) an order request: shown after the orders, so nothing is lost.
+  const [invoices, setInvoices] = useState<InvoiceListItem[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [formTarget, setFormTarget] = useState<"new" | string | null>(null);
   // The order's invoice/delivery note, opened from its sheet (which closes meanwhile and reopens after).
-  const [documentOf, setDocumentOf] = useState<{ orderId: string; saleId: string } | null>(null);
+  const [documentOf, setDocumentOf] = useState<{ orderId: string | null; saleId: string } | null>(null);
 
   const refresh = useCallback(() => {
     api
@@ -147,6 +161,10 @@ export function OrderRequestsTab({
         setError(null);
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load order requests."));
+    api
+      .listInvoices()
+      .then(setInvoices)
+      .catch(() => setInvoices([]));
   }, []);
 
   useEffect(refresh, [refresh]);
@@ -160,10 +178,15 @@ export function OrderRequestsTab({
 
   const visible = useMemo(() => {
     if (!orders) return null;
-    if (filter === "all") return orders;
-    if (filter === "mine") return orders.filter(needsMe);
-    return orders.filter((order) => order.status === filter);
+    const list = filter === "all" ? orders : filter === "mine" ? orders.filter(needsMe) : orders.filter((order) => order.status === filter);
+    return [...list].sort(byStage);
   }, [orders, filter]);
+
+  const earlierDocuments = useMemo(() => {
+    if (!invoices || !orders) return [];
+    const fromOrders = new Set(orders.map((order) => order.saleId).filter(Boolean));
+    return invoices.filter((invoice) => !fromOrders.has(invoice.id));
+  }, [invoices, orders]);
 
   function changed(): void {
     refresh();
@@ -175,9 +198,11 @@ export function OrderRequestsTab({
       <div className="sticky top-16 z-20 bg-cream-dark">
         <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
           <div>
-            <p className="font-display text-lg text-navy">Orders</p>
-            <p className="text-xs text-navy/50">From request to delivery. Once approved, the document and its payments are under Invoices.</p>
+            <p className="font-display text-lg text-navy">Invoices</p>
+            <p className="text-xs text-navy/50">Every order from request to delivery, with its document and payments.</p>
           </div>
+          <div className="flex flex-none items-center gap-1.5">
+          <StatementButton />
           {canCreate && (
             <button
               type="button"
@@ -188,6 +213,7 @@ export function OrderRequestsTab({
               New
             </button>
           )}
+          </div>
         </div>
         <div className="flex gap-1.5 overflow-x-auto px-4 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {FILTERS.map((option) => {
@@ -244,6 +270,15 @@ export function OrderRequestsTab({
         ))}
       </div>
 
+      {filter === "all" && earlierDocuments.length > 0 && (
+        <div className="space-y-3 px-4 pb-4">
+          <p className="pt-2 text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Earlier documents</p>
+          {earlierDocuments.map((invoice) => (
+            <InvoiceCard key={invoice.id} invoice={invoice} onSelect={() => setDocumentOf({ orderId: null, saleId: invoice.id })} />
+          ))}
+        </div>
+      )}
+
       <div className="px-4 pb-10">
         <SaleNotificationsCard variant="orders" />
       </div>
@@ -268,8 +303,9 @@ export function OrderRequestsTab({
       {documentOf && (
         <DocumentDetailModal
           saleId={documentOf.saleId}
-          canApprove={false}
+          canApprove={canApproveDocuments}
           canManageDelivery={canManageDelivery}
+          onChanged={refresh}
           onClose={() => {
             setSelectedId(documentOf.orderId);
             setDocumentOf(null);

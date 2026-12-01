@@ -102,12 +102,13 @@ export const navGroups: NavGroup[] = [
       // "Invoices" also carries the "Statement" action (see InvoicesTab.tsx) — same as DESKTOP's
       // own InvoicesRoute, no separate Statements nav entry. Invoices are just Sales with an
       // invoiceNumber set — DESKTOP gates them under the same "sales" permission, not a distinct one.
-      { key: "invoices", label: "Invoices", icon: FileText, ready: true, permission: { module: "sales", action: "view" } },
-      // Customer Order Requests (custom profile "orderApprovals") — for whoever places, approves,
-      // releases or delivers them.
+      { key: "invoices", label: "Invoices", icon: FileText, ready: true, permission: { module: "sales", action: "view" }, hiddenWithOrderApprovals: true },
+      // Customer Order Requests (custom profile "orderApprovals"): replaces Invoices for such a
+      // business — the orders from request to delivery, then the documents made before them. Same
+      // label as Invoices, which a profile may rename (e.g. "Customer Order Requests").
       {
         key: "orderRequests",
-        label: "Orders",
+        label: "Invoices",
         icon: ClipboardCheck,
         ready: true,
         requiresOrderApprovals: true,
@@ -117,6 +118,7 @@ export const navGroups: NavGroup[] = [
           { module: "order_requests", action: "approve" },
           { module: "order_fulfilment", action: "view" },
           { module: "order_fulfilment", action: "edit" },
+          { module: "sales", action: "view" },
         ],
       },
       { key: "quotations", label: "Quotations", icon: FileSpreadsheet, ready: true, permission: { module: "quotations", action: "view" } },
