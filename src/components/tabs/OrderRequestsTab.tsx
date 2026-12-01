@@ -82,7 +82,7 @@ function PaymentLine({ order }: { order: OrderRequestListItem }) {
   const paid = order.payment.kind === "cash_before_delivery";
   const Icon = paid ? CheckCircle2 : Clock;
   return (
-    <span className={"inline-flex max-w-full items-center gap-1.5 rounded-full border border-dotted bg-transparent px-2.5 py-1 text-xs font-bold " + (paid ? "border-green text-green" : "border-navy/50 text-navy/70")}>
+    <span className={"my-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-dotted bg-transparent px-2.5 py-1 text-xs font-bold " + (paid ? "border-green text-green" : "border-navy/50 text-navy/70")}>
       <Icon className="size-3.5 flex-none" aria-hidden="true" />
       <span>{order.payment.kind === "cash_before_delivery" ? "PAID · " + order.payment.methodName.toUpperCase().replace(/M-PESA/g, "MPESA") : "Pay within " + order.payment.days + " days"}</span>
     </span>
