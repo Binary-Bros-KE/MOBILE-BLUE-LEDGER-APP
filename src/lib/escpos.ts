@@ -1,4 +1,5 @@
 import { formatCents } from "./money";
+import { relabel } from "./relabel";
 import type { SharedDocument } from "./types";
 
 /** Characters per line in the printer's default font — 58mm and 80mm are the two paper widths
@@ -11,7 +12,7 @@ const GS = 0x1d;
 /** Every cheap thermal printer's default code page agrees on plain ASCII and almost nothing else —
  * so typographic punctuation and accents are folded to ASCII rather than printing as garbage. */
 function toPrintable(text: string): string {
-  return text
+  return relabel(text)
     .replace(/[‘’‚]/g, "'")
     .replace(/[“”„]/g, '"')
     .replace(/[–—−]/g, "-")

@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Menu } from "lucide-react";
 import { api, isOfflineError } from "@/lib/api";
 import { loadWithOfflineFallback } from "@/lib/offline-cache";
+import { setActiveProfiles, startRelabeling } from "@/lib/relabel";
 import { useAuth } from "@/lib/auth-context";
 import type { MobileSessionInfo } from "@/lib/types";
 import { OfflineStatusBar } from "../OfflineStatusBar";
@@ -83,6 +84,10 @@ export function AppShell() {
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [loadSession]);
+
+  // A custom profile's own wording (lib/custom-profiles.ts) on every screen, receipt and message.
+  const profileCodes = (session?.customProfiles ?? []).join(",");
+  useEffect(() => startRelabeling(setActiveProfiles(profileCodes ? profileCodes.split(",") : [])), [profileCodes]);
 
   // Only Dashboard shows until real permissions arrive — no flash of tabs this employee doesn't
   // actually have access to while /mobile/me is still loading.

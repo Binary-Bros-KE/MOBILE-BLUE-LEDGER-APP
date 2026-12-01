@@ -124,6 +124,8 @@ export type MobileSessionInfo = {
   invoiceStockFromMainStore: boolean;
   /** Admin "Social posters" toggle — Poster buttons only show when true (SERVER refuses otherwise). */
   postersEnabled?: boolean;
+  /** Admin-set custom profiles (lib/custom-profiles.ts): this business's own wording and behaviour. */
+  customProfiles?: string[];
   /** The business has an online store — the Online Orders screen only shows then (absent on an
    * older SERVER = no). */
   onlineStore?: boolean;

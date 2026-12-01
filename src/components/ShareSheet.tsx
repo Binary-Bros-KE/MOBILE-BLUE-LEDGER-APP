@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Mail, MessageCircle, Send, Share2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { EA_COUNTRY_CODES, normalizePhoneForWhatsApp } from "@/lib/phone";
+import { relabel } from "@/lib/relabel";
 import { getIncludeWhatsappPreview, setIncludeWhatsappPreview } from "@/lib/share-preferences";
 import type { ShareDocumentEntity } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "./BottomSheet";
@@ -76,9 +77,9 @@ export function ShareSheet({
     const primary = await api.createShareLink(entity, entityId, includePreview);
     if (deliveryEntity && includeDelivery) {
       const delivery = await api.createShareLink(deliveryEntity, entityId, includePreview);
-      return { message: `${primary.message}\n\n${delivery.message}` };
+      return { message: relabel(`${primary.message}\n\n${delivery.message}`) };
     }
-    return primary;
+    return { message: relabel(primary.message) };
   }
 
   const recipient = channel === "whatsapp" ? phone : email;
@@ -97,7 +98,7 @@ export function ShareSheet({
         // link can stop on a "Continue to chat" page in a browser tab first. Same default as DESKTOP.
         window.location.href = `whatsapp://send?phone=${digits}&text=${encodeURIComponent(message)}`;
       } else {
-        window.location.href = `mailto:${email.trim()}?subject=${encodeURIComponent(documentLabel)}&body=${encodeURIComponent(message)}`;
+        window.location.href = `mailto:${email.trim()}?subject=${encodeURIComponent(relabel(documentLabel))}&body=${encodeURIComponent(message)}`;
       }
       onClose();
     } catch (err) {
@@ -113,7 +114,7 @@ export function ShareSheet({
     try {
       const { message } = await buildMessage();
       if (navigator.share) {
-        await navigator.share({ title: documentLabel, text: message });
+        await navigator.share({ title: relabel(documentLabel), text: message });
       } else {
         await navigator.clipboard.writeText(message);
         setError("Copied to clipboard — paste it anywhere to share.");
