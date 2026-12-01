@@ -192,16 +192,22 @@ export function DeliveryNoteModal({
                 </div>
               </div>
 
-              {(note.riderName || note.riderPhone) && (
+              {note.riderName && (
                 <div className="mt-2 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-navy/40">Rider</p>
-                  <div className="mt-1 space-y-0.5">
-                    <Field label="Name" value={note.riderName} />
-                    <Field label="Phone" value={note.riderPhone} />
-                    <Field label="Company" value={note.riderCompany} />
-                    <Field label="Vehicle" value={note.riderVehicleDescription} />
-                    {(note.otherRiders ?? []).length > 0 && <Field label="Also" value={(note.otherRiders ?? []).join(", ")} />}
-                  </div>
+                  {[
+                    { name: note.riderName, phone: note.riderPhone, company: note.riderCompany, vehicleDescription: note.riderVehicleDescription },
+                    ...(note.otherRiderDetails ?? []),
+                  ].map((rider, index, all) => (
+                    <div key={index} className={index > 0 ? "mt-2 border-t border-dashed border-navy/15 pt-2" : ""}>
+                      <p className="text-[10px] font-extrabold uppercase tracking-wide text-navy/40">{all.length > 1 ? `Rider ${index + 1}` : "Rider"}</p>
+                      <div className="mt-1 space-y-0.5">
+                        <Field label="Name" value={rider.name} />
+                        <Field label="Phone" value={rider.phone} />
+                        <Field label="Company" value={rider.company} />
+                        <Field label="Vehicle" value={rider.vehicleDescription} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
 

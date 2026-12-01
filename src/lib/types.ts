@@ -396,6 +396,8 @@ export type ShareLinkResult = { url: string; message: string };
 
 /** Non-pricing view-model for an attached delivery note — mirrors SERVER's SharedDeliveryNoteResult
  * exactly (see share-service.ts's own doc comment for why it carries no fee/cost figures). */
+export type DeliveryRiderDetails = { name: string; phone: string | null; company: string | null; vehicleDescription: string | null };
+
 export type MobileDeliveryNote = {
   documentKind: "delivery_note";
   businessName: string;
@@ -414,8 +416,8 @@ export type MobileDeliveryNote = {
   riderPhone: string | null;
   riderCompany: string | null;
   riderVehicleDescription: string | null;
-  /** Riders going out with the main one, "Name · phone" (absent from an older server). */
-  otherRiders?: string[];
+  /** Riders going out with the main one, in full (absent from an older server). */
+  otherRiderDetails?: DeliveryRiderDetails[];
   isDelivered: boolean;
   deliveredAt: string | null;
 };

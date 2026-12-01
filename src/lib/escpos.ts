@@ -1,6 +1,6 @@
 import { formatCents } from "./money";
 import { relabel } from "./relabel";
-import type { MobileDeliveryNote, SharedDocument } from "./types";
+import type { DeliveryRiderDetails, MobileDeliveryNote, SharedDocument } from "./types";
 
 /** Characters per line in the printer's default font — 58mm and 80mm are the two paper widths
  * thermal receipt printers come in. */
@@ -174,11 +174,21 @@ export function buildDeliveryNote(note: MobileDeliveryNote, paperWidth: 58 | 80)
   field("Address", [note.deliveryAddress, note.town, note.country].filter(Boolean).join(", "));
   field("Notes", note.deliveryNotes);
 
-  w.divider().bold(true).text("RIDER").bold(false);
-  field("Name", note.riderName ?? "Not assigned");
-  field("Phone", note.riderPhone);
-  field("Vehicle", note.riderVehicleDescription);
-  for (const other of note.otherRiders ?? []) field("Also", other);
+  // Every rider in full: "RIDER", or "RIDER 1", "RIDER 2"… with a line between each.
+  const riders: DeliveryRiderDetails[] = note.riderName
+    ? [{ name: note.riderName, phone: note.riderPhone, company: note.riderCompany, vehicleDescription: note.riderVehicleDescription }, ...(note.otherRiderDetails ?? [])]
+    : [];
+  if (riders.length === 0) {
+    w.divider().bold(true).text("RIDER").bold(false);
+    field("Name", "Not assigned");
+  }
+  riders.forEach((rider, index) => {
+    w.divider().bold(true).text(riders.length > 1 ? `RIDER ${index + 1}` : "RIDER").bold(false);
+    field("Name", rider.name);
+    field("Phone", rider.phone);
+    field("Company", rider.company);
+    field("Vehicle", rider.vehicleDescription);
+  });
 
   w.divider();
   w.text(`${note.sourceDocumentLabel}: ${note.sourceDocumentNumber ?? "-"}`);
