@@ -143,7 +143,7 @@ export function InvoiceFormModal({
   const locationName = branchName ?? storefronts?.find((location) => location.id === storefrontId)?.locationName ?? null;
   const mpesaVerification = useMpesaVerificationState(locationId);
   // How a request is paid: Cash before delivery (the full total now) or within N days.
-  const [payMode, setPayMode] = useState<"cash_before_delivery" | "pay_later">("pay_later");
+  const [payMode, setPayMode] = useState<"cash_before_delivery" | "pay_later">("cash_before_delivery");
   const [payDays, setPayDays] = useState<number | "custom">(7);
   const [customDays, setCustomDays] = useState("");
   // Editing an order already paid before delivery: its payment is fixed.
