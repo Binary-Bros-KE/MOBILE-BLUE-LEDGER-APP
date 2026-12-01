@@ -89,7 +89,7 @@ export function OrderNotificationsPrompt() {
     <div className="flex items-start gap-3 border-b border-blue/20 bg-blue/10 px-4 py-3">
       <BellRing className="mt-0.5 size-4 flex-none text-blue" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-bold text-navy">Get notified when an order request needs you</p>
+        <p className="text-xs font-bold text-navy">Get notified as orders move: new requests, approvals, release, delivery</p>
         {error && <p className="mt-0.5 text-[11px] font-semibold text-red">{error}</p>}
         <div className="mt-2 flex gap-2">
           <button

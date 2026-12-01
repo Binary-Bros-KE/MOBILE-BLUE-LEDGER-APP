@@ -100,7 +100,7 @@ export function SaleNotificationsCard({ variant = "sales" }: { variant?: "sales"
       </h2>
       <p className="text-xs text-navy/70">
         {variant === "orders"
-          ? "Get a notification on this phone whenever an order request needs you — even when the app is closed."
+          ? "Get a notification on this phone when an order needs you, and as your orders are approved, released, delivered and completed — even when the app is closed."
           : "Get a notification on this phone whenever a sale or invoice is made — even when the app is closed."}
       </p>
 
