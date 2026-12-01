@@ -1654,7 +1654,8 @@ export type OnlineOrderList = {
 };
 
 /** "New sale" notifications for this phone — SERVER services/sale-notification-service.ts. */
-export type SalePushScope = "all" | "phone";
+/** "orders": only Customer Order Request notifications, no new-sale ones. */
+export type SalePushScope = "all" | "phone" | "orders";
 export type SalePushStatus = {
   available: boolean;
   publicKey: string | null;

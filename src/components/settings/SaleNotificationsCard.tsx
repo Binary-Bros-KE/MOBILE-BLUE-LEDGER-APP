@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { BellRing, Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { currentPushSubscription, salePushSupport, subscribeThisPhone, unsubscribeThisPhone, type SalePushSupport } from "@/lib/sale-push";
+import { setOrderPushOptOut } from "../OrderNotificationsPrompt";
 import type { SalePushScope, SalePushStatus } from "@/lib/types";
 
 const SUPPORT_MESSAGE: Record<Exclude<SalePushSupport, "ok">, string> = {
@@ -16,6 +18,7 @@ const SUPPORT_MESSAGE: Record<Exclude<SalePushSupport, "ok">, string> = {
  * `variant="orders"`, on the Order Requests screen — whenever a Customer Order Request needs this
  * employee. One subscription per phone serves both; SERVER decides who gets which. */
 export function SaleNotificationsCard({ variant = "sales" }: { variant?: "sales" | "orders" }) {
+  const orderApprovals = useOrderApprovals();
   const [support, setSupport] = useState<SalePushSupport>("ok");
   const [status, setStatus] = useState<SalePushStatus | null>(null);
   const [endpoint, setEndpoint] = useState<string | null>(null);
@@ -57,10 +60,20 @@ export function SaleNotificationsCard({ variant = "sales" }: { variant?: "sales"
       const subscription = await subscribeThisPhone(status.publicKey);
       setEndpoint(subscription.endpoint);
       setStatus(await api.subscribeSalePush({ subscription: subscription.toJSON(), scope }));
+      setOrderPushOptOut(false);
     });
 
   const switchOff = () =>
     run(async () => {
+      // Sale notifications off at a business with order requests: keep this phone's order ones.
+      if (variant === "sales" && orderApprovals.enabled) {
+        const current = await currentPushSubscription();
+        if (current) {
+          setStatus(await api.subscribeSalePush({ subscription: current.toJSON(), scope: "orders" }));
+          return;
+        }
+      }
+      setOrderPushOptOut(true);
       const gone = await unsubscribeThisPhone();
       if (gone) setStatus(await api.unsubscribeSalePush(gone));
       setEndpoint(null);
@@ -74,7 +87,10 @@ export function SaleNotificationsCard({ variant = "sales" }: { variant?: "sales"
       setNotice("Test sent — it should appear in a few seconds.");
     });
 
-  const on = Boolean(status?.subscribed);
+  // An "orders"-only subscription isn't sale notifications being on.
+  const on = Boolean(status?.subscribed) && (variant === "orders" || status?.scope !== "orders");
+  const scopeToSwitchOn = (current: SalePushScope): SalePushScope =>
+    variant === "orders" ? (status?.subscribed ? current : "orders") : current === "orders" ? "all" : current;
 
   return (
     <section className="rounded-lg bg-white p-4 shadow-sm">
@@ -103,7 +119,7 @@ export function SaleNotificationsCard({ variant = "sales" }: { variant?: "sales"
               role="switch"
               aria-checked={on}
               disabled={busy}
-              onClick={() => (on ? void switchOff() : void switchOn(status.scope))}
+              onClick={() => (on ? void switchOff() : void switchOn(scopeToSwitchOn(status.scope)))}
               className={`relative h-6 w-11 flex-none rounded-full transition disabled:opacity-50 ${on ? "bg-blue" : "bg-navy/20"}`}
             >
               <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${on ? "left-[22px]" : "left-0.5"}`} />

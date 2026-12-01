@@ -12,6 +12,7 @@ import { setOrderApprovalsState } from "@/lib/order-approvals";
 import { useAuth } from "@/lib/auth-context";
 import type { MobileSessionInfo, OrderRequestAttention } from "@/lib/types";
 import { OfflineStatusBar } from "../OfflineStatusBar";
+import { OrderNotificationsPrompt } from "../OrderNotificationsPrompt";
 import { ApprovalsTab } from "../tabs/ApprovalsTab";
 import { CashUpTab } from "../tabs/CashUpTab";
 import { CheckoutTab } from "../tabs/CheckoutTab";
@@ -140,6 +141,12 @@ export function AppShell() {
     };
   }, [orderApprovals, refreshAttention]);
 
+  // Anyone with a part in order requests gets their notifications on by default.
+  const hasOrderDuty =
+    orderApprovals &&
+    ((session?.isSuperAdmin ?? false) ||
+      ["view", "create", "edit", "approve"].some((action) => session?.permissions?.order_requests?.includes(action)) ||
+      (session?.permissions?.order_fulfilment?.includes("edit") ?? false));
   const orderBadge = orderApprovals && attention ? attention.toApprove + attention.toRelease + attention.toDeliver + attention.toComplete : 0;
 
   useEffect(() => {
@@ -215,6 +222,8 @@ export function AppShell() {
         currency={session?.currency ?? "KES"}
         onOpenPayments={session?.isSuperAdmin ? () => setActiveTab("payments") : undefined}
       />
+
+      {hasOrderDuty && <OrderNotificationsPrompt />}
 
       <Sidebar
         open={drawerOpen}
