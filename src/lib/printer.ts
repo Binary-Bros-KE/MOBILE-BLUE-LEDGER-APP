@@ -1,5 +1,5 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { buildDeliveryNote, buildReceipt, EscPosWriter, escposToText, LINE_WIDTH } from "./escpos";
+import { buildDeliveryNote, buildFormDeliveryNote, buildReceipt, EscPosWriter, escposToText, LINE_WIDTH } from "./escpos";
 import type { MobileDeliveryNote, SharedDocument } from "./types";
 import { printViaWebBluetooth, webBluetoothAvailable } from "./web-bluetooth-printer";
 
@@ -127,8 +127,9 @@ export async function printDocument(doc: SharedDocument, settings: PrinterSettin
   await send(settings, buildReceipt(doc, settings.paperWidth));
 }
 
-export async function printDeliveryNote(note: MobileDeliveryNote, settings: PrinterSettings): Promise<void> {
-  await send(settings, buildDeliveryNote(note, settings.paperWidth));
+/** `form`: the business's own delivery-note form (custom profile feature "formDeliveryNote"). */
+export async function printDeliveryNote(note: MobileDeliveryNote, settings: PrinterSettings, form = false): Promise<void> {
+  await send(settings, form ? buildFormDeliveryNote(note, settings.paperWidth) : buildDeliveryNote(note, settings.paperWidth));
 }
 
 /** A short slip that proves the printer, the pairing and the paper width are right. */

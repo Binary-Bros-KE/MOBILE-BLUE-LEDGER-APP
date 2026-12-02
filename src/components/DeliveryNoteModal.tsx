@@ -106,7 +106,7 @@ export function DeliveryNoteModal({
     setPrinting(true);
     setActionError(null);
     try {
-      await printDeliveryNote(deliveryNote, settings);
+      await printDeliveryNote(deliveryNote, settings, formNote);
       setNotice("Sent to the printer.");
     } catch (err) {
       setActionError(printerErrorMessage(err));
