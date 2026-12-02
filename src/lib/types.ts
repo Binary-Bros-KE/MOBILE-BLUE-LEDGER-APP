@@ -404,7 +404,7 @@ export type DeliveryRiderDetails = { name: string; phone: string | null; company
 export type MobileDeliveryNote = {
   documentKind: "delivery_note";
   /** Logistic Details entered when the goods were dispatched (absent from an older server). */
-  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string } | null;
+  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string; customerPhone?: string; customerPhone2?: string; contactPhone?: string; contactPhone2?: string } | null;
   /** The document's customer, and a Customer Order Request's planned delivery date (absent from an older server). */
   customerName?: string | null;
   plannedDeliveryDate?: string | null;
@@ -992,7 +992,7 @@ export type CheckoutDeliveryInput = {
   feeCents: number;
   costCents: number;
   /** The delivery note's Logistic Details (custom profile feature "formDeliveryNote"). */
-  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string };
+  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string; customerPhone?: string; customerPhone2?: string; contactPhone?: string; contactPhone2?: string };
   /** Riders going out with the main one (custom profile feature "multipleRiders"). */
   otherRiderIds?: string[];
 };
@@ -1825,6 +1825,8 @@ export type OrderRequestListItem = {
   deliveryDate: string | null;
   customerSalesRegion: string | null;
   customerLocation: string | null;
+  /** To prefill the delivery note's customer contact. */
+  customerPhone?: string | null;
   actions: OrderRequestActions;
 };
 
@@ -1886,7 +1888,7 @@ export type OrderReleaseRequest = {
   /** Riders going out with the main one (custom profile feature "multipleRiders"). */
   otherRiderIds?: string[];
   /** The delivery note's Logistic Details (custom profile feature "formDeliveryNote"). */
-  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string };
+  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string; customerPhone?: string; customerPhone2?: string; contactPhone?: string; contactPhone2?: string };
   recipientName: string;
   country: string;
   town: string;

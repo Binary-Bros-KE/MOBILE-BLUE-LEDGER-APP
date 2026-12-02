@@ -19,6 +19,7 @@ import { SaleNotificationsCard } from "../settings/SaleNotificationsCard";
 import { FilterChip } from "../FilterChip";
 import { InvoiceCard } from "../InvoiceCard";
 import { StatementButton } from "../StatementButton";
+import { realCustomerPhone } from "./CheckoutDeliveryModal";
 
 /**
  * Customer Order Requests (custom profile "orderApprovals"; SERVER order-request-service.ts):
@@ -909,6 +910,10 @@ function ReleaseSheet({
   const [driverName, setDriverName] = useState(placed?.driverName ?? "");
   const [logisticsDate, setLogisticsDate] = useState(placed?.deliveryDate || order.deliveryDate || "");
   const [deliveryTime, setDeliveryTime] = useState(placed?.deliveryTime ?? "");
+  const [customerPhone, setCustomerPhone] = useState(placed?.customerPhone || realCustomerPhone(order.customerPhone));
+  const [customerPhone2, setCustomerPhone2] = useState(placed?.customerPhone2 ?? "");
+  const [contactPhone, setContactPhone] = useState(placed?.contactPhone ?? "");
+  const [contactPhone2, setContactPhone2] = useState(placed?.contactPhone2 ?? "");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -984,6 +989,16 @@ function ReleaseSheet({
           </SheetField>
         )}
         {formNote && (
+          <div className="grid grid-cols-2 gap-2">
+            <SheetField label="Customer contact">
+              <input type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="07…" className={sheetInputClass} />
+            </SheetField>
+            <SheetField label="Secondary contact">
+              <input type="tel" value={customerPhone2} onChange={(e) => setCustomerPhone2(e.target.value)} placeholder="Optional" className={sheetInputClass} />
+            </SheetField>
+          </div>
+        )}
+        {formNote && (
           <div className="space-y-3 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
             <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Logistic details</p>
             <div className="grid grid-cols-2 gap-2">
@@ -997,6 +1012,14 @@ function ReleaseSheet({
             <SheetField label="Driver name">
               <input value={driverName} onChange={(e) => setDriverName(e.target.value)} className={sheetInputClass} />
             </SheetField>
+            <div className="grid grid-cols-2 gap-2">
+              <SheetField label="Logistics contact">
+                <input type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="07…" className={sheetInputClass} />
+              </SheetField>
+              <SheetField label="Secondary contact">
+                <input type="tel" value={contactPhone2} onChange={(e) => setContactPhone2(e.target.value)} placeholder="Optional" className={sheetInputClass} />
+              </SheetField>
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <SheetField label="Delivery date">
                 <input type="date" value={logisticsDate} onChange={(e) => setLogisticsDate(e.target.value)} className={sheetInputClass} />
@@ -1027,7 +1050,19 @@ function ReleaseSheet({
               country: country.trim(),
               notes: notes.trim(),
               ...(formNote
-                ? { logistics: { mode: deliveryMode.trim(), vehicleNo: vehicleNo.trim(), driverName: driverName.trim(), deliveryDate: logisticsDate, deliveryTime } }
+                ? {
+                    logistics: {
+                      mode: deliveryMode.trim(),
+                      vehicleNo: vehicleNo.trim(),
+                      driverName: driverName.trim(),
+                      deliveryDate: logisticsDate,
+                      deliveryTime,
+                      customerPhone: customerPhone.trim(),
+                      customerPhone2: customerPhone2.trim(),
+                      contactPhone: contactPhone.trim(),
+                      contactPhone2: contactPhone2.trim(),
+                    },
+                  }
                 : {}),
             });
           }}

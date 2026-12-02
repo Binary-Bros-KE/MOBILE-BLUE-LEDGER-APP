@@ -24,9 +24,15 @@ export type DeliveryDraft = {
   otherRiderIds?: string[];
 };
 
-export type DeliveryLogisticsDraft = { mode: string; vehicleNo: string; driverName: string; deliveryDate: string; deliveryTime: string };
+export type DeliveryLogisticsDraft = { mode: string; vehicleNo: string; driverName: string; deliveryDate: string; deliveryTime: string; customerPhone: string; customerPhone2: string; contactPhone: string; contactPhone2: string };
 
-export const emptyLogistics: DeliveryLogisticsDraft = { mode: "", vehicleNo: "", driverName: "", deliveryDate: "", deliveryTime: "" };
+export const emptyLogistics: DeliveryLogisticsDraft = { mode: "", vehicleNo: "", driverName: "", deliveryDate: "", deliveryTime: "", customerPhone: "", customerPhone2: "", contactPhone: "", contactPhone2: "" };
+
+/** A customer's phone to prefill a delivery contact with: imported customers with no number carry
+ * placeholders (0700000001…), which are left out. */
+export function realCustomerPhone(phone: string | null | undefined): string {
+  return phone && !/^07000\d{5}$/.test(phone) ? phone : "";
+}
 
 /** Only the Logistic Details filled in, or undefined when none were. */
 export function logisticsInput(logistics: DeliveryLogisticsDraft | undefined): Partial<DeliveryLogisticsDraft> | undefined {
@@ -244,6 +250,19 @@ export function CheckoutDeliveryModal({
           </label>
 
           {showLogistics && (
+            <div className="grid grid-cols-2 gap-2">
+              <label className="block">
+                <span className="text-[11px] font-semibold text-navy/50">Customer Contact</span>
+                <input type="tel" value={logistics.customerPhone} onChange={(e) => updateLogistics({ customerPhone: e.target.value })} placeholder="07…" className={inputClass} />
+              </label>
+              <label className="block">
+                <span className="text-[11px] font-semibold text-navy/50">Secondary Contact</span>
+                <input type="tel" value={logistics.customerPhone2} onChange={(e) => updateLogistics({ customerPhone2: e.target.value })} placeholder="Optional" className={inputClass} />
+              </label>
+            </div>
+          )}
+
+          {showLogistics && (
             <div className="space-y-2 rounded-lg border border-navy/10 p-3">
               <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Logistic details</p>
               <label className="block">
@@ -258,6 +277,16 @@ export function CheckoutDeliveryModal({
                 <label className="block">
                   <span className="text-[11px] font-semibold text-navy/50">Driver Name</span>
                   <input type="text" value={logistics.driverName} onChange={(e) => updateLogistics({ driverName: e.target.value })} className={inputClass} />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="text-[11px] font-semibold text-navy/50">Logistics Contact</span>
+                  <input type="tel" value={logistics.contactPhone} onChange={(e) => updateLogistics({ contactPhone: e.target.value })} placeholder="07…" className={inputClass} />
+                </label>
+                <label className="block">
+                  <span className="text-[11px] font-semibold text-navy/50">Secondary Contact</span>
+                  <input type="tel" value={logistics.contactPhone2} onChange={(e) => updateLogistics({ contactPhone2: e.target.value })} placeholder="Optional" className={inputClass} />
                 </label>
               </div>
               <div className="grid grid-cols-2 gap-2">

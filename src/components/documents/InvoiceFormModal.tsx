@@ -30,7 +30,7 @@ import { MpesaVerifyControl, mpesaCodeKey, mpesaVerificationActive, mpesaVerific
 import { ServiceChargesModal } from "../ServiceChargesModal";
 import { OrderPreviewSheet, type OrderPreviewData } from "./OrderPreviewSheet";
 import { CheckoutCustomerPickerModal } from "../tabs/CheckoutCustomerPickerModal";
-import { CheckoutDeliveryModal, emptyDeliveryDraft, emptyLogistics, logisticsInput, type DeliveryDraft } from "../tabs/CheckoutDeliveryModal";
+import { CheckoutDeliveryModal, emptyDeliveryDraft, emptyLogistics, logisticsInput, realCustomerPhone, type DeliveryDraft } from "../tabs/CheckoutDeliveryModal";
 import { CartItemsEditor } from "./CartItemsEditor";
 
 function deliveryDraftFromEditable(d: MobileEditableDelivery, logistics?: Partial<DeliveryDraft["logistics"]> | null, otherRiderIds?: string[]): DeliveryDraft {
@@ -294,6 +294,13 @@ export function InvoiceFormModal({
   const deliveryFeeCents = delivery?.fee.trim() ? Math.round(Number(delivery.fee) * 100) : 0;
   const serviceChargeFeeCents = sumServiceChargeDraftFeeCents(serviceCharges);
   const grandTotalCents = totals.itemsGrandTotalCents + deliveryFeeCents + serviceChargeFeeCents;
+
+  /** The delivery note's customer contact starts as the customer's own phone (changeable). */
+  function withCustomerContact(draft: DeliveryDraft): DeliveryDraft {
+    if (!formNote || draft.logistics?.customerPhone) return draft;
+    const phone = realCustomerPhone(customers.find((c) => c.id === customerId)?.phone);
+    return phone ? { ...draft, logistics: { ...emptyLogistics, ...draft.logistics, customerPhone: phone } } : draft;
+  }
 
   function orderPreview(): OrderPreviewData {
     const customer = customers.find((c) => c.id === customerId);
@@ -1033,7 +1040,7 @@ export function InvoiceFormModal({
 
       {deliveryModalOpen && (
         <CheckoutDeliveryModal
-          initialDraft={delivery ?? emptyDeliveryDraft(customerLabel)}
+          initialDraft={withCustomerContact(delivery ?? emptyDeliveryDraft(customerLabel))}
           showLogistics={formNote}
           showOtherRiders={multipleRiders}
           riders={riders}
