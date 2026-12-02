@@ -20,6 +20,7 @@ import { FilterChip } from "../FilterChip";
 import { InvoiceCard } from "../InvoiceCard";
 import { StatementButton } from "../StatementButton";
 import { realCustomerPhone } from "./CheckoutDeliveryModal";
+import { DeliveryProofsSection } from "./DeliveryProofsSection";
 
 /**
  * Customer Order Requests (custom profile "orderApprovals"; SERVER order-request-service.ts):
@@ -79,6 +80,8 @@ const EVENT_LABEL: Record<string, string> = {
   completed: "Completed",
   cancelled: "Cancelled",
   refunded: "Refund recorded",
+  proof_added: "Signed delivery note photo attached",
+  proof_removed: "Signed delivery note photo removed",
 };
 
 function when(iso: string): string {
@@ -508,6 +511,8 @@ function OrderRequestSheet({
 
   const money = (cents: number) => formatCents(cents, currency);
   const deliveryFeeCents = order?.delivery?.feeCents ?? 0;
+  // Custom profile feature "deliveryProof": delivered / completed wait for a photo of the signed note.
+  const needsProof = Boolean(order?.proofRequired) && (order?.deliveryProofs ?? []).length === 0;
 
   return (
     <>
@@ -655,6 +660,14 @@ function OrderRequestSheet({
             </ol>
           </details>
 
+          <DeliveryProofsSection
+            order={order}
+            onChanged={(next) => {
+              setOrder(next);
+              onChanged();
+            }}
+          />
+
           <SheetError message={actionError} />
 
           <div className="space-y-2">
@@ -700,9 +713,9 @@ function OrderRequestSheet({
                   onCancel={() => setConfirming(null)}
                 />
               ) : (
-                <button type="button" onClick={() => setConfirming("deliver")} className={primaryButton}>
+                <button type="button" onClick={() => setConfirming("deliver")} disabled={needsProof} className={`${primaryButton} disabled:opacity-40`}>
                   <Truck className="size-4" aria-hidden="true" />
-                  Mark delivered
+                  {needsProof ? "Mark delivered (photo needed first)" : "Mark delivered"}
                 </button>
               ))}
             {order.actions.complete &&
@@ -715,9 +728,9 @@ function OrderRequestSheet({
                   onCancel={() => setConfirming(null)}
                 />
               ) : (
-                <button type="button" onClick={() => setConfirming("complete")} className={primaryButton}>
+                <button type="button" onClick={() => setConfirming("complete")} disabled={needsProof} className={`${primaryButton} disabled:opacity-40`}>
                   <CheckCircle2 className="size-4" aria-hidden="true" />
-                  Complete order
+                  {needsProof ? "Complete order (photo needed first)" : "Complete order"}
                 </button>
               ))}
             {order.saleId && !order.invoiceCancelled && ["released", "delivered", "completed"].includes(order.status) && (

@@ -1781,7 +1781,12 @@ export type OrderRequestActions = {
   cancel?: boolean;
   /** Record the refund on a rejected order paid before delivery. */
   markRefunded?: boolean;
+  /** Attach (or remove) photos of the signed delivery note (absent from an older server). */
+  attachProof?: boolean;
 };
+
+/** A photo of the signed delivery note (custom profile feature "deliveryProof"). */
+export type OrderDeliveryProof = { id: string; at: string; by: string; byName: string; sizeBytes: number };
 
 export type OrderRequestListItem = {
   id: string;
@@ -1851,6 +1856,9 @@ export type OrderRequestContent = Omit<CreateInvoiceRequest, "id" | "mpesaClaimK
 
 export type OrderRequestDetail = OrderRequestListItem & {
   dueDate: string;
+  /** Photos of the signed delivery note, and whether delivered/completed need one (absent from an older server). */
+  deliveryProofs?: OrderDeliveryProof[];
+  proofRequired?: boolean;
   /** Once dispatched: every rider taking it, main one first. */
   dispatchRiders?: string[];
   invoiceNotes: string | null;

@@ -222,6 +222,26 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+/** An authenticated GET that returns the file itself (a photo), not JSON. */
+async function requestBlob(path: string): Promise<Blob> {
+  const token = getToken();
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new ApiError(0, "You're offline — check your internet connection.", OFFLINE_ERROR_CODE);
+  }
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new ApiError(401, "Session expired");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(res.status, body?.error ?? `Request failed (${res.status})`, body?.code);
+  }
+  return res.blob();
+}
+
 // timezoneOffsetMinutes is appended here (not required on the caller-supplied SalesReportPeriodInput
 // itself) so every call site gets it for free — SERVER resolves "today"/"this week"/etc. against
 // THIS value, never the tenant's stored business-record timezone.
@@ -334,6 +354,12 @@ export const api = {
     request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/release`, { method: "POST", body: JSON.stringify(body) }),
   deliverOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/deliver`, { method: "POST", body: "{}" }),
   completeOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/complete`, { method: "POST", body: "{}" }),
+  /** A photo of the signed delivery note, as a JPEG data URL. */
+  addDeliveryProof: (id: string, image: string) =>
+    request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/proofs`, { method: "POST", body: JSON.stringify({ image }) }),
+  removeDeliveryProof: (id: string, proofId: string) =>
+    request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/proofs/${encodeURIComponent(proofId)}`, { method: "DELETE" }),
+  deliveryProofImage: (id: string, proofId: string) => requestBlob(`/mobile/order-requests/${encodeURIComponent(id)}/proofs/${encodeURIComponent(proofId)}`),
   getInvoiceEditData: (id: string) => request<MobileInvoiceEditData>(`/mobile/invoices/${id}/edit`),
   updateInvoice: (id: string, body: CreateInvoiceRequest) => request<DocumentIdResult>(`/mobile/invoices/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   recordInvoicePayment: (id: string, body: RecordPaymentRequest) =>
