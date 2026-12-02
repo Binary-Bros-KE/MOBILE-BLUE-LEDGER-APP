@@ -651,6 +651,8 @@ export type SalesReportOverview = {
   moneyInChangePercent?: number | null;
   /** How many payments came in (cash sales + invoice payments, old balances included). */
   moneyInCount?: number;
+  /** Every money movement, in and out — the Transactions tab's rows for the period. */
+  moneyMovementCount?: number;
   netRevenueCents: number;
   netRevenueChangePercent: number | null;
   totalExpensesCents: number;
