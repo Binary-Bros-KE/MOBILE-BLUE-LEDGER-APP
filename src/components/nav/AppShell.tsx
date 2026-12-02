@@ -71,6 +71,13 @@ function orderFromUrl(url: string): string | null {
     : null;
 }
 
+/** A payment notification's link (`/?tab=customers&customer=<id>&view=history`, SERVER
+ * invoice-payment-notification-service.ts) → the customer whose balance history to open. */
+function customerHistoryFromUrl(url: string): string | null {
+  const params = new URL(url, "http://x").searchParams;
+  return params.get("tab") === "customers" && params.get("view") === "history" ? params.get("customer") || null : null;
+}
+
 /** Tabs a notification can open with ?tab=…: an expense to approve (mobile-expenses-service.ts),
  * stock moved (stock-transfer-notification-service.ts). */
 const LINKED_TABS = new Set<TabKey>(["approvals", "goodsReceived"]);
@@ -89,6 +96,7 @@ export function AppShell() {
   const [activeTab, setActiveTabState] = useState<TabKey>(() => {
     if (typeof window === "undefined") return "dashboard";
     if (orderFromUrl(window.location.href) !== null) return "orderRequests";
+    if (customerHistoryFromUrl(window.location.href)) return "customers";
     // An expense waiting for approval, stock moved (SERVER notifications).
     const linked = linkedTab(window.location.href);
     if (linked) return linked;
@@ -96,6 +104,14 @@ export function AppShell() {
     return isTabKey(stored) ? stored : "dashboard";
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // A customer whose balance history to open from a payment notification.
+  const [historyCustomerId, setHistoryCustomerId] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : customerHistoryFromUrl(window.location.href),
+  );
+  const closeCustomerHistory = useCallback(() => {
+    setHistoryCustomerId(null);
+    if (customerHistoryFromUrl(window.location.href)) window.history.replaceState(null, "", "/");
+  }, []);
   // An order to open from a notification tap (the app's own URL on launch, or a message from sw.js).
   const [openOrderId, setOpenOrderId] = useState<string | null>(() =>
     typeof window === "undefined"
@@ -216,6 +232,13 @@ export function AppShell() {
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; url?: string } | null;
       if (data?.type !== "open-url" || !data.url) return;
+      const historyFor = customerHistoryFromUrl(data.url);
+      if (historyFor) {
+        setActiveTabState("customers");
+        localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, "customers");
+        setHistoryCustomerId(historyFor);
+        return;
+      }
       const linked = linkedTab(data.url);
       if (linked) {
         setActiveTabState(linked);
@@ -445,6 +468,8 @@ export function AppShell() {
               currency={session?.currency ?? "KES"}
               canCollect={can("sales", "edit")}
               canEdit={can("customers", "edit")}
+              openHistoryFor={historyCustomerId}
+              onHistoryClosed={closeCustomerHistory}
             />
           )}
           {activeTab === "afterSales" && (

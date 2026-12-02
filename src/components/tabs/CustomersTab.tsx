@@ -5,6 +5,7 @@ import { Phone, Plus, Search, UserRound } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { MobileCustomerWithBalance } from "@/lib/types";
+import { BalanceHistoryModal } from "../customers/BalanceHistoryModal";
 import { CustomerDebtModal } from "../customers/CustomerDebtModal";
 import { CustomerEditModal } from "../customers/CustomerEditModal";
 import { FilterChip } from "../FilterChip";
@@ -13,7 +14,20 @@ import { QuickCreateCustomerModal } from "../QuickCreateCustomerModal";
 /** Customer directory with what each one owes — debtors first. Tapping a customer who owes opens
  * their unpaid invoices and (with sales.edit, the same grant as paying a single invoice) Collect
  * Payment, which SERVER spreads across those invoices oldest first. */
-export function CustomersTab({ currency, canCollect, canEdit }: { currency: string; canCollect: boolean; canEdit: boolean }) {
+export function CustomersTab({
+  currency,
+  canCollect,
+  canEdit,
+  openHistoryFor = null,
+  onHistoryClosed,
+}: {
+  currency: string;
+  canCollect: boolean;
+  canEdit: boolean;
+  /** A payment notification's customer: their balance history opens straight away. */
+  openHistoryFor?: string | null;
+  onHistoryClosed?: () => void;
+}) {
   const [customers, setCustomers] = useState<MobileCustomerWithBalance[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -146,6 +160,7 @@ export function CustomersTab({ currency, canCollect, canEdit }: { currency: stri
           onPaid={loadCustomers}
         />
       )}
+      {openHistoryFor && <BalanceHistoryModal customerId={openHistoryFor} currency={currency} onClose={() => onHistoryClosed?.()} />}
       {editId && (
         <CustomerEditModal
           customerId={editId}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronRight, Loader2, Pencil, Wallet } from "lucide-react";
+import { CheckCircle2, ChevronRight, History, Loader2, Pencil, Wallet } from "lucide-react";
+import { BalanceHistoryModal } from "./BalanceHistoryModal";
 import { api, ApiError } from "@/lib/api";
 import { centsToPriceText, formatCents, priceTextToCents } from "@/lib/money";
 import type { CollectCustomerPaymentResult, MobileCustomerDebt, MobileCustomerWithBalance, PaymentMethodOption } from "@/lib/types";
@@ -55,6 +56,7 @@ export function CustomerDebtModal({
   const [openInvoiceId, setOpenInvoiceId] = useState<string | null>(null);
   const money = (cents: number) => formatCents(cents, currency);
   const [adjusting, setAdjusting] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [adjustAmount, setAdjustAmount] = useState("");
   const [adjustDate, setAdjustDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [adjustNote, setAdjustNote] = useState("Balance brought forward from the old system");
@@ -134,6 +136,7 @@ export function CustomerDebtModal({
 
   return (
     <>
+    {historyOpen && <BalanceHistoryModal customerId={customer.id} currency={currency} onClose={() => setHistoryOpen(false)} />}
     <BottomSheet title={customer.name} subtitle={debt ? `Owes ${money(debt.totalDueCents)}` : customer.phone} onClose={onClose}>
       {result ? (
         <div className="space-y-3">
@@ -237,6 +240,14 @@ export function CustomerDebtModal({
               </button>
             </form>
           )}
+          <button
+            type="button"
+            onClick={() => setHistoryOpen(true)}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-blue/30 bg-blue/5 px-3 py-3 text-sm font-bold text-blue transition-colors active:bg-blue/10"
+          >
+            <History className="size-4 shrink-0" aria-hidden="true" />
+            Balance History
+          </button>
           <div className="flex gap-3">
             {onEdit && (
               <button type="button" onClick={onEdit} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-navy/15 px-3 py-3 text-sm font-bold text-navy transition-colors active:bg-cream-dark">

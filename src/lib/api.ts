@@ -38,6 +38,7 @@ import type {
   OnlineOrderList,
   MobileCategory,
   MobileCustomer,
+  CustomerBalanceHistory,
   MobileCustomerDebt,
   MobileCustomerDetail,
   MobileCustomerWithBalance,
@@ -392,6 +393,8 @@ export const api = {
     request<DocumentIdResult>(`/mobile/suppliers/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   listCustomerBalances: () => request<MobileCustomerWithBalance[]>("/mobile/customers/balances"),
   getCustomerDebt: (customerId: string) => request<MobileCustomerDebt>(`/mobile/customers/${customerId}/debt`),
+  getCustomerBalanceHistory: (customerId: string) =>
+    request<CustomerBalanceHistory>(`/mobile/customers/${encodeURIComponent(customerId)}/balance-history`),
   collectCustomerPayment: (customerId: string, body: CollectCustomerPaymentInput) =>
     request<CollectCustomerPaymentResult>(`/mobile/customers/${customerId}/payments`, { method: "POST", body: JSON.stringify(body) }),
   createCustomer: (body: CreateCustomerInput) =>
