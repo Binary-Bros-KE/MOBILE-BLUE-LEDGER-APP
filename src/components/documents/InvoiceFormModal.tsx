@@ -308,7 +308,20 @@ export function InvoiceFormModal({
     return {
       storeName: locationName,
       customerName: customer?.name ?? "",
-      customerDetail: [customer?.companyName, customer?.physicalAddress, customer?.salesRegion].filter(Boolean).join(" · ") || null,
+      customerPhone: realCustomerPhone(customer?.phone),
+      customerCompany: customer?.companyName || null,
+      customerLocation: [customer?.physicalAddress, customer?.salesRegion].filter(Boolean).join(", ") || null,
+      stockName: stockSource === "main_store" ? "Main Store" : locationName,
+      balanceBeforeCents: orderRequest && owing?.customerId === customerId ? owing.owesCents : null,
+      balanceAfterCents: orderRequest && owing?.customerId === customerId
+        ? owing.owesCents + grandTotalCents - (paidLocked ? paidLocked.amountCents : payMode === "cash_before_delivery" ? grandTotalCents : 0)
+        : null,
+      dueDate: orderRequest
+        ? paidLocked || payMode === "cash_before_delivery"
+          ? new Date(openedAt).toISOString()
+          : termDaysValid ? new Date(openedAt + termDays * 86_400_000).toISOString() : null
+        : dueDate || null,
+      paymentRecorded: Boolean(paidLocked),
       deliveryDate: deliveryDate || null,
       lines: cart.map((line, index) => {
         const unit = lineSaleUnitLabel(line);
@@ -324,7 +337,7 @@ export function InvoiceFormModal({
       serviceChargeCents: serviceChargeFeeCents,
       totalCents: grandTotalCents,
       payment: paidLocked
-        ? `Paid before delivery · ${paidLocked.methodName}`
+        ? `PAID · ${paidLocked.methodName}`
         : payMode === "cash_before_delivery"
           ? `Cash before delivery${methodName ? ` · ${methodName}` : ""}`
           : termDaysValid
