@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { api, ApiError } from "@/lib/api";
+import { hasProfileFeature } from "@/lib/custom-profiles";
 import { formatCents } from "@/lib/money";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { defaultAnchorForMode } from "@/lib/period";
 import { taxBreakdownLabel } from "@/lib/tax";
 import type {
@@ -198,6 +200,8 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
   const error = current?.error ?? null;
 
   const money = (cents: number) => formatCents(cents, overview?.currency ?? "KES");
+  // Custom profile feature "hideNetProfit": the business doesn't want that card.
+  const hideNetProfit = hasProfileFeature(useOrderApprovals().profiles, "hideNetProfit");
 
   return (
     <div className="space-y-4">
@@ -243,14 +247,16 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
               formula="Expenses + salaries paid — capital excluded"
               deltaPercent={overview.totalExpensesChangePercent}
             />
-            <OverviewCard
-              tone={overview.netProfitCents >= 0 ? "green" : "red"}
-              label="Net Profit"
-              valueCents={overview.netProfitCents}
-              currency={overview.currency}
-              formula="Net Revenue − Total Expenses"
-              deltaPercent={overview.netProfitChangePercent}
-            />
+            {!hideNetProfit && (
+              <OverviewCard
+                tone={overview.netProfitCents >= 0 ? "green" : "red"}
+                label="Net Profit"
+                valueCents={overview.netProfitCents}
+                currency={overview.currency}
+                formula="Net Revenue − Total Expenses"
+                deltaPercent={overview.netProfitChangePercent}
+              />
+            )}
             <OverviewCard
               tone="blue"
               label="Total Capital Invested"
