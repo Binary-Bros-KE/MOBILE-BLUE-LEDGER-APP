@@ -272,8 +272,19 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile label="Transactions" value={String(overview.transactionCount)} />
-            <StatTile label="Avg Sale" value={money(overview.averageSaleCents)} />
+            {overview.revenueBasis === "approved" ? (
+              <>
+                {/* Sales are approved orders here; money coming in is counted on its own. */}
+                <StatTile label="Orders Approved" value={String(overview.transactionCount)} />
+                <StatTile label="Avg Order" value={money(overview.averageSaleCents)} />
+                {overview.moneyInCount !== undefined && <StatTile label="Payments In" value={String(overview.moneyInCount)} />}
+              </>
+            ) : (
+              <>
+                <StatTile label="Transactions" value={String(overview.transactionCount)} />
+                <StatTile label="Avg Sale" value={money(overview.averageSaleCents)} />
+              </>
+            )}
             <StatTile label="Items Sold" value={String(overview.itemsSold)} />
             {overview.spansMultipleDays && <StatTile label="Avg Daily Revenue" value={money(overview.averageDailyRevenueCents)} />}
           </div>

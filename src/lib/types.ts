@@ -649,6 +649,8 @@ export type SalesReportOverview = {
   /** Every shilling received, old balances included, less refunds. */
   moneyInCents?: number;
   moneyInChangePercent?: number | null;
+  /** How many payments came in (cash sales + invoice payments, old balances included). */
+  moneyInCount?: number;
   netRevenueCents: number;
   netRevenueChangePercent: number | null;
   totalExpensesCents: number;
