@@ -318,6 +318,10 @@ export const api = {
   updateOrderRequest: (id: string, body: OrderRequestContent) =>
     request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) }),
   approveOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/approve`, { method: "POST", body: "{}" }),
+  cancelOrderRequest: (id: string, reason: string) =>
+    request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/cancel`, { method: "POST", body: JSON.stringify({ reason }) }),
+  markOrderRefunded: (id: string, reference: string) =>
+    request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/refunded`, { method: "POST", body: JSON.stringify({ reference }) }),
   rejectOrderRequest: (id: string, reason: string) =>
     request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
   releaseOrderRequest: (id: string, body: OrderReleaseRequest) =>

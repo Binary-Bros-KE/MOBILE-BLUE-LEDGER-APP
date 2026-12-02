@@ -37,6 +37,7 @@ const STATUS_LABEL: Record<OrderRequestStatus, string> = {
   delivered: "Delivered",
   completed: "Completed",
   rejected: "Rejected",
+  cancelled: "Cancelled",
 };
 
 /** One colour per stage, the same as the notification headlines (SERVER order-request-service.ts
@@ -49,6 +50,7 @@ const STATUS_STYLE: Record<OrderRequestStatus, { pill: string; bar: string; circ
   delivered: { pill: "border-purple-600 bg-purple-600/10 text-purple-700", bar: "border-l-purple-600", circle: "bg-purple-600", icon: PackageCheck },
   completed: { pill: "border-navy/30 bg-navy/5 text-navy/60", bar: "border-l-navy/30", circle: "bg-navy/40", icon: CheckCircle2 },
   rejected: { pill: "border-red bg-red/10 text-red", bar: "border-l-red", circle: "bg-red", icon: XCircle },
+  cancelled: { pill: "border-navy/60 bg-navy/10 text-navy", bar: "border-l-navy", circle: "bg-navy", icon: XCircle },
 };
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
@@ -60,6 +62,7 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: "delivered", label: "Delivered" },
   { key: "completed", label: "Completed" },
   { key: "rejected", label: "Rejected" },
+  { key: "cancelled", label: "Cancelled" },
 ];
 
 const EVENT_LABEL: Record<string, string> = {
@@ -70,6 +73,8 @@ const EVENT_LABEL: Record<string, string> = {
   released: "Dispatched with delivery note",
   delivered: "Delivered",
   completed: "Completed",
+  cancelled: "Cancelled",
+  refunded: "Refund recorded",
 };
 
 function when(iso: string): string {
@@ -100,7 +105,7 @@ function OrderStatusIcon({ status }: { status: OrderRequestStatus }) {
 
 /** Orders still moving come first, then every finished one (completed or rejected) together; each
  * group by order number, highest first, so ORQ-0001 sits at the bottom and an order is easy to find. */
-const STAGE_ORDER: Record<OrderRequestStatus, number> = { pending: 0, approved: 0, released: 0, delivered: 0, completed: 1, rejected: 1 };
+const STAGE_ORDER: Record<OrderRequestStatus, number> = { pending: 0, approved: 0, released: 0, delivered: 0, completed: 1, rejected: 1, cancelled: 1 };
 
 function byStage(a: OrderRequestListItem, b: OrderRequestListItem): number {
   return STAGE_ORDER[a.status] - STAGE_ORDER[b.status] || b.requestNumber.localeCompare(a.requestNumber, undefined, { numeric: true });
@@ -436,6 +441,8 @@ function OrderRequestSheet({
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<"approve" | "deliver" | "complete" | null>(null);
   const [rejecting, setRejecting] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [refunding, setRefunding] = useState(false);
   const [releasing, setReleasing] = useState(false);
 
   const load = useCallback(() => {
@@ -492,9 +499,29 @@ function OrderRequestSheet({
             </div>
           )}
           {order.refundDueCents > 0 && (
-            <div className="rounded-lg border-2 border-red bg-red/10 px-3 py-2.5 text-xs font-bold text-red">
-              Refund {money(order.refundDueCents)} to the customer: they paid before delivery
-              {order.payment?.kind === "cash_before_delivery" ? ` (${order.payment.methodName}${order.payment.reference ? ` · ${order.payment.reference}` : ""})` : ""}.
+            <div className="space-y-2 rounded-lg border-2 border-red bg-red/10 px-3 py-2.5 text-xs font-bold text-red">
+              <p>
+                Refund {money(order.refundDueCents)} to the customer: they paid before delivery
+                {order.payment?.kind === "cash_before_delivery" ? ` (${order.payment.methodName}${order.payment.reference ? ` · ${order.payment.reference}` : ""})` : ""}.
+              </p>
+              {order.actions.markRefunded && (
+                <button type="button" onClick={() => setRefunding(true)} className="rounded-lg bg-red px-3 py-1.5 text-xs font-bold text-white">
+                  Mark refunded
+                </button>
+              )}
+            </div>
+          )}
+          {order.refundedAt && (
+            <div className="rounded-lg border border-green/30 bg-green/10 px-3 py-2.5 text-xs font-semibold text-green">
+              Refunded on {new Date(order.refundedAt).toLocaleDateString("en-GB")}
+              {order.refundReference ? ` · ${order.refundReference}` : ""}
+            </div>
+          )}
+          {order.status === "cancelled" && (
+            <div className="rounded-lg border border-navy/30 bg-navy/5 px-3 py-2.5 text-xs font-semibold text-navy">
+              Cancelled by {order.cancelledByName}
+              {order.cancelledAt ? ` on ${new Date(order.cancelledAt).toLocaleDateString("en-GB")}` : ""}: {order.cancelReason}. The stock went back
+              {order.invoiceCancelled ? " and the invoice was cancelled" : ", and what the customer paid was refunded on a credit note (money out)"}.
             </div>
           )}
           {order.status === "rejected" && order.rejectReason && (
@@ -669,6 +696,12 @@ function OrderRequestSheet({
                 Delivery note
               </button>
             )}
+            {order.actions.cancel && (
+              <button type="button" onClick={() => setCancelling(true)} className={dangerButton}>
+                <XCircle className="size-4" aria-hidden="true" />
+                Cancel order
+              </button>
+            )}
             {order.saleId && (
               <button type="button" onClick={() => onOpenDocument(order.saleId!)} className={secondaryButton} data-no-relabel>
                 <FileText className="size-4" aria-hidden="true" />
@@ -686,6 +719,33 @@ function OrderRequestSheet({
           onClose={() => setRejecting(false)}
           onReject={async (reason) => {
             if (await run("reject", () => api.rejectOrderRequest(order.id, reason))) setRejecting(false);
+          }}
+        />
+      )}
+      {order && cancelling && (
+        <RejectSheet
+          title="Cancel order"
+          subtitle="The stock goes back where it left from. Anything the customer paid is refunded on a credit note (money out). Only cancel once the goods are back."
+          buttonLabel="Cancel order"
+          emptyMessage="Give a reason for cancelling it."
+          busy={busy === "cancel"}
+          onClose={() => setCancelling(false)}
+          onReject={async (reason) => {
+            if (await run("cancel", () => api.cancelOrderRequest(order.id, reason))) setCancelling(false);
+          }}
+        />
+      )}
+      {order && refunding && (
+        <RejectSheet
+          title="Mark refunded"
+          subtitle={`Record that ${money(order.refundDueCents)} was handed back to the customer.`}
+          buttonLabel="Mark refunded"
+          fieldLabel="M-Pesa / bank reference (optional)"
+          optional
+          busy={busy === "refund"}
+          onClose={() => setRefunding(false)}
+          onReject={async (reference) => {
+            if (await run("refund", () => api.markOrderRefunded(order.id, reference))) setRefunding(false);
           }}
         />
       )}
@@ -736,13 +796,34 @@ function ConfirmRow({
   );
 }
 
-function RejectSheet({ busy, onClose, onReject }: { busy: boolean; onClose: () => void; onReject: (reason: string) => Promise<void> }) {
+/** One text, one button: Reject (a reason), Cancel order (a reason) or Mark refunded (an optional reference). */
+function RejectSheet({
+  busy,
+  onClose,
+  onReject,
+  title = "Reject order request",
+  subtitle = "The person who placed it sees your reason.",
+  buttonLabel = "Reject",
+  fieldLabel = "Reason",
+  emptyMessage = "Give a reason for rejecting it.",
+  optional = false,
+}: {
+  busy: boolean;
+  onClose: () => void;
+  onReject: (reason: string) => Promise<void>;
+  title?: string;
+  subtitle?: string;
+  buttonLabel?: string;
+  fieldLabel?: string;
+  emptyMessage?: string;
+  optional?: boolean;
+}) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
-    <BottomSheet title="Reject order request" subtitle="The person who placed it sees your reason." onClose={onClose}>
+    <BottomSheet title={title} subtitle={subtitle} onClose={onClose}>
       <div className="space-y-3">
-        <SheetField label="Reason">
+        <SheetField label={fieldLabel}>
           <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} className={`${sheetInputClass} h-auto py-2`} />
         </SheetField>
         <SheetError message={error} />
@@ -750,14 +831,14 @@ function RejectSheet({ busy, onClose, onReject }: { busy: boolean; onClose: () =
           type="button"
           disabled={busy}
           onClick={() => {
-            if (!reason.trim()) return setError("Give a reason for rejecting it.");
+            if (!optional && !reason.trim()) return setError(emptyMessage);
             setError(null);
             void onReject(reason.trim());
           }}
           className="flex w-full items-center justify-center gap-2 rounded-lg bg-red py-3 text-sm font-bold text-white disabled:opacity-50"
         >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          Reject
+          {buttonLabel}
         </button>
       </div>
     </BottomSheet>

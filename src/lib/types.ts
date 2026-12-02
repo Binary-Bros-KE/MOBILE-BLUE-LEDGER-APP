@@ -1744,11 +1744,22 @@ export type GoodsReceivedNote = GoodsReceivedListItem & {
 
 // --- Customer Order Requests (SERVER services/order-request-service.ts; custom profile "orderApprovals") ---
 
-export type OrderRequestStatus = "pending" | "rejected" | "approved" | "released" | "delivered" | "completed";
+export type OrderRequestStatus = "pending" | "rejected" | "approved" | "released" | "delivered" | "completed" | "cancelled";
 
 /** What the signed-in employee may do with this order right now — decided by SERVER from live
  * permissions; the app shows exactly these buttons. */
-export type OrderRequestActions = { edit: boolean; approve: boolean; reject: boolean; release: boolean; deliver: boolean; complete: boolean };
+export type OrderRequestActions = {
+  edit: boolean;
+  approve: boolean;
+  reject: boolean;
+  release: boolean;
+  deliver: boolean;
+  complete: boolean;
+  /** Cancel after approval, at any stage (absent from an older server). */
+  cancel?: boolean;
+  /** Record the refund on a rejected order paid before delivery. */
+  markRefunded?: boolean;
+};
 
 export type OrderRequestListItem = {
   id: string;
@@ -1778,8 +1789,14 @@ export type OrderRequestListItem = {
   invoiceCancelled: boolean;
   /** How the customer pays: in full before delivery, or within N days. */
   payment: { kind: "cash_before_delivery"; methodName: string; reference: string | null; amountCents: number } | { kind: "pay_later"; days: number } | null;
-  /** A rejected order the customer had already paid for: hand this back to them. */
+  /** A rejected order the customer had already paid for: hand this back to them (0 once refunded). */
   refundDueCents: number;
+  refundedAt?: string | null;
+  refundReference?: string | null;
+  /** Cancelled after approval: by whom, when, why. */
+  cancelledByName?: string | null;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
   /** "B/C before / after delivery": what the customer owes on other invoices, and with this order. */
   balanceBeforeCents: number | null;
   balanceAfterCents: number | null;
