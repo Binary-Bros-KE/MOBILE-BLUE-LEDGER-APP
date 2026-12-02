@@ -237,17 +237,17 @@ export function CustomerDebtModal({
               </button>
             </form>
           )}
-          <div className="space-y-3">
+          <div className="flex gap-3">
             {onEdit && (
-              <button type="button" onClick={onEdit} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-navy/15 px-3 py-3 text-sm font-bold text-navy transition-colors active:bg-cream-dark">
+              <button type="button" onClick={onEdit} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-navy/15 px-3 py-3 text-sm font-bold text-navy transition-colors active:bg-cream-dark">
                 <Pencil className="size-4 shrink-0" aria-hidden="true" />
-                Edit details & credit limit
+                Edit Details
               </button>
             )}
             {canAdjust && !adjusting && (
-              <button type="button" onClick={() => setAdjusting(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-navy/15 px-3 py-3 text-sm font-bold text-navy transition-colors active:bg-cream-dark">
+              <button type="button" onClick={() => setAdjusting(true)} className="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-navy/15 px-3 py-3 text-sm font-bold text-navy transition-colors active:bg-cream-dark">
                 <Wallet className="size-4 shrink-0" aria-hidden="true" />
-                Adjust Balance
+                Adjust Bal
               </button>
             )}
           </div>
