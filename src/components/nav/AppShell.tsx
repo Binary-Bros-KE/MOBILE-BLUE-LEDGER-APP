@@ -49,6 +49,7 @@ import { WorkingHoursTab } from "../tabs/WorkingHoursTab";
 import { BOTTOM_NAV_HEIGHT_PX, BottomNav } from "./BottomNav";
 import { navGroups, visibleNavGroups, type TabKey } from "./navigation";
 import { Sidebar } from "./Sidebar";
+import { installBackGuard } from "@/lib/back-guard";
 
 const TAB_LABELS: Record<TabKey, string> = Object.fromEntries(
   navGroups.flatMap((group) =>
@@ -104,6 +105,8 @@ export function AppShell() {
     return isTabKey(stored) ? stored : "dashboard";
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Back closes the pop-up on top, and only a second Back leaves the app (lib/back-guard.ts).
+  useEffect(() => installBackGuard(), []);
   // A customer whose balance history to open from a payment notification.
   const [historyCustomerId, setHistoryCustomerId] = useState<string | null>(() =>
     typeof window === "undefined" ? null : customerHistoryFromUrl(window.location.href),
