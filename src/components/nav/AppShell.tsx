@@ -63,6 +63,15 @@ function orderFromUrl(url: string): string | null {
   return params.get("tab") === "order-requests" ? (params.get("order") ?? "") : null;
 }
 
+/** Tabs a notification can open with ?tab=…: an expense to approve (mobile-expenses-service.ts),
+ * stock moved (stock-transfer-notification-service.ts). */
+const LINKED_TABS = new Set<TabKey>(["approvals", "goodsReceived"]);
+
+function linkedTab(url: string): TabKey | null {
+  const tab = new URL(url, "http://x").searchParams.get("tab");
+  return tab && LINKED_TABS.has(tab as TabKey) ? (tab as TabKey) : null;
+}
+
 export function AppShell() {
   const { logout } = useAuth();
   const router = useRouter();
@@ -72,8 +81,9 @@ export function AppShell() {
   const [activeTab, setActiveTabState] = useState<TabKey>(() => {
     if (typeof window === "undefined") return "dashboard";
     if (orderFromUrl(window.location.href) !== null) return "orderRequests";
-    // An expense waiting for approval (SERVER mobile-expenses-service.ts notification).
-    if (new URL(window.location.href).searchParams.get("tab") === "approvals") return "approvals";
+    // An expense waiting for approval, stock moved (SERVER notifications).
+    const linked = linkedTab(window.location.href);
+    if (linked) return linked;
     const stored = localStorage.getItem(ACTIVE_TAB_STORAGE_KEY);
     return isTabKey(stored) ? stored : "dashboard";
   });
@@ -161,15 +171,16 @@ export function AppShell() {
 
   useEffect(() => {
     // Keep order targets until opened so an expired session can resume them after sign-in.
-    if (new URL(window.location.href).searchParams.get("tab") === "approvals") {
+    if (linkedTab(window.location.href)) {
       window.history.replaceState(null, "", "/");
     }
     const onMessage = (event: MessageEvent) => {
       const data = event.data as { type?: string; url?: string } | null;
       if (data?.type !== "open-url" || !data.url) return;
-      if (new URL(data.url, "http://x").searchParams.get("tab") === "approvals") {
-        setActiveTabState("approvals");
-        localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, "approvals");
+      const linked = linkedTab(data.url);
+      if (linked) {
+        setActiveTabState(linked);
+        localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, linked);
         return;
       }
       const orderId = orderFromUrl(data.url);
