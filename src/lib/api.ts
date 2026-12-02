@@ -1,3 +1,4 @@
+import type { PaymentDateRange } from "./payment-date-filter";
 import { notificationLoginPath } from "./order-notification-link";
 import type {
   CheckoutRequest,
@@ -303,12 +304,16 @@ export const api = {
     request<{ id: string; creditNoteNumber: string }>(`/mobile/returns/${returnId}/credit-note`, { method: "POST" }),
   requestSaleReturn: (id: string, body: RequestSaleReturnInput) =>
     request<DocumentIdResult>(`/mobile/sales/${id}/request-return`, { method: "POST", body: JSON.stringify(body) }),
-  listInvoices: (locationId?: string) =>
-    request<InvoiceListItem[]>(`/mobile/invoices${locationId ? `?locationId=${encodeURIComponent(locationId)}` : ""}`),
+  listInvoices: (locationId?: string, paymentRange?: PaymentDateRange) => {
+    const query = new URLSearchParams({ ...(locationId ? { locationId } : {}), ...paymentRange });
+    return request<InvoiceListItem[]>("/mobile/invoices" + (query.size ? "?" + query.toString() : ""));
+  },
   createInvoice: (body: CreateInvoiceRequest) => request<DocumentIdResult>("/mobile/invoices", { method: "POST", body: JSON.stringify(body) }),
   // Customer Order Requests — SERVER order-request-service.ts.
-  listOrderRequests: (status?: OrderRequestStatus) =>
-    request<OrderRequestListItem[]>(`/mobile/order-requests${status ? `?status=${status}` : ""}`),
+  listOrderRequests: (status?: OrderRequestStatus, paymentRange?: PaymentDateRange) => {
+    const query = new URLSearchParams({ ...(status ? { status } : {}), ...paymentRange });
+    return request<OrderRequestListItem[]>("/mobile/order-requests" + (query.size ? "?" + query.toString() : ""));
+  },
   getOrderCustomerBalance: (customerId: string) =>
     request<{ owesCents: number }>(`/mobile/order-requests/customer-balance?customerId=${encodeURIComponent(customerId)}`),
   getOrderRequestAttention: () => request<OrderRequestAttention>("/mobile/order-requests/attention"),

@@ -1,6 +1,9 @@
 "use client";
+import { PaymentDateFilter } from "../PaymentDateFilter";
+import { initialPaymentDateSelection, localDateKey, paymentDateRange } from "@/lib/payment-date-filter";
 
-import { useEffect, useMemo, useState } from "react";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useOrderApprovals } from "@/lib/order-approvals";
@@ -56,17 +59,21 @@ export function InvoicesTab({
   const [error, setError] = useState<string | null>(null);
   const [locationFilter, setLocationFilter] = useState(ALL_FILTER);
   const [searchTerm, setSearchTerm] = useState("");
+  const [paymentDateSelection, setPaymentDateSelection] = useState(initialPaymentDateSelection);
+  const paymentToday = localDateKey();
+  const paymentRange = useMemo(() => paymentDateRange(paymentDateSelection, new Date(paymentToday + "T12:00:00")), [paymentDateSelection, paymentToday]);
+  const loadSequence = useRef(0);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
 
   // null = closed, "new" = create form, any other string = edit form for that invoice id.
   const [formTarget, setFormTarget] = useState<string | null>(null);
 
-  function refreshInvoices(): void {
-    api
-      .listInvoices(locationFilter === ALL_FILTER ? undefined : locationFilter)
-      .then(setInvoices)
-      .catch(() => undefined);
-  }
+  const refreshInvoices = useCallback((): void => {
+    const sequence = ++loadSequence.current;
+    api.listInvoices(locationFilter === ALL_FILTER ? undefined : locationFilter, paymentRange)
+      .then((list) => { if (sequence === loadSequence.current) { setInvoices(list); setError(null); } })
+      .catch((err) => { if (sequence === loadSequence.current) setError(err instanceof ApiError ? err.message : "Could not load invoices."); });
+  }, [locationFilter, paymentRange]);
 
   useEffect(() => {
     api.listLocations().then(setLocations).catch(() => {
@@ -75,11 +82,9 @@ export function InvoicesTab({
   }, []);
 
   useEffect(() => {
-    api
-      .listInvoices(locationFilter === ALL_FILTER ? undefined : locationFilter)
-      .then(setInvoices)
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load invoices."));
-  }, [locationFilter]);
+    refreshInvoices();
+    return () => { loadSequence.current += 1; };
+  }, [refreshInvoices]);
 
   /** Clears the old storefront's results on a chip tap so they never flash under the new one. */
   function selectLocation(next: string): void {
@@ -127,6 +132,9 @@ export function InvoicesTab({
             />
           </div>
         </div>
+        <div className="px-4 pb-3">
+          <PaymentDateFilter value={paymentDateSelection} onChange={(next) => { loadSequence.current += 1; setInvoices(null); setError(null); setPaymentDateSelection(next); }} />
+        </div>
         {locations && locations.length > 1 && (viewerIsSuperAdmin || !branchId) && (
           <div className="flex gap-1.5 overflow-x-auto px-4 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <FilterChip label="All" active={locationFilter === ALL_FILTER} onClick={() => selectLocation(ALL_FILTER)} />
@@ -147,7 +155,7 @@ export function InvoicesTab({
         {error && <div className="rounded border border-red/30 bg-red/10 px-4 py-3 text-sm font-semibold text-red">{error}</div>}
         {!invoices && !error && <p className="py-10 text-center text-sm text-navy/50">Loading…</p>}
         {invoices && filteredInvoices?.length === 0 && (
-          <p className="py-10 text-center text-sm text-navy/50">{searchTerm ? "No invoices match your search." : "No invoices yet."}</p>
+          <p className="py-10 text-center text-sm text-navy/50">{searchTerm ? "No invoices match your search." : paymentRange ? "No invoices have a payment recorded on this date." : "No invoices yet."}</p>
         )}
 
         {filteredInvoices && filteredInvoices.length > 0 && (
