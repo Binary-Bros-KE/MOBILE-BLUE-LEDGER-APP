@@ -78,6 +78,7 @@ export function Sidebar({
                             />
                             <button
                               type="button"
+                              title={item.label}
                               onClick={() => {
                                 onSelect(item.key);
                                 onClose();
@@ -94,14 +95,14 @@ export function Sidebar({
                                 />
                               )}
                               <item.icon className="relative z-10 size-4 flex-none" aria-hidden="true" />
-                              <span className="relative z-10">{item.label}</span>
+                              <span className="relative z-10 min-w-0 flex-1 truncate text-left">{item.label}</span>
                               {(badges?.[item.key] ?? 0) > 0 && (
-                                <span className="relative z-10 ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-red px-1.5 text-[10px] font-extrabold text-white">
+                                <span className="relative z-10 ml-auto grid h-5 min-w-5 flex-none place-items-center rounded-full bg-red px-1.5 text-[10px] font-extrabold text-white">
                                   {badges?.[item.key]}
                                 </span>
                               )}
                               {!item.ready && (
-                                <span className="relative z-10 ml-auto text-[9px] font-bold tracking-wide text-white/40 uppercase">
+                                <span className="relative z-10 ml-auto flex-none text-[9px] font-bold tracking-wide text-white/40 uppercase">
                                   Soon
                                 </span>
                               )}
