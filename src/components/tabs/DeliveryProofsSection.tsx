@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Loader2, X } from "lucide-react";
+import { Camera, ImageIcon, Loader2, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { OrderRequestDetail } from "@/lib/types";
 
@@ -72,6 +72,7 @@ export function DeliveryProofsSection({ order, onChanged }: { order: OrderReques
   const proofs = order.deliveryProofs ?? [];
   const canAttach = Boolean(order.actions.attachProof);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
@@ -90,6 +91,12 @@ export function DeliveryProofsSection({ order, onChanged }: { order: OrderReques
     } finally {
       setBusy(false);
     }
+  }
+
+  function pick(e: React.ChangeEvent<HTMLInputElement>): void {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) void upload(file);
   }
 
   async function remove(proofId: string): Promise<void> {
@@ -128,26 +135,29 @@ export function DeliveryProofsSection({ order, onChanged }: { order: OrderReques
       {error && <p className="mt-2 text-xs font-semibold text-red">{error}</p>}
       {canAttach && (
         <>
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) void upload(file);
-            }}
-          />
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => inputRef.current?.click()}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-blue/30 bg-white py-2.5 text-sm font-bold text-blue disabled:opacity-50"
-          >
-            {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}
-            {proofs.length === 0 ? "Take photo of signed note" : "Add another photo"}
-          </button>
+          {/* capture: straight to the camera, back into the app with the photo; the other: the gallery. */}
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} />
+          <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={pick} />
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => cameraRef.current?.click()}
+              className="flex items-center justify-center gap-2 rounded-lg bg-blue py-2.5 text-sm font-bold text-white disabled:opacity-50"
+            >
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Camera className="size-4" aria-hidden="true" />}
+              Take photo
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => inputRef.current?.click()}
+              className="flex items-center justify-center gap-2 rounded-lg border border-blue/30 bg-white py-2.5 text-sm font-bold text-blue disabled:opacity-50"
+            >
+              <ImageIcon className="size-4" aria-hidden="true" />
+              Gallery
+            </button>
+          </div>
         </>
       )}
 

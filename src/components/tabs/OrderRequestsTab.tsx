@@ -715,7 +715,7 @@ function OrderRequestSheet({
               ) : (
                 <button type="button" onClick={() => setConfirming("deliver")} disabled={needsProof} className={`${primaryButton} disabled:opacity-40`}>
                   <Truck className="size-4" aria-hidden="true" />
-                  {needsProof ? "Mark delivered (photo needed first)" : "Mark delivered"}
+                  Mark delivered
                 </button>
               ))}
             {order.actions.complete &&
@@ -730,7 +730,7 @@ function OrderRequestSheet({
               ) : (
                 <button type="button" onClick={() => setConfirming("complete")} disabled={needsProof} className={`${primaryButton} disabled:opacity-40`}>
                   <CheckCircle2 className="size-4" aria-hidden="true" />
-                  {needsProof ? "Complete order (photo needed first)" : "Complete order"}
+                  Complete order
                 </button>
               ))}
             {order.saleId && !order.invoiceCancelled && ["released", "delivered", "completed"].includes(order.status) && (
