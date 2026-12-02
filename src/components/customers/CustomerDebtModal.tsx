@@ -134,9 +134,11 @@ export function CustomerDebtModal({
     }
   }
 
+  // The history takes the whole screen; this sheet comes back when it closes.
+  if (historyOpen) return <BalanceHistoryModal customerId={customer.id} currency={currency} onClose={() => setHistoryOpen(false)} />;
+
   return (
     <>
-    {historyOpen && <BalanceHistoryModal customerId={customer.id} currency={currency} onClose={() => setHistoryOpen(false)} />}
     <BottomSheet title={customer.name} subtitle={debt ? `Owes ${money(debt.totalDueCents)}` : customer.phone} onClose={onClose}>
       {result ? (
         <div className="space-y-3">
