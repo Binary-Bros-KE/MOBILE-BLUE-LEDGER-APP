@@ -463,7 +463,6 @@ function ServiceForm({
                 <input
                   type="date"
                   min={data.dateReceived}
-                  max={today()}
                   className={inputClass}
                   value={data.dateRepaired ?? ""}
                   onChange={(e) =>
@@ -475,7 +474,6 @@ function ServiceForm({
                 <input
                   type="date"
                   min={data.dateRepaired ?? data.dateReceived}
-                  max={today()}
                   className={inputClass}
                   value={data.returnToCustomerDate ?? ""}
                   onChange={(e) =>
