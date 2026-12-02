@@ -200,8 +200,8 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
   const error = current?.error ?? null;
 
   const money = (cents: number) => formatCents(cents, overview?.currency ?? "KES");
-  // Custom profile feature "hideNetProfit": the business doesn't want that card.
-  const hideNetProfit = hasProfileFeature(useOrderApprovals().profiles, "hideNetProfit");
+  // Custom profile feature "simpleDashboard": only Total Revenue, Money In and Total Expenses.
+  const simple = hasProfileFeature(useOrderApprovals().profiles, "simpleDashboard");
 
   return (
     <div className="space-y-4">
@@ -231,14 +231,16 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
                 deltaPercent={overview.moneyInChangePercent ?? null}
               />
             )}
-            <OverviewCard
-              tone="blue"
-              label="Net Revenue"
-              valueCents={overview.netRevenueCents}
-              currency={overview.currency}
-              formula={overview.revenueBasis === "approved" ? "Margin on what was sold" : "Margin on cash collected so far"}
-              deltaPercent={overview.netRevenueChangePercent}
-            />
+            {!simple && (
+              <OverviewCard
+                tone="blue"
+                label="Net Revenue"
+                valueCents={overview.netRevenueCents}
+                currency={overview.currency}
+                formula={overview.revenueBasis === "approved" ? "Margin on what was sold" : "Margin on cash collected so far"}
+                deltaPercent={overview.netRevenueChangePercent}
+              />
+            )}
             <OverviewCard
               tone="red"
               label="Total Expenses"
@@ -247,7 +249,7 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
               formula="Expenses + salaries paid — capital excluded"
               deltaPercent={overview.totalExpensesChangePercent}
             />
-            {!hideNetProfit && (
+            {!simple && (
               <OverviewCard
                 tone={overview.netProfitCents >= 0 ? "green" : "red"}
                 label="Net Profit"
@@ -257,14 +259,16 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
                 deltaPercent={overview.netProfitChangePercent}
               />
             )}
-            <OverviewCard
-              tone="blue"
-              label="Total Capital Invested"
-              valueCents={overview.purchasesPaidCents}
-              currency={overview.currency}
-              formula="Purchases (goods + shipping) paid to suppliers this period — not counted in Total Expenses"
-              deltaPercent={null}
-            />
+            {!simple && (
+              <OverviewCard
+                tone="blue"
+                label="Total Capital Invested"
+                valueCents={overview.purchasesPaidCents}
+                currency={overview.currency}
+                formula="Purchases (goods + shipping) paid to suppliers this period — not counted in Total Expenses"
+                deltaPercent={null}
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
