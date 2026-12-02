@@ -1,3 +1,4 @@
+import type { AfterSalesCase, AfterSalesLookups } from "./after-sales";
 import type { PaymentDateRange } from "./payment-date-filter";
 import { notificationLoginPath } from "./order-notification-link";
 import type {
@@ -370,6 +371,11 @@ export const api = {
   createCustomer: (body: CreateCustomerInput) =>
     request<MobileCustomer>("/mobile/customers", { method: "POST", body: JSON.stringify(body) }),
   getStatement: (customerId: string) => request<SharedStatement>(`/mobile/customers/${customerId}/statement`),
+  listAfterSales: () => request<AfterSalesCase[]>("/mobile/after-sales"),
+  afterSalesLookups: () => request<AfterSalesLookups>("/mobile/after-sales/lookups"),
+  createAfterSales: (input: unknown) => request<AfterSalesCase>("/mobile/after-sales", { method: "POST", body: JSON.stringify(input) }),
+  updateAfterSales: (input: unknown) => request<AfterSalesCase>("/mobile/after-sales", { method: "PATCH", body: JSON.stringify(input) }),
+  advanceAfterSales: (input: unknown) => request<AfterSalesCase>("/mobile/after-sales/advance", { method: "POST", body: JSON.stringify(input) }),
   listRiders: () => request<MobileRider[]>("/mobile/riders"),
   createRider: (body: CreateRiderInput) => request<MobileRider>("/mobile/riders", { method: "POST", body: JSON.stringify(body) }),
   listSubscriptions: () => request<MobileSubscription[]>("/mobile/subscriptions"),

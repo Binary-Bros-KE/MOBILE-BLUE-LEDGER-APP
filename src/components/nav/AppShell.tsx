@@ -1,4 +1,5 @@
 "use client";
+import { AfterSalesTab } from "../tabs/AfterSalesTab";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -350,6 +351,7 @@ export function AppShell() {
           )}
           {activeTab === "transactions" && <TransactionsTab />}
           {activeTab === "customers" && <CustomersTab currency={session?.currency ?? "KES"} canCollect={can("sales", "edit")} canEdit={can("customers", "edit")} />}
+          {activeTab === "afterSales" && <AfterSalesTab canCreate={can("after_sales", "create")} canEdit={can("after_sales", "edit")} />}
           {activeTab === "riders" && <RidersTab />}
           {activeTab === "subscriptions" && (
             <SubscriptionsTab

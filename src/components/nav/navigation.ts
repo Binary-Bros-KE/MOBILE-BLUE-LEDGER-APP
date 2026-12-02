@@ -46,6 +46,7 @@ export type TabKey =
   | "employees"
   | "roles"
   | "customers"
+  | "afterSales"
   | "riders"
   | "subscriptions"
   | "approvals"
@@ -135,6 +136,7 @@ export const navGroups: NavGroup[] = [
       // granted to even open Checkout's customer/delivery pickers there too, not just to see these
       // tabs (see CheckoutTab's CustomerPickerModal/DeliveryModal).
       { key: "customers", label: "Customers", icon: UserRound, ready: true, permission: { module: "customers", action: "view" } },
+      { key: "afterSales", label: "After Sales", icon: PackageCheck, ready: true, permission: { module: "after_sales", action: "view" } },
       { key: "riders", label: "Riders", icon: Bike, ready: true, permission: { module: "riders", action: "view" } },
       { key: "subscriptions", label: "Subscriptions", icon: Tv, ready: true, permission: { module: "subscriptions", action: "view" }, hiddenWithOrderApprovals: true },
       // Same permission DESKTOP's own Approvals inbox requires — approving a manager-level decision

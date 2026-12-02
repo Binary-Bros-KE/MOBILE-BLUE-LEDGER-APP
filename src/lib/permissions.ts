@@ -16,6 +16,7 @@ export const PERMISSION_MODULES = [
   { key: "purchases", label: "Purchases", actions: ["view", "create", "edit", "delete", "approve", "export"] },
   { key: "customers", label: "Customers", actions: ["view", "create", "edit", "delete", "export"] },
   { key: "suppliers", label: "Suppliers", actions: ["view", "create", "edit", "delete", "export"] },
+  { key: "after_sales", label: "After Sales", actions: ["view", "create", "edit"] },
   { key: "riders", label: "Riders", actions: ["view", "create", "edit", "delete", "export"] },
   { key: "stock_requests", label: "Stock Requests", actions: ["view", "create", "approve", "export"] },
   { key: "purchase_requisitions", label: "Purchase Requisitions", actions: ["view", "create", "approve"] },
