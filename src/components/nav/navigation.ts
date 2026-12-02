@@ -88,22 +88,57 @@ export type NavGroup = { title: string; items: NavItem[] };
 export const navGroups: NavGroup[] = [
   {
     title: "Overview",
-    items: [{ key: "dashboard", label: "Dashboard", icon: LayoutDashboard, ready: true }],
+    items: [
+      {
+        key: "dashboard",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        ready: true,
+      },
+    ],
   },
   {
     title: "Sales",
     items: [
       // Same permission DESKTOP's own completeSale() checks — granting a role mobile checkout
       // access is just a normal Roles & Permissions edit, nothing mobile-specific to configure.
-      { key: "checkout", label: "Checkout", icon: CreditCard, ready: true, permission: { module: "sales", action: "create" }, hiddenWithOrderApprovals: true },
+      {
+        key: "checkout",
+        label: "Checkout",
+        icon: CreditCard,
+        ready: true,
+        permission: { module: "sales", action: "create" },
+        hiddenWithOrderApprovals: true,
+      },
       // Anyone who can sell gets their own cash-up; everyone's needs reports.view (see CashUpTab).
-      { key: "cashUp", label: "Close Till", icon: Banknote, ready: true, permission: { module: "sales", action: "create" }, hiddenWithOrderApprovals: true },
+      {
+        key: "cashUp",
+        label: "Close Till",
+        icon: Banknote,
+        ready: true,
+        permission: { module: "sales", action: "create" },
+        hiddenWithOrderApprovals: true,
+      },
       // Named "Receipts" like DESKTOP's tab — walk-in, non-invoice Sales (internally still key "sales").
-      { key: "sales", label: "Receipts", icon: ShoppingCart, ready: true, permission: { module: "sales", action: "view" }, hiddenWithOrderApprovals: true },
+      {
+        key: "sales",
+        label: "Receipts",
+        icon: ShoppingCart,
+        ready: true,
+        permission: { module: "sales", action: "view" },
+        hiddenWithOrderApprovals: true,
+      },
       // "Invoices" also carries the "Statement" action (see InvoicesTab.tsx) — same as DESKTOP's
       // own InvoicesRoute, no separate Statements nav entry. Invoices are just Sales with an
       // invoiceNumber set — DESKTOP gates them under the same "sales" permission, not a distinct one.
-      { key: "invoices", label: "Invoices", icon: FileText, ready: true, permission: { module: "sales", action: "view" }, hiddenWithOrderApprovals: true },
+      {
+        key: "invoices",
+        label: "Invoices",
+        icon: FileText,
+        ready: true,
+        permission: { module: "sales", action: "view" },
+        hiddenWithOrderApprovals: true,
+      },
       // Customer Order Requests (custom profile "orderApprovals"): replaces Invoices for such a
       // business — the orders from request to delivery, then the documents made before them.
       {
@@ -121,8 +156,19 @@ export const navGroups: NavGroup[] = [
           { module: "sales", action: "view" },
         ],
       },
-      { key: "afterSales", label: "After Sales", icon: PackageCheck, ready: true, permission: { module: "after_sales", action: "view" } },
-      { key: "quotations", label: "Quotations", icon: FileSpreadsheet, ready: true, permission: { module: "quotations", action: "view" } },
+      {
+        key: "afterSales",
+        label: "After Sales",
+        icon: PackageCheck,
+        ready: true,
+      },
+      {
+        key: "quotations",
+        label: "Quotations",
+        icon: FileSpreadsheet,
+        ready: true,
+        permission: { module: "quotations", action: "view" },
+      },
       // The website's orders, read-only — same online_store.view DESKTOP's Online Orders needs.
       {
         key: "onlineOrders",
@@ -132,23 +178,66 @@ export const navGroups: NavGroup[] = [
         permission: { module: "online_store", action: "view" },
         requiresOnlineStore: true,
       },
-      { key: "transactions", label: "Transactions", icon: ArrowLeftRight, ready: true, permission: { module: "reports", action: "view" } },
+      {
+        key: "transactions",
+        label: "Transactions",
+        icon: ArrowLeftRight,
+        ready: true,
+        permission: { module: "reports", action: "view" },
+      },
       // Same permission DESKTOP's own customer.list()/rider.list() require — a cashier needs these
       // granted to even open Checkout's customer/delivery pickers there too, not just to see these
       // tabs (see CheckoutTab's CustomerPickerModal/DeliveryModal).
-      { key: "customers", label: "Customers", icon: UserRound, ready: true, permission: { module: "customers", action: "view" } },
-      { key: "riders", label: "Riders", icon: Bike, ready: true, permission: { module: "riders", action: "view" } },
-      { key: "subscriptions", label: "Subscriptions", icon: Tv, ready: true, permission: { module: "subscriptions", action: "view" }, hiddenWithOrderApprovals: true },
+      {
+        key: "customers",
+        label: "Customers",
+        icon: UserRound,
+        ready: true,
+        permission: { module: "customers", action: "view" },
+      },
+      {
+        key: "riders",
+        label: "Riders",
+        icon: Bike,
+        ready: true,
+        permission: { module: "riders", action: "view" },
+      },
+      {
+        key: "subscriptions",
+        label: "Subscriptions",
+        icon: Tv,
+        ready: true,
+        permission: { module: "subscriptions", action: "view" },
+        hiddenWithOrderApprovals: true,
+      },
       // Same permission DESKTOP's own Approvals inbox requires — approving a manager-level decision
       // needs the same grant here as it does there, not a mobile-specific one.
-      { key: "approvals", label: "Approvals", icon: CheckCircle2, ready: true, permission: { module: "approvals", action: "approve" } },
-      { key: "workingHours", label: "Working Hours", icon: Clock, ready: true, superAdminOnly: true },
+      {
+        key: "approvals",
+        label: "Approvals",
+        icon: CheckCircle2,
+        ready: true,
+        permission: { module: "approvals", action: "approve" },
+      },
+      {
+        key: "workingHours",
+        label: "Working Hours",
+        icon: Clock,
+        ready: true,
+        superAdminOnly: true,
+      },
     ],
   },
   {
     title: "Inventory & Costs",
     items: [
-      { key: "products", label: "Products", icon: Package, ready: true, permission: { module: "products", action: "view" } },
+      {
+        key: "products",
+        label: "Products",
+        icon: Package,
+        ready: true,
+        permission: { module: "products", action: "view" },
+      },
       // One tab for the whole Requisition → Received document (client request): a requisition-only
       // role (e.g. Cashier) gets it too, with everything purchase-side hidden — see PurchasesTab.
       {
@@ -164,11 +253,35 @@ export const navGroups: NavGroup[] = [
       },
       // Same module DESKTOP's own Suppliers screen requires — a Cashier deliberately doesn't have it
       // (see DESKTOP's role-service.ts), so they never see supplier balances here either.
-      { key: "suppliers", label: "Suppliers", icon: Store, ready: true, permission: { module: "suppliers", action: "view" } },
-      { key: "expenses", label: "Expenses", icon: Wallet, ready: true, permission: { module: "expenses", action: "view" } },
+      {
+        key: "suppliers",
+        label: "Suppliers",
+        icon: Store,
+        ready: true,
+        permission: { module: "suppliers", action: "view" },
+      },
+      {
+        key: "expenses",
+        label: "Expenses",
+        icon: Wallet,
+        ready: true,
+        permission: { module: "expenses", action: "view" },
+      },
       // DESKTOP's Goods Received: receive many products in one batch (inventory.edit to record).
-      { key: "goodsReceived", label: "Goods Received", icon: PackageCheck, ready: true, permission: { module: "inventory", action: "view" } },
-      { key: "stockLedger", label: "Stock Ledger", icon: Warehouse, ready: true, permission: { module: "inventory", action: "view" } },
+      {
+        key: "goodsReceived",
+        label: "Goods Received",
+        icon: PackageCheck,
+        ready: true,
+        permission: { module: "inventory", action: "view" },
+      },
+      {
+        key: "stockLedger",
+        label: "Stock Ledger",
+        icon: Warehouse,
+        ready: true,
+        permission: { module: "inventory", action: "view" },
+      },
     ],
   },
   {
@@ -189,14 +302,34 @@ export const navGroups: NavGroup[] = [
   {
     title: "Insights",
     // Same grant DESKTOP's own Inventory/Products reports require.
-    items: [{ key: "reports", label: "Inventory Report", icon: BarChart3, ready: true, permission: { module: "reports", action: "view" } }],
+    items: [
+      {
+        key: "reports",
+        label: "Inventory Report",
+        icon: BarChart3,
+        ready: true,
+        permission: { module: "reports", action: "view" },
+      },
+    ],
   },
   {
     title: "Team",
     items: [
-      { key: "employees", label: "Employees", icon: Users, ready: true, permission: { module: "employees", action: "view" } },
+      {
+        key: "employees",
+        label: "Employees",
+        icon: Users,
+        ready: true,
+        permission: { module: "employees", action: "view" },
+      },
       // Same roles.view DESKTOP's own Roles & Permissions screen needs.
-      { key: "roles", label: "Roles & Permissions", icon: ShieldCheck, ready: true, permission: { module: "roles", action: "view" } },
+      {
+        key: "roles",
+        label: "Roles & Permissions",
+        icon: ShieldCheck,
+        ready: true,
+        permission: { module: "roles", action: "view" },
+      },
     ],
   },
   {
@@ -214,7 +347,13 @@ export const navGroups: NavGroup[] = [
         ],
       },
       // This business's own Blue Ledger subscription: balance, Pay Now, Top Up (Super Admin only).
-      { key: "payments", label: "Payments", icon: Receipt, ready: true, superAdminOnly: true },
+      {
+        key: "payments",
+        label: "Payments",
+        icon: Receipt,
+        ready: true,
+        superAdminOnly: true,
+      },
     ],
   },
 ];
@@ -244,8 +383,15 @@ export function visibleNavGroups(
         // A Super Admin has every permission by definition — never limited by the role's stored JSON
         // (same rule as SERVER's requireMobilePermission and DESKTOP's auth-service).
         if (isSuperAdmin) return true;
-        if (item.permissionAnyOf) return item.permissionAnyOf.some((p) => perms[p.module]?.includes(p.action) ?? false);
-        return !item.permission || (perms[item.permission.module]?.includes(item.permission.action) ?? false);
+        if (item.permissionAnyOf)
+          return item.permissionAnyOf.some(
+            (p) => perms[p.module]?.includes(p.action) ?? false,
+          );
+        return (
+          !item.permission ||
+          (perms[item.permission.module]?.includes(item.permission.action) ??
+            false)
+        );
       }),
     }))
     .filter((group) => group.items.length > 0);

@@ -5,7 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu } from "lucide-react";
-import { notificationPath, orderNotificationFromUrl } from "@/lib/order-notification-link";
+import {
+  notificationPath,
+  orderNotificationFromUrl,
+} from "@/lib/order-notification-link";
 import { api, isOfflineError } from "@/lib/api";
 import { loadWithOfflineFallback } from "@/lib/offline-cache";
 import { setActiveProfiles, startRelabeling } from "@/lib/relabel";
@@ -48,7 +51,9 @@ import { navGroups, visibleNavGroups, type TabKey } from "./navigation";
 import { Sidebar } from "./Sidebar";
 
 const TAB_LABELS: Record<TabKey, string> = Object.fromEntries(
-  navGroups.flatMap((group) => group.items.map((item) => [item.key, item.label])),
+  navGroups.flatMap((group) =>
+    group.items.map((item) => [item.key, item.label]),
+  ),
 ) as Record<TabKey, string>;
 
 const ACTIVE_TAB_STORAGE_KEY = "bl_owner_active_tab";
@@ -61,7 +66,9 @@ function isTabKey(value: string | null): value is TabKey {
  * order to open, or null. */
 function orderFromUrl(url: string): string | null {
   const params = new URL(url, "http://x").searchParams;
-  return params.get("tab") === "order-requests" ? (params.get("order") ?? "") : null;
+  return params.get("tab") === "order-requests"
+    ? (params.get("order") ?? "")
+    : null;
 }
 
 /** Tabs a notification can open with ?tab=…: an expense to approve (mobile-expenses-service.ts),
@@ -91,26 +98,35 @@ export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   // An order to open from a notification tap (the app's own URL on launch, or a message from sw.js).
   const [openOrderId, setOpenOrderId] = useState<string | null>(() =>
-    typeof window === "undefined" ? null : orderFromUrl(window.location.href) || null,
+    typeof window === "undefined"
+      ? null
+      : orderFromUrl(window.location.href) || null,
   );
-  const [openDeliveryNote, setOpenDeliveryNote] = useState(() =>
-    typeof window !== "undefined" && Boolean(orderNotificationFromUrl(window.location.href)?.deliveryNote),
+  const [openDeliveryNote, setOpenDeliveryNote] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      Boolean(orderNotificationFromUrl(window.location.href)?.deliveryNote),
   );
   const clearOpenOrder = useCallback(() => {
     setOpenOrderId(null);
     setOpenDeliveryNote(false);
-    if (orderFromUrl(window.location.href) !== null) window.history.replaceState(null, "", "/");
+    if (orderFromUrl(window.location.href) !== null)
+      window.history.replaceState(null, "", "/");
   }, []);
-  const [attention, setAttention] = useState<OrderRequestAttention | null>(null);
+  const [attention, setAttention] = useState<OrderRequestAttention | null>(
+    null,
+  );
   const [session, setSession] = useState<MobileSessionInfo | null>(null);
 
   // Offline, the last known session keeps the menu and permissions working (OfflineStatusBar makes it
   // obvious the phone is offline); SERVER re-checks everything once requests go through again.
   const loadSession = useCallback(() => {
-    loadWithOfflineFallback("me", () => api.getMe(), isOfflineError).then((r) => setSession(r.data)).catch(() => {
-      // The sidebar footer just falls back to a generic label — not worth failing the whole shell
-      // over a display-only nicety.
-    });
+    loadWithOfflineFallback("me", () => api.getMe(), isOfflineError)
+      .then((r) => setSession(r.data))
+      .catch(() => {
+        // The sidebar footer just falls back to a generic label — not worth failing the whole shell
+        // over a display-only nicety.
+      });
   }, []);
 
   // Also reload whenever the app comes back to the foreground, so the billing banner catches up with
@@ -120,21 +136,35 @@ export function AppShell() {
     const onVisible = () => {
       if (document.visibilityState === "visible") loadSession();
     };
+    const timer = setInterval(loadSession, 30_000);
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [loadSession]);
 
   // A custom profile's own wording (lib/custom-profiles.ts) on every screen, receipt and message.
   const profileCodes = (session?.customProfiles ?? []).join(",");
-  useEffect(() => startRelabeling(setActiveProfiles(profileCodes ? profileCodes.split(",") : [])), [profileCodes]);
+  useEffect(
+    () =>
+      startRelabeling(
+        setActiveProfiles(profileCodes ? profileCodes.split(",") : []),
+      ),
+    [profileCodes],
+  );
 
   // Customer Order Requests (custom profile "orderApprovals"): who may invoice directly, the menu badge,
   // and notification taps that open an order.
-  const orderApprovals = hasProfileFeature(session?.customProfiles, "orderApprovals");
+  const orderApprovals = hasProfileFeature(
+    session?.customProfiles,
+    "orderApprovals",
+  );
   useEffect(() => {
     setOrderApprovalsState(
       session?.customProfiles ?? [],
-      (session?.isSuperAdmin ?? false) || (session?.permissions?.order_requests?.includes("approve") ?? false),
+      (session?.isSuperAdmin ?? false) ||
+        (session?.permissions?.order_requests?.includes("approve") ?? false),
     );
   }, [session]);
 
@@ -166,9 +196,17 @@ export function AppShell() {
   const hasOrderDuty =
     orderApprovals &&
     ((session?.isSuperAdmin ?? false) ||
-      ["view", "create", "edit", "approve"].some((action) => session?.permissions?.order_requests?.includes(action)) ||
+      ["view", "create", "edit", "approve"].some((action) =>
+        session?.permissions?.order_requests?.includes(action),
+      ) ||
       (session?.permissions?.order_fulfilment?.includes("edit") ?? false));
-  const orderBadge = orderApprovals && attention ? attention.toApprove + attention.toRelease + attention.toDeliver + attention.toComplete : 0;
+  const orderBadge =
+    orderApprovals && attention
+      ? attention.toApprove +
+        attention.toRelease +
+        attention.toDeliver +
+        attention.toComplete
+      : 0;
 
   useEffect(() => {
     // Keep order targets until opened so an expired session can resume them after sign-in.
@@ -189,12 +227,15 @@ export function AppShell() {
       setActiveTabState("orderRequests");
       localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, "orderRequests");
       setOpenOrderId(orderId || null);
-      setOpenDeliveryNote(Boolean(orderNotificationFromUrl(data.url)?.deliveryNote));
+      setOpenDeliveryNote(
+        Boolean(orderNotificationFromUrl(data.url)?.deliveryNote),
+      );
       const targetPath = notificationPath(data.url);
       if (targetPath) window.history.replaceState(null, "", targetPath);
     };
     navigator.serviceWorker?.addEventListener("message", onMessage);
-    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+    return () =>
+      navigator.serviceWorker?.removeEventListener("message", onMessage);
   }, []);
 
   // Only Dashboard shows until real permissions arrive — no flash of tabs this employee doesn't
@@ -208,7 +249,8 @@ export function AppShell() {
   );
   // Super Admin passes every check by definition — see visibleNavGroups.
   const can = (module: string, action: string): boolean =>
-    (session?.isSuperAdmin ?? false) || (session?.permissions?.[module]?.includes(action) ?? false);
+    (session?.isSuperAdmin ?? false) ||
+    (session?.permissions?.[module]?.includes(action) ?? false);
 
   // A tab restored from localStorage (see setActiveTab below) can outlive the permission that made
   // it visible — a role edited since the last visit, or a different employee's saved tab surviving
@@ -216,7 +258,9 @@ export function AppShell() {
   // no longer in `groups`.
   useEffect(() => {
     if (!session) return;
-    const stillVisible = groups.some((group) => group.items.some((item) => item.key === activeTab));
+    const stillVisible = groups.some((group) =>
+      group.items.some((item) => item.key === activeTab),
+    );
     if (!stillVisible) setActiveTab("dashboard");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
@@ -224,10 +268,18 @@ export function AppShell() {
   function setActiveTab(tab: TabKey) {
     // Every way in (menu, dashboard cards, notification links) goes through here: a menu tab this
     // employee can't see never opens, whatever links to it.
-    const isMenuTab = navGroups.some((group) => group.items.some((item) => item.key === tab));
-    if (session && isMenuTab && !groups.some((group) => group.items.some((item) => item.key === tab))) return;
+    const isMenuTab = navGroups.some((group) =>
+      group.items.some((item) => item.key === tab),
+    );
+    if (
+      session &&
+      isMenuTab &&
+      !groups.some((group) => group.items.some((item) => item.key === tab))
+    )
+      return;
     setActiveTabState(tab);
-    if (typeof window !== "undefined") localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
+    if (typeof window !== "undefined")
+      localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, tab);
   }
 
   function handleSignOut() {
@@ -238,7 +290,12 @@ export function AppShell() {
   return (
     // --bottom-nav-h lets anything else pinned to the bottom (Checkout's cart bar) sit above BottomNav.
     // overflow-x-clip: nothing in a tab can ever widen the page (clip, not hidden, so sticky bars still work).
-    <div className="min-h-screen overflow-x-clip bg-cream-dark" style={{ "--bottom-nav-h": `${BOTTOM_NAV_HEIGHT_PX}px` } as React.CSSProperties}>
+    <div
+      className="min-h-screen overflow-x-clip bg-cream-dark"
+      style={
+        { "--bottom-nav-h": `${BOTTOM_NAV_HEIGHT_PX}px` } as React.CSSProperties
+      }
+    >
       <header className="sticky top-0 z-30 flex items-center gap-3 bg-navy px-4 py-4 text-white">
         <button
           type="button"
@@ -247,7 +304,12 @@ export function AppShell() {
           className="relative grid size-8 place-items-center rounded-md text-white/80 hover:bg-white/10 hover:text-white"
         >
           <Menu className="size-5" aria-hidden="true" />
-          {orderBadge > 0 && <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red ring-2 ring-navy" aria-hidden="true" />}
+          {orderBadge > 0 && (
+            <span
+              className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-red ring-2 ring-navy"
+              aria-hidden="true"
+            />
+          )}
         </button>
         <img src="/BLUE_LEDGER.png" alt="" className="size-6" />
         <span className="font-display text-sm">{TAB_LABELS[activeTab]}</span>
@@ -256,7 +318,9 @@ export function AppShell() {
       <BillingNotice
         billing={session?.billing}
         currency={session?.currency ?? "KES"}
-        onOpenPayments={session?.isSuperAdmin ? () => setActiveTab("payments") : undefined}
+        onOpenPayments={
+          session?.isSuperAdmin ? () => setActiveTab("payments") : undefined
+        }
       />
 
       {hasOrderDuty && <OrderNotificationsPrompt />}
@@ -282,13 +346,18 @@ export function AppShell() {
           exit={{ opacity: 0, x: -12 }}
           transition={{ duration: 0.2 }}
         >
-          {activeTab === "dashboard" && <DashboardTab session={session} onNavigate={setActiveTab} />}
+          {activeTab === "dashboard" && (
+            <DashboardTab session={session} onNavigate={setActiveTab} />
+          )}
           {activeTab === "checkout" && (
             <CheckoutTab
               branchId={session?.branchId ?? null}
               branchName={session?.branchName ?? null}
               currency={session?.currency ?? "KES"}
-              tenantTaxConfig={{ vatRatePercent: session?.vatRatePercent ?? 0, pricesTaxInclusive: session?.pricesTaxInclusive ?? false }}
+              tenantTaxConfig={{
+                vatRatePercent: session?.vatRatePercent ?? 0,
+                pricesTaxInclusive: session?.pricesTaxInclusive ?? false,
+              }}
               defaultIncludeBusinessInfo={session?.defaultIncludeBusinessInfo}
             />
           )}
@@ -302,9 +371,17 @@ export function AppShell() {
               canEdit={can("employees", "edit")}
             />
           )}
-          {activeTab === "roles" && <RolesTab canCreate={can("roles", "create")} canEdit={can("roles", "edit")} />}
+          {activeTab === "roles" && (
+            <RolesTab
+              canCreate={can("roles", "create")}
+              canEdit={can("roles", "edit")}
+            />
+          )}
           {activeTab === "sales" && (
-            <SalesTab canManageDelivery={can("sales", "edit")} canApprove={can("approvals", "approve")} />
+            <SalesTab
+              canManageDelivery={can("sales", "edit")}
+              canApprove={can("approvals", "approve")}
+            />
           )}
           {activeTab === "invoices" && (
             <InvoicesTab
@@ -312,11 +389,16 @@ export function AppShell() {
               viewerIsSuperAdmin={session?.isSuperAdmin ?? false}
               branchName={session?.branchName ?? null}
               currency={session?.currency ?? "KES"}
-              tenantTaxConfig={{ vatRatePercent: session?.vatRatePercent ?? 0, pricesTaxInclusive: session?.pricesTaxInclusive ?? false }}
+              tenantTaxConfig={{
+                vatRatePercent: session?.vatRatePercent ?? 0,
+                pricesTaxInclusive: session?.pricesTaxInclusive ?? false,
+              }}
               canApprove={can("approvals", "approve")}
               canManageDelivery={can("sales", "edit")}
               invoiceEditsDisabled={session?.invoiceEditsDisabled ?? false}
-              invoiceStockFromMainStore={session?.invoiceStockFromMainStore ?? false}
+              invoiceStockFromMainStore={
+                session?.invoiceStockFromMainStore ?? false
+              }
               defaultIncludeBusinessInfo={session?.defaultIncludeBusinessInfo}
             />
           )}
@@ -325,7 +407,10 @@ export function AppShell() {
               branchId={session?.branchId ?? null}
               branchName={session?.branchName ?? null}
               currency={session?.currency ?? "KES"}
-              tenantTaxConfig={{ vatRatePercent: session?.vatRatePercent ?? 0, pricesTaxInclusive: session?.pricesTaxInclusive ?? false }}
+              tenantTaxConfig={{
+                vatRatePercent: session?.vatRatePercent ?? 0,
+                pricesTaxInclusive: session?.pricesTaxInclusive ?? false,
+              }}
               allowMainStoreStock={session?.invoiceStockFromMainStore ?? false}
               defaultIncludeBusinessInfo={session?.defaultIncludeBusinessInfo}
               canCreate={can("order_requests", "create")}
@@ -340,18 +425,38 @@ export function AppShell() {
           )}
           {activeTab === "quotations" && (
             <QuotationsTab
-              invoiceStockFromMainStore={session?.invoiceStockFromMainStore ?? false}
+              invoiceStockFromMainStore={
+                session?.invoiceStockFromMainStore ?? false
+              }
               branchId={session?.branchId ?? null}
               branchName={session?.branchName ?? null}
               currency={session?.currency ?? "KES"}
-              tenantTaxConfig={{ vatRatePercent: session?.vatRatePercent ?? 0, pricesTaxInclusive: session?.pricesTaxInclusive ?? false }}
+              tenantTaxConfig={{
+                vatRatePercent: session?.vatRatePercent ?? 0,
+                pricesTaxInclusive: session?.pricesTaxInclusive ?? false,
+              }}
               canManageDelivery={can("sales", "edit")}
               defaultIncludeBusinessInfo={session?.defaultIncludeBusinessInfo}
             />
           )}
           {activeTab === "transactions" && <TransactionsTab />}
-          {activeTab === "customers" && <CustomersTab currency={session?.currency ?? "KES"} canCollect={can("sales", "edit")} canEdit={can("customers", "edit")} />}
-          {activeTab === "afterSales" && <AfterSalesTab canCreate={can("after_sales", "create")} canEdit={can("after_sales", "edit")} />}
+          {activeTab === "customers" && (
+            <CustomersTab
+              currency={session?.currency ?? "KES"}
+              canCollect={can("sales", "edit")}
+              canEdit={can("customers", "edit")}
+            />
+          )}
+          {activeTab === "afterSales" && (
+            <AfterSalesTab
+              canCreate={Boolean(
+                session?.isSuperAdmin || session?.afterSalesCrud,
+              )}
+              canEdit={Boolean(
+                session?.isSuperAdmin || session?.afterSalesCrud,
+              )}
+            />
+          )}
           {activeTab === "riders" && <RidersTab />}
           {activeTab === "subscriptions" && (
             <SubscriptionsTab
@@ -368,14 +473,22 @@ export function AppShell() {
               canEdit={can("products", "edit")}
               canAdjustStock={can("inventory", "edit")}
               // Custom profile feature: transfers only through Goods Received (always a receipt).
-              canTransferStock={can("stock_transfers", "create") && !hasProfileFeature(session?.customProfiles, "receiptOnlyTransfers")}
+              canTransferStock={
+                can("stock_transfers", "create") &&
+                !hasProfileFeature(
+                  session?.customProfiles,
+                  "receiptOnlyTransfers",
+                )
+              }
               viewerIsSuperAdmin={session?.isSuperAdmin ?? false}
               viewerBranchId={session?.branchId ?? null}
               vatRatePercent={session?.vatRatePercent ?? 0}
               strictMarkPoint={strictMarkPoint(session)}
             />
           )}
-          {activeTab === "reports" && <ReportsTab viewerIsSuperAdmin={session?.isSuperAdmin ?? false} />}
+          {activeTab === "reports" && (
+            <ReportsTab viewerIsSuperAdmin={session?.isSuperAdmin ?? false} />
+          )}
           {activeTab === "cashUp" && (
             <CashUpTab
               canSeeEveryone={can("reports", "view")}
@@ -393,17 +506,36 @@ export function AppShell() {
             />
           )}
           {activeTab === "suppliers" && (
-            <SuppliersTab currency={session?.currency ?? "KES"} canCreate={can("suppliers", "create")} canAdjust={can("suppliers", "edit")} seesInternational={can("international_suppliers", "view")} />
+            <SuppliersTab
+              currency={session?.currency ?? "KES"}
+              canCreate={can("suppliers", "create")}
+              canAdjust={can("suppliers", "edit")}
+              seesInternational={can("international_suppliers", "view")}
+            />
           )}
           {activeTab === "purchases" && (
             <PurchasesTab
               currency={session?.currency ?? "KES"}
-              canCreate={can("purchases", "create") || can("local_credit_purchases", "create")}
+              canCreate={
+                can("purchases", "create") ||
+                can("local_credit_purchases", "create")
+              }
               canEdit={can("purchases", "edit")}
               // Whoever records purchases receives them too, at their own storefront (SERVER checks).
-              canReceive={can("purchases", "edit") || can("purchases", "create") || can("local_credit_purchases", "create") || can("local_credit_purchases", "edit")}
-              canViewPurchases={can("purchases", "view") || can("local_credit_purchases", "view")}
-              localOnly={!can("purchases", "view") && can("local_credit_purchases", "view")}
+              canReceive={
+                can("purchases", "edit") ||
+                can("purchases", "create") ||
+                can("local_credit_purchases", "create") ||
+                can("local_credit_purchases", "edit")
+              }
+              canViewPurchases={
+                can("purchases", "view") ||
+                can("local_credit_purchases", "view")
+              }
+              localOnly={
+                !can("purchases", "view") &&
+                can("local_credit_purchases", "view")
+              }
               seesInternational={can("international_suppliers", "view")}
               canViewRequisitions={can("purchase_requisitions", "view")}
               canCreateRequisition={can("purchase_requisitions", "create")}
@@ -433,18 +565,34 @@ export function AppShell() {
               canCreate={can("inventory", "edit")}
               canReceiveIntoMainStore={can("main_store", "edit")}
               canTransfer={can("stock_transfers", "create")}
-              branchScope={session?.isSuperAdmin ? null : (session?.branchId ?? null)}
+              branchScope={
+                session?.isSuperAdmin ? null : (session?.branchId ?? null)
+              }
             />
           )}
           {activeTab === "approvals" && <ApprovalsTab />}
           {activeTab === "workingHours" && <WorkingHoursTab />}
-          {activeTab === "onlineOrders" && <OnlineOrdersTab currency={session?.currency ?? "KES"} />}
-          {activeTab === "posters" && <PostersTab currency={session?.currency ?? "KES"} />}
-          {activeTab === "payments" && <PaymentsTab licenseStatus={session?.billing?.licenseStatus ?? null} onBillingChanged={loadSession} />}
+          {activeTab === "onlineOrders" && (
+            <OnlineOrdersTab currency={session?.currency ?? "KES"} />
+          )}
+          {activeTab === "posters" && (
+            <PostersTab currency={session?.currency ?? "KES"} />
+          )}
+          {activeTab === "payments" && (
+            <PaymentsTab
+              licenseStatus={session?.billing?.licenseStatus ?? null}
+              onBillingChanged={loadSession}
+            />
+          )}
         </motion.main>
       </AnimatePresence>
 
-      <BottomNav navGroups={groups} activeTab={activeTab} onSelect={setActiveTab} onMore={() => setDrawerOpen(true)} />
+      <BottomNav
+        navGroups={groups}
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        onMore={() => setDrawerOpen(true)}
+      />
     </div>
   );
 }

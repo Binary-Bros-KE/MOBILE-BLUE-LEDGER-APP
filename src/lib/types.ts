@@ -43,7 +43,12 @@ export type ExpensesAndProfit = {
   netProfitCents: number;
 };
 
-export type StockAlertProduct = { productId: string; productName: string; quantity: number; reorderLevel: number };
+export type StockAlertProduct = {
+  productId: string;
+  productName: string;
+  quantity: number;
+  reorderLevel: number;
+};
 
 export type StockAlerts = {
   lowStockCount: number;
@@ -93,6 +98,7 @@ export type MyRecentSale = {
 };
 
 export type MobileSessionInfo = {
+  afterSalesCrud: boolean;
   /** Lets the Employees tab tell "this is you" apart — own PIN change allowed, own status/role
    * change blocked (SERVER enforces the same in mobile-employees-service.ts). */
   employeeId: string;
@@ -148,6 +154,7 @@ export type MobileSessionInfo = {
 };
 
 export type Employee = {
+  afterSalesCrud: boolean;
   id: string;
   employeeCode: string;
   firstName: string;
@@ -173,7 +180,11 @@ export type Employee = {
 /** Mirrors DESKTOP's EMPLOYEE_STATUS_OPTIONS. */
 export type EmployeeStatusValue = "active" | "suspended" | "terminated";
 
-export type MobileRole = { id: string; roleName: string; isSuperAdmin: boolean };
+export type MobileRole = {
+  id: string;
+  roleName: string;
+  isSuperAdmin: boolean;
+};
 
 /** Roles & Permissions — one role with what it can do (SERVER mobile-roles-service.ts). */
 export type MobileRoleDetail = MobileRole & {
@@ -185,7 +196,11 @@ export type MobileRoleDetail = MobileRole & {
   defaultPermissions: Record<string, string[]> | null;
 };
 
-export type RoleInput = { roleName: string; description: string | null; permissions: Record<string, string[]> };
+export type RoleInput = {
+  roleName: string;
+  description: string | null;
+  permissions: Record<string, string[]>;
+};
 
 /** The optional profile fields (DESKTOP's Employee form minus photo/salary defaults). */
 export type EmployeeProfileInput = {
@@ -219,6 +234,7 @@ export type UpdateEmployeeDetailsInput = EmployeeProfileInput & {
 
 /** Every field optional — Suspend/Reactivate sends just `status`, Edit Access sends role + branch. */
 export type UpdateEmployeeAccessInput = {
+  afterSalesCrud?: boolean;
   roleId?: string;
   branchId?: string | null;
   status?: EmployeeStatusValue;
@@ -244,7 +260,11 @@ export type Salary = {
 };
 
 /** `locationType` comes back from /mobile/locations only ("distribution_center" = the Main Store). */
-export type MobileLocation = { id: string; locationName: string; locationType?: string };
+export type MobileLocation = {
+  id: string;
+  locationName: string;
+  locationType?: string;
+};
 
 /** Mirrors SERVER's SaleStatusFlags (mobile-sales-service.ts) exactly — a completed sale can
  * independently have a void request and a return request, each with its own approved/pending/
@@ -387,24 +407,53 @@ export type SharedDocument = Partial<SaleStatusFlags> & {
 };
 
 /** "credit_note": entityId is the return (SERVER builds the credit note from it). */
-export type ShareDocumentEntity = "sale" | "quotation" | "customer_statement" | "sale_delivery" | "quotation_delivery" | "credit_note";
+export type ShareDocumentEntity =
+  | "sale"
+  | "quotation"
+  | "customer_statement"
+  | "sale_delivery"
+  | "quotation_delivery"
+  | "credit_note";
 
 /** The customer a document is shared to — pre-fills the Share sheet (mobile /share-recipient). */
-export type ShareRecipient = { name: string | null; phone: string | null; email: string | null };
+export type ShareRecipient = {
+  name: string | null;
+  phone: string | null;
+  email: string | null;
+};
 
 export type ShareLinkResult = { url: string; message: string };
 
 /** Non-pricing view-model for an attached delivery note — mirrors SERVER's SharedDeliveryNoteResult
  * exactly (see share-service.ts's own doc comment for why it carries no fee/cost figures). */
 /** One line of goods on a delivery note: name, "Brand / Category", quantity — never a price. */
-export type DeliveryGoodsLine = { name: string; detail: string | null; quantity: string };
+export type DeliveryGoodsLine = {
+  name: string;
+  detail: string | null;
+  quantity: string;
+};
 
-export type DeliveryRiderDetails = { name: string; phone: string | null; company: string | null; vehicleDescription: string | null };
+export type DeliveryRiderDetails = {
+  name: string;
+  phone: string | null;
+  company: string | null;
+  vehicleDescription: string | null;
+};
 
 export type MobileDeliveryNote = {
   documentKind: "delivery_note";
   /** Logistic Details entered when the goods were dispatched (absent from an older server). */
-  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string; customerPhone?: string; customerPhone2?: string; contactPhone?: string; contactPhone2?: string } | null;
+  logistics?: {
+    mode?: string;
+    vehicleNo?: string;
+    driverName?: string;
+    deliveryDate?: string;
+    deliveryTime?: string;
+    customerPhone?: string;
+    customerPhone2?: string;
+    contactPhone?: string;
+    contactPhone2?: string;
+  } | null;
   /** The document's customer, and a Customer Order Request's planned delivery date (absent from an older server). */
   customerName?: string | null;
   plannedDeliveryDate?: string | null;
@@ -547,7 +596,10 @@ export type MobileSupplierDetail = {
 
 /** Customers tab list item — what they currently owe across unpaid invoices (SERVER computes it the
  * same way DESKTOP's own debtor balance does: total − paid − approved returns, voided excluded). */
-export type MobileCustomerWithBalance = MobileCustomer & { balanceDueCents: number; unpaidInvoiceCount: number };
+export type MobileCustomerWithBalance = MobileCustomer & {
+  balanceDueCents: number;
+  unpaidInvoiceCount: number;
+};
 
 export type MobileOutstandingInvoice = {
   id: string;
@@ -577,15 +629,33 @@ export type CollectCustomerPaymentInput = {
 };
 
 export type CollectCustomerPaymentResult = {
-  allocations: Array<{ saleId: string; invoiceNumber: string; amountCents: number }>;
+  allocations: Array<{
+    saleId: string;
+    invoiceNumber: string;
+    amountCents: number;
+  }>;
   remainingDueCents: number;
 };
 
-export type CreateCustomerInput = { name: string; phone: string; physicalAddress?: string | null; salesRegion?: string | null };
+export type CreateCustomerInput = {
+  name: string;
+  phone: string;
+  physicalAddress?: string | null;
+  salesRegion?: string | null;
+};
 
-export type MobileRider = { id: string; name: string; phone: string; vehicleDescription: string | null };
+export type MobileRider = {
+  id: string;
+  name: string;
+  phone: string;
+  vehicleDescription: string | null;
+};
 
-export type CreateRiderInput = { name: string; phone: string; vehicleDescription?: string };
+export type CreateRiderInput = {
+  name: string;
+  phone: string;
+  vehicleDescription?: string;
+};
 
 export type SharedStatementInvoiceLine = {
   id: string;
@@ -614,8 +684,10 @@ export type QuotationListItem = {
 };
 
 export type TransactionDirection = "in" | "out";
-export type TransactionSourceType = "sale" | "sale_return" | "purchase" | "expense" | "salary";
-export type TransactionPartyLabel = "Customer" | "Supplier" | "Employee" | "For";
+export type TransactionSourceType =
+  "sale" | "sale_return" | "purchase" | "expense" | "salary";
+export type TransactionPartyLabel =
+  "Customer" | "Supplier" | "Employee" | "For";
 
 export type TransactionRow = {
   id: string;
@@ -635,7 +707,8 @@ export type TransactionRow = {
   currency: string;
 };
 
-export type SalesReportMode = "daily" | "weekly" | "monthly" | "yearly" | "custom";
+export type SalesReportMode =
+  "daily" | "weekly" | "monthly" | "yearly" | "custom";
 
 export type SalesReportPeriodInput =
   | { mode: "daily" | "weekly" | "monthly" | "yearly"; anchor: string }
@@ -677,8 +750,17 @@ export type SalesReportOverview = {
   purchasesPaidCents: number;
 };
 
-export type SalesTrendPoint = { periodLabel: string; periodStart: string; revenueCents: number; transactionCount: number; isSelected: boolean };
-export type SalesTrendResult = { mode: SalesReportMode; points: SalesTrendPoint[] };
+export type SalesTrendPoint = {
+  periodLabel: string;
+  periodStart: string;
+  revenueCents: number;
+  transactionCount: number;
+  isSelected: boolean;
+};
+export type SalesTrendResult = {
+  mode: SalesReportMode;
+  points: SalesTrendPoint[];
+};
 
 export type SalesByStorefrontRow = {
   locationId: string;
@@ -699,7 +781,10 @@ export type SalesByEmployeeRow = {
   percentOfTotal: number;
 };
 
-export type SalesReportBreakdowns = { byStorefront: SalesByStorefrontRow[]; byEmployee: SalesByEmployeeRow[] };
+export type SalesReportBreakdowns = {
+  byStorefront: SalesByStorefrontRow[];
+  byEmployee: SalesByEmployeeRow[];
+};
 
 export type MobileTaxTopProductRow = {
   productId: string;
@@ -754,7 +839,11 @@ export type ProductListItem = {
   storefrontQuantity: number;
   /** Same total as storefrontQuantity, broken out per storefront — every active storefront-type
    * location appears here, even at 0. */
-  storefrontBreakdown: { locationId: string; locationName: string; quantity: number }[];
+  storefrontBreakdown: {
+    locationId: string;
+    locationName: string;
+    quantity: number;
+  }[];
   totalQuantity: number;
   lowStock: boolean;
   outOfStock: boolean;
@@ -837,7 +926,9 @@ export type ProductInput = {
   isRawMaterial?: boolean;
 };
 
-export type CreateProductInput = ProductInput & { openingStock: { locationId: string; quantity: number } | null };
+export type CreateProductInput = ProductInput & {
+  openingStock: { locationId: string; quantity: number } | null;
+};
 
 export type ProductEditData = Omit<ProductInput, "sku" | "taxType"> & {
   id: string;
@@ -861,7 +952,11 @@ export type StockAdjustmentInput = {
   notes: string | null;
 };
 
-export type StockAdjustmentResult = { id: string; previousQuantity: number; newQuantity: number };
+export type StockAdjustmentResult = {
+  id: string;
+  previousQuantity: number;
+  newQuantity: number;
+};
 
 export type MobileProductVariants = {
   mode: "shared" | "separate";
@@ -870,14 +965,26 @@ export type MobileProductVariants = {
   title: string | null;
   options: { name: string; values: string[] }[];
   /** shared stock: the sellable variants (priceCents null = the product's own price) */
-  shared: { key: string; values: Record<string, string>; label: string; priceCents: number | null; sku: string | null; barcode: string | null }[];
+  shared: {
+    key: string;
+    values: Record<string, string>;
+    label: string;
+    priceCents: number | null;
+    sku: string | null;
+    barcode: string | null;
+  }[];
   /** separate stock: this product's own option values + label */
   values: Record<string, string>;
   label: string | null;
 };
 
 /** `code` "MPESA" (DESKTOP's own seeded code) is what Checkout offers an STK prompt for. */
-export type PaymentMethodOption = { id: string; name: string; code: string; requiresReference: boolean };
+export type PaymentMethodOption = {
+  id: string;
+  name: string;
+  code: string;
+  requiresReference: boolean;
+};
 
 export type StockValueReport = {
   currency: string;
@@ -899,16 +1006,38 @@ export type StockValueReport = {
     lowStockCount: number;
     outOfStockCount: number;
   }>;
-  topProducts: Array<{ productId: string; name: string; sku: string; units: number; unitsLabel: string; costValueCents: number; retailValueCents: number }>;
+  topProducts: Array<{
+    productId: string;
+    name: string;
+    sku: string;
+    units: number;
+    unitsLabel: string;
+    costValueCents: number;
+    retailValueCents: number;
+  }>;
 };
 
 export type ProductPerformanceReport = {
   currency: string;
   startDate: string;
   endDate: string;
-  bestSelling: Array<{ productId: string; name: string; sku: string; quantitySold: number; revenueCents: number; costCents: number; profitCents: number }>;
+  bestSelling: Array<{
+    productId: string;
+    name: string;
+    sku: string;
+    quantitySold: number;
+    revenueCents: number;
+    costCents: number;
+    profitCents: number;
+  }>;
   /** daysSinceLastSale null = no sale within lookbackDays. */
-  slowMoving: Array<{ productId: string; name: string; sku: string; quantitySoldInPeriod: number; daysSinceLastSale: number | null }>;
+  slowMoving: Array<{
+    productId: string;
+    name: string;
+    sku: string;
+    quantitySoldInPeriod: number;
+    daysSinceLastSale: number | null;
+  }>;
   lookbackDays: number;
 };
 
@@ -918,17 +1047,34 @@ export type MobileCashUp = {
   locationName: string | null;
   employeeId: string | null;
   currency: string;
-  byMethod: Array<{ paymentMethodId: string; name: string; isCash: boolean; amountCents: number; count: number }>;
+  byMethod: Array<{
+    paymentMethodId: string;
+    name: string;
+    isCash: boolean;
+    amountCents: number;
+    count: number;
+  }>;
   totalCollectedCents: number;
   salesCount: number;
   voidedCount: number;
   refundsCents: number;
   cashExpensesCents: number;
   expectedCashCents: number;
-  byCashier: Array<{ employeeId: string; name: string; amountCents: number; salesCount: number }> | null;
+  byCashier: Array<{
+    employeeId: string;
+    name: string;
+    amountCents: number;
+    salesCount: number;
+  }> | null;
 };
 
-export type MpesaStatusResult = { status: string; message: string; mpesaReceiptNumber: string | null; amountCents: number; phone: string };
+export type MpesaStatusResult = {
+  status: string;
+  message: string;
+  mpesaReceiptNumber: string | null;
+  amountCents: number;
+  phone: string;
+};
 
 /** One line in the Checkout cart — a client-side PREVIEW only. quantity/discountAmountCents are the
  * only fields that actually reach SERVER (see CheckoutRequest below); unitPriceCents/lineTotalCents
@@ -992,7 +1138,17 @@ export type CheckoutDeliveryInput = {
   feeCents: number;
   costCents: number;
   /** The delivery note's Logistic Details (custom profile feature "formDeliveryNote"). */
-  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string; customerPhone?: string; customerPhone2?: string; contactPhone?: string; contactPhone2?: string };
+  logistics?: {
+    mode?: string;
+    vehicleNo?: string;
+    driverName?: string;
+    deliveryDate?: string;
+    deliveryTime?: string;
+    customerPhone?: string;
+    customerPhone2?: string;
+    contactPhone?: string;
+    contactPhone2?: string;
+  };
   /** Riders going out with the main one (custom profile feature "multipleRiders"). */
   otherRiderIds?: string[];
 };
@@ -1009,7 +1165,11 @@ export type CheckoutItemInput = {
 
 /** Named ad-hoc fee (e.g. "Labour", "Installation") — unlimited per document, folds into
  * grandTotalCents alongside delivery. costCents is internal-only, never shown to the customer. */
-export type ServiceChargeInput = { name: string; feeCents: number; costCents: number };
+export type ServiceChargeInput = {
+  name: string;
+  feeCents: number;
+  costCents: number;
+};
 
 /** Client-side draft for one service-charge row being edited — raw text like priceOverride, same
  * convention as CheckoutDeliveryModal's fee/cost fields. */
@@ -1048,7 +1208,12 @@ export type MpesaVerificationRecord = {
 export type MpesaVerifications = Record<string, MpesaVerificationRecord>;
 
 export type MpesaVerifyResult = {
-  outcome: "verified" | "not_found" | "already_used" | "amount_mismatch" | "wrong_storefront";
+  outcome:
+    | "verified"
+    | "not_found"
+    | "already_used"
+    | "amount_mismatch"
+    | "wrong_storefront";
   code: string;
   message: string;
   record: MpesaVerificationRecord | null;
@@ -1065,7 +1230,11 @@ export type CheckoutRequest = {
   customerId?: string;
   amountReceivedCents: number;
   /** Split payment — only when paying with 2+ methods (SERVER's buildSplitPayments rules apply). */
-  payments?: Array<{ paymentMethodId: string; amountCents: number; reference?: string }>;
+  payments?: Array<{
+    paymentMethodId: string;
+    amountCents: number;
+    reference?: string;
+  }>;
   delivery?: CheckoutDeliveryInput;
   serviceCharges?: ServiceChargeInput[];
   notes?: string;
@@ -1080,12 +1249,23 @@ export type CheckoutRequest = {
 /** What a local-credit-purchases role may see, and the split in what we owe. */
 export type SupplierType = "local" | "international";
 
-export const SUPPLIER_TYPE_LABEL: Record<SupplierType, string> = { local: "Local", international: "International" };
+export const SUPPLIER_TYPE_LABEL: Record<SupplierType, string> = {
+  local: "Local",
+  international: "International",
+};
 
-export type MobileSupplier = { id: string; businessName: string; phone1: string; supplierType: SupplierType };
+export type MobileSupplier = {
+  id: string;
+  businessName: string;
+  phone1: string;
+  supplierType: SupplierType;
+};
 
 /** Suppliers tab list item. balanceCents is signed: positive = we owe them. */
-export type MobileSupplierWithBalance = MobileSupplier & { supplierCode: string; balanceCents: number };
+export type MobileSupplierWithBalance = MobileSupplier & {
+  supplierCode: string;
+  balanceCents: number;
+};
 
 export type MobileSupplierBalanceEntry = {
   id: string;
@@ -1099,11 +1279,21 @@ export type MobileSupplierBalanceEntry = {
   createdAt: string;
 };
 
-export type CreateSupplierInput = { businessName: string; contactPerson?: string; phone1: string; supplierType?: SupplierType };
+export type CreateSupplierInput = {
+  businessName: string;
+  contactPerson?: string;
+  phone1: string;
+  supplierType?: SupplierType;
+};
 
 /** stockShortfalls: products a sale queued offline took below zero (SERVER accepts it anyway — the
  * goods already left); always empty for a normal online sale. */
-export type CheckoutResult = { id: string; receiptNumber: string; grandTotalCents: number; stockShortfalls?: string[] };
+export type CheckoutResult = {
+  id: string;
+  receiptNumber: string;
+  grandTotalCents: number;
+  stockShortfalls?: string[];
+};
 
 // --- Invoices & Quotations (Phase 2) ---
 
@@ -1125,15 +1315,29 @@ export type CreateInvoiceRequest = {
   includeBusinessInfo?: boolean;
   /** stockSource per line: omitted = storefront on create, the line's current source on edit. */
   items: Array<CheckoutItemInput & { stockSource?: InvoiceStockSource }>;
-  initialPayment?: { paymentMethodId: string; amountCents: number; reference?: string } | null;
+  initialPayment?: {
+    paymentMethodId: string;
+    amountCents: number;
+    reference?: string;
+  } | null;
   delivery?: CheckoutDeliveryInput;
   serviceCharges?: ServiceChargeInput[];
   locationId: string;
 };
 
-export type RecordPaymentRequest = { paymentMethodId: string; amountCents: number; reference?: string; notes?: string; mpesaClaimKey?: string };
+export type RecordPaymentRequest = {
+  paymentMethodId: string;
+  amountCents: number;
+  reference?: string;
+  notes?: string;
+  mpesaClaimKey?: string;
+};
 
-export type MarkPaidRequest = { paymentMethodId: string; reference?: string; notes?: string };
+export type MarkPaidRequest = {
+  paymentMethodId: string;
+  reference?: string;
+  notes?: string;
+};
 
 export type CreateQuotationRequest = {
   customerId?: string;
@@ -1148,7 +1352,8 @@ export type CreateQuotationRequest = {
   locationId: string;
 };
 
-export type QuotationStatusValue = "draft" | "sent" | "accepted" | "rejected" | "expired" | "converted";
+export type QuotationStatusValue =
+  "draft" | "sent" | "accepted" | "rejected" | "expired" | "converted";
 
 export type QuotationStockCheckItem = {
   productId: string;
@@ -1284,7 +1489,6 @@ export type PurchaseItemLine = {
   lineTotalCents: number;
 };
 
-
 export type PurchasePaymentLine = {
   paymentMethodName: string;
   amountCents: number;
@@ -1399,7 +1603,15 @@ export type ExpenseInput = {
   description: string | null;
 };
 
-export type StockMovementType = "purchase" | "sale" | "transfer_in" | "transfer_out" | "return" | "damage" | "adjustment" | "opening_stock";
+export type StockMovementType =
+  | "purchase"
+  | "sale"
+  | "transfer_in"
+  | "transfer_out"
+  | "return"
+  | "damage"
+  | "adjustment"
+  | "opening_stock";
 
 export type StockMovementRow = {
   id: string;
@@ -1472,7 +1684,11 @@ export type SharedStatement = {
 
 export type WorkingHoursLockMode = "auto" | "manual";
 
-export type WorkingHoursScheduleDay = { isOpen: boolean; openTime: string | null; closeTime: string | null };
+export type WorkingHoursScheduleDay = {
+  isOpen: boolean;
+  openTime: string | null;
+  closeTime: string | null;
+};
 
 /** Keyed "0".."6" — 0=Sunday..6=Saturday, matches JS Date.getDay(). */
 export type WorkingHoursSchedule = Record<string, WorkingHoursScheduleDay>;
@@ -1489,7 +1705,11 @@ export type WorkingHoursConfig = {
 
 /** One row per storefront for the Working Hours tab's picker — `config: null` means that
  * storefront has never been configured (always-open by default). */
-export type WorkingHoursListItem = { locationId: string; locationName: string; config: WorkingHoursConfig | null };
+export type WorkingHoursListItem = {
+  locationId: string;
+  locationName: string;
+  config: WorkingHoursConfig | null;
+};
 
 export type WorkingHoursUpsertInput = {
   lockEnabled: boolean;
@@ -1502,7 +1722,8 @@ export type WorkingHoursUpsertInput = {
 /** Purchase requisitions — SERVER's mobile-requisitions-service.ts. pending → approved (became
  * purchaseId) | rejected | cancelled. A line is a catalog product or a free-text item (productId null)
  * an approver links before converting. */
-export type RequisitionStatus = "pending" | "approved" | "rejected" | "cancelled";
+export type RequisitionStatus =
+  "pending" | "approved" | "rejected" | "cancelled";
 
 export type RequisitionListItem = {
   id: string;
@@ -1538,12 +1759,20 @@ export type RequisitionItem = {
   notes: string | null;
 };
 
-export type RequisitionDetail = RequisitionListItem & { items: RequisitionItem[] };
+export type RequisitionDetail = RequisitionListItem & {
+  items: RequisitionItem[];
+};
 
 /** Editing a pending requisition (requester or Super Admin): the full line list; `id` keeps a line. */
 export type UpdateRequisitionInput = {
   notes: string | null;
-  items: Array<{ id: string | null; productId: string | null; itemName: string; quantity: number; notes: string | null }>;
+  items: Array<{
+    id: string | null;
+    productId: string | null;
+    itemName: string;
+    quantity: number;
+    notes: string | null;
+  }>;
 };
 
 export type CreateRequisitionInput = {
@@ -1551,7 +1780,12 @@ export type CreateRequisitionInput = {
   id: string;
   storefrontId: string | null;
   notes: string | null;
-  items: Array<{ productId: string | null; itemName: string; quantity: number; notes: string | null }>;
+  items: Array<{
+    productId: string | null;
+    itemName: string;
+    quantity: number;
+    notes: string | null;
+  }>;
 };
 
 // --- Subscriptions (DStv, GOtv...): SERVER's mobile-subscriptions-service.ts shapes.
@@ -1587,7 +1821,11 @@ export type MobileSubscription = {
   notices: MobileSubscriptionNotice[];
 };
 
-export type MobileSubscriptionServiceSuggestion = { serviceName: string; periodDays: number; amountCents: number | null };
+export type MobileSubscriptionServiceSuggestion = {
+  serviceName: string;
+  periodDays: number;
+  amountCents: number | null;
+};
 
 export type CreateSubscriptionInput = {
   id: string;
@@ -1634,15 +1872,33 @@ export type DropshipPriceReport = {
   startDate: string;
   endDate: string;
   /** Empty for a store that doesn't dropship. */
-  suppliers: Array<{ name: string; followPrices: boolean; sellingMarkupBp: number; priceRoundingCents: number }>;
-  summary: { supplierChanges: number; raised: number; lowered: number; updated: number; kept: number; ruleApplied: number };
+  suppliers: Array<{
+    name: string;
+    followPrices: boolean;
+    sellingMarkupBp: number;
+    priceRoundingCents: number;
+  }>;
+  summary: {
+    supplierChanges: number;
+    raised: number;
+    lowered: number;
+    updated: number;
+    kept: number;
+    ruleApplied: number;
+  };
   rows: DropshipPriceReportRow[];
   total: number;
 };
 
 /** GET /mobile/posters/products — the website's products for the Posters tab (the online store
  * draws each poster at <storeUrl>/poster?slug=…). */
-export type PosterProduct = { productId: string; name: string; slug: string; priceCents: number; photoUrl: string | null };
+export type PosterProduct = {
+  productId: string;
+  name: string;
+  slug: string;
+  priceCents: number;
+  photoUrl: string | null;
+};
 export type PosterProducts = {
   /** null = no online store, so no posters. */
   storeUrl: string | null;
@@ -1651,7 +1907,15 @@ export type PosterProducts = {
 };
 
 /** A website order (SERVER shop-order-service.ts OnlineOrderView) — read-only in the Owner App. */
-export type OnlineOrderStatus = "NEW" | "CONFIRMED" | "READY" | "PICKED_UP" | "SHIPPED" | "DELIVERED" | "COMPLETED" | "CANCELLED";
+export type OnlineOrderStatus =
+  | "NEW"
+  | "CONFIRMED"
+  | "READY"
+  | "PICKED_UP"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "COMPLETED"
+  | "CANCELLED";
 
 export type OnlineOrderPayment = {
   id: string;
@@ -1679,7 +1943,13 @@ export type OnlineOrder = {
   /** "mpesa_online" (paid / paying on the website) or "to_be_arranged" (pay later) */
   paymentMethod: string;
   deliveryType: "pickup" | "delivery";
-  items: { productId: string; name: string; unitPriceCents: number; qty: number; lineTotalCents: number }[];
+  items: {
+    productId: string;
+    name: string;
+    unitPriceCents: number;
+    qty: number;
+    lineTotalCents: number;
+  }[];
   subtotalCents: number;
   totalCents: number;
   currency: string;
@@ -1712,7 +1982,12 @@ export type SalePushStatus = {
 };
 
 /** Goods Received (SERVER mobile-goods-received-service.ts, DESKTOP's stock receipts). */
-export type GoodsReceivedDestination = "main_store" | "storefront" | "main_store_transfer" | "location_transfer" | "main_store_return";
+export type GoodsReceivedDestination =
+  | "main_store"
+  | "storefront"
+  | "main_store_transfer"
+  | "location_transfer"
+  | "main_store_return";
 
 export type GoodsReceivedTarget = {
   destination: GoodsReceivedDestination;
@@ -1732,7 +2007,13 @@ export type GoodsReceivedInput = GoodsReceivedTarget & {
 };
 
 /** current = what the receiving side holds now; available = what the sending side can give (null = no sending side). */
-export type GoodsReceivedPreview = { items: Array<{ productId: string; current: number; available: number | null }> };
+export type GoodsReceivedPreview = {
+  items: Array<{
+    productId: string;
+    current: number;
+    available: number | null;
+  }>;
+};
 
 export type GoodsReceivedListItem = {
   id: string;
@@ -1748,7 +2029,10 @@ export type GoodsReceivedListItem = {
   createdAt: string;
 };
 
-export type GoodsReceivedList = { receipts: GoodsReceivedListItem[]; total: number };
+export type GoodsReceivedList = {
+  receipts: GoodsReceivedListItem[];
+  total: number;
+};
 
 export type GoodsReceivedNote = GoodsReceivedListItem & {
   items: Array<{
@@ -1766,7 +2050,14 @@ export type GoodsReceivedNote = GoodsReceivedListItem & {
 
 // --- Customer Order Requests (SERVER services/order-request-service.ts; custom profile "orderApprovals") ---
 
-export type OrderRequestStatus = "pending" | "rejected" | "approved" | "released" | "delivered" | "completed" | "cancelled";
+export type OrderRequestStatus =
+  | "pending"
+  | "rejected"
+  | "approved"
+  | "released"
+  | "delivered"
+  | "completed"
+  | "cancelled";
 
 /** What the signed-in employee may do with this order right now — decided by SERVER from live
  * permissions; the app shows exactly these buttons. */
@@ -1786,7 +2077,13 @@ export type OrderRequestActions = {
 };
 
 /** A photo of the signed delivery note (custom profile feature "deliveryProof"). */
-export type OrderDeliveryProof = { id: string; at: string; by: string; byName: string; sizeBytes: number };
+export type OrderDeliveryProof = {
+  id: string;
+  at: string;
+  by: string;
+  byName: string;
+  sizeBytes: number;
+};
 
 export type OrderRequestListItem = {
   id: string;
@@ -1815,7 +2112,15 @@ export type OrderRequestListItem = {
   completedAt: string | null;
   invoiceCancelled: boolean;
   /** How the customer pays: in full before delivery, or within N days. */
-  payment: { kind: "cash_before_delivery"; methodName: string; reference: string | null; amountCents: number } | { kind: "pay_later"; days: number } | null;
+  payment:
+    | {
+        kind: "cash_before_delivery";
+        methodName: string;
+        reference: string | null;
+        amountCents: number;
+      }
+    | { kind: "pay_later"; days: number }
+    | null;
   /** A rejected order the customer had already paid for: hand this back to them (0 once refunded). */
   refundDueCents: number;
   refundedAt?: string | null;
@@ -1837,17 +2142,31 @@ export type OrderRequestListItem = {
 
 /** How a request is paid, as sent: in full now (Cash before delivery), or within N days. */
 export type OrderPaymentTermsInput =
-  | { kind: "cash_before_delivery"; paymentMethodId: string; reference?: string; mpesaClaimKey?: string }
+  | {
+      kind: "cash_before_delivery";
+      paymentMethodId: string;
+      reference?: string;
+      mpesaClaimKey?: string;
+    }
   | { kind: "pay_later"; days: number };
 
 /** As SERVER stores it with the request. */
 export type StoredOrderPaymentTerms =
-  | { kind: "cash_before_delivery"; paymentMethodId: string; paymentMethodName: string; reference: string | null; amountCents: number }
+  | {
+      kind: "cash_before_delivery";
+      paymentMethodId: string;
+      paymentMethodName: string;
+      reference: string | null;
+      amountCents: number;
+    }
   | { kind: "pay_later"; days: number };
 
 /** A request's content: an invoice whose payment is `paymentTerms` (SERVER works out the due date),
  * with one stock source. */
-export type OrderRequestContent = Omit<CreateInvoiceRequest, "id" | "mpesaClaimKey" | "initialPayment" | "dueDate"> & {
+export type OrderRequestContent = Omit<
+  CreateInvoiceRequest,
+  "id" | "mpesaClaimKey" | "initialPayment" | "dueDate"
+> & {
   stockSource: InvoiceStockSource;
   paymentTerms: OrderPaymentTermsInput;
   /** When the goods are planned to reach the customer (YYYY-MM-DD). */
@@ -1880,15 +2199,33 @@ export type OrderRequestDetail = OrderRequestListItem & {
     dueDate: string;
     paymentTerms: StoredOrderPaymentTerms;
     items: Array<
-      CheckoutItemInput & { stockSource?: InvoiceStockSource; unitPriceCents?: number; unitCode?: string | null; variantKey?: string | null; sectionLabel?: string | null }
+      CheckoutItemInput & {
+        stockSource?: InvoiceStockSource;
+        unitPriceCents?: number;
+        unitCode?: string | null;
+        variantKey?: string | null;
+        sectionLabel?: string | null;
+      }
     >;
   };
   /** Pending only: why approving would fail right now (usually short stock), else null. */
   stockProblem: string | null;
-  events: Array<{ at: string; by: string; byName: string; action: string; note: string | null }>;
+  events: Array<{
+    at: string;
+    by: string;
+    byName: string;
+    action: string;
+    note: string | null;
+  }>;
 };
 
-export type OrderRequestAttention = { toApprove: number; toRelease: number; toDeliver: number; toComplete: number; latestPendingAt: string | null };
+export type OrderRequestAttention = {
+  toApprove: number;
+  toRelease: number;
+  toDeliver: number;
+  toComplete: number;
+  latestPendingAt: string | null;
+};
 
 /** The delivery note the stock location attaches on release (fee and cost were fixed at approval). */
 export type OrderReleaseRequest = {
@@ -1896,7 +2233,17 @@ export type OrderReleaseRequest = {
   /** Riders going out with the main one (custom profile feature "multipleRiders"). */
   otherRiderIds?: string[];
   /** The delivery note's Logistic Details (custom profile feature "formDeliveryNote"). */
-  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string; customerPhone?: string; customerPhone2?: string; contactPhone?: string; contactPhone2?: string };
+  logistics?: {
+    mode?: string;
+    vehicleNo?: string;
+    driverName?: string;
+    deliveryDate?: string;
+    deliveryTime?: string;
+    customerPhone?: string;
+    customerPhone2?: string;
+    contactPhone?: string;
+    contactPhone2?: string;
+  };
   recipientName: string;
   country: string;
   town: string;
