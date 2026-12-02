@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useOrderApprovals } from "@/lib/order-approvals";
+import { hasProfileFeature } from "@/lib/custom-profiles";
 import { motion } from "framer-motion";
 import { ChevronRight, Loader2, Wrench, Truck, UserRound, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -134,6 +136,8 @@ export function InvoiceFormModal({
 
   // Customer Order Requests only. A plain flag for effects (the prop is a new object every render).
   const requestMode = Boolean(orderRequest);
+  const businessProfiles = useOrderApprovals().profiles;
+  const plainOrder = requestMode && hasProfileFeature(businessProfiles, "plainOrderDocuments");
   const [stockSource, setStockSource] = useState<InvoiceStockSource>("storefront");
   const [requestId] = useState(() => crypto.randomUUID());
   const [storefronts, setStorefronts] = useState<MobileLocation[] | null>(null);
@@ -354,8 +358,9 @@ export function InvoiceFormModal({
         transactionType,
         dueDate,
         invoiceNotes: invoiceNotes.trim() || undefined,
-        includeTaxBreakdown,
-        includeBusinessInfo,
+        // Custom profile feature "plainOrderDocuments": both off for an order request (SERVER enforces it too).
+        includeTaxBreakdown: plainOrder ? false : includeTaxBreakdown,
+        includeBusinessInfo: plainOrder ? false : includeBusinessInfo,
         items: cart.map((line) => ({
           productId: line.productId,
           variantKey: line.variantKey,
@@ -839,19 +844,23 @@ export function InvoiceFormModal({
             </div>
           )}
 
-          <CheckboxField
-            label="Include tax information"
-            description="Shows the Tax Breakdown section on this invoice's print, download, and share"
-            checked={includeTaxBreakdown}
-            onChange={setIncludeTaxBreakdown}
-          />
+          {!plainOrder && (
+            <>
+              <CheckboxField
+                label="Include tax information"
+                description="Shows the Tax Breakdown section on this invoice's print, download, and share"
+                checked={includeTaxBreakdown}
+                onChange={setIncludeTaxBreakdown}
+              />
 
-          <CheckboxField
-            label="Include storefront information"
-            description="Shows the shop name, logo, address, contacts and header/footer text on this invoice"
-            checked={includeBusinessInfo}
-            onChange={setIncludeBusinessInfo}
-          />
+              <CheckboxField
+                label="Include storefront information"
+                description="Shows the shop name, logo, address, contacts and header/footer text on this invoice"
+                checked={includeBusinessInfo}
+                onChange={setIncludeBusinessInfo}
+              />
+            </>
+          )}
 
           {!editId && !orderRequest && (
           <label className="mt-3 flex cursor-pointer items-center gap-1.5 text-xs font-bold text-navy/60">
