@@ -35,10 +35,9 @@ export function NewReceiptSheet({
 }) {
   const [products, setProducts] = useState<ProductListItem[] | null>(null);
   const [locations, setLocations] = useState<MobileLocation[] | null>(null);
-  const [destination, setDestination] = useState<GoodsReceivedDestination>(canReceiveIntoMainStore && !branchScope ? "main_store" : "storefront");
+  const [destination, setDestination] = useState<GoodsReceivedDestination | null>(null);
   const [locationId, setLocationId] = useState(branchScope ?? "");
   const [fromLocationId, setFromLocationId] = useState(branchScope ?? "");
-  const [earmarkId, setEarmarkId] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [search, setSearch] = useState("");
   const [notes, setNotes] = useState("");
@@ -65,19 +64,20 @@ export function NewReceiptSheet({
       { key: "main_store", label: "Into Main Store", show: canReceiveIntoMainStore && Boolean(mainStore) },
       { key: "storefront", label: "Direct to storefront", show: true },
       { key: "main_store_transfer", label: "From Main Store", show: canTransfer && Boolean(mainStore) },
-      { key: "location_transfer", label: "Between storefronts", show: canTransfer && storefronts.length > 1 },
+      { key: "location_transfer", label: "Between storefronts", show: canTransfer && storefronts.length > 1 && (!branchScope || storefronts.some((l) => l.id === branchScope)) },
       { key: "main_store_return", label: "Back to Main Store", show: canTransfer && Boolean(mainStore) },
     ];
     return all.filter((o) => o.show);
-  }, [canReceiveIntoMainStore, canTransfer, mainStore, storefronts.length]);
+  }, [canReceiveIntoMainStore, canTransfer, mainStore, storefronts, branchScope]);
 
   const isTransfer = destination === "main_store_transfer" || destination === "location_transfer" || destination === "main_store_return";
 
   /** The request target, or null while a required location is still unchosen. */
   const target = useMemo<GoodsReceivedTarget | null>(() => {
+    if (!destination || !options.some((o) => o.key === destination)) return null;
     switch (destination) {
       case "main_store":
-        return { destination, allocationStorefrontId: earmarkId || null };
+        return { destination, allocationStorefrontId: null };
       case "storefront":
       case "main_store_transfer":
         return locationId ? { destination, locationId } : null;
@@ -86,7 +86,7 @@ export function NewReceiptSheet({
       case "main_store_return":
         return fromLocationId ? { destination, fromLocationId } : null;
     }
-  }, [destination, locationId, fromLocationId, earmarkId]);
+  }, [destination, locationId, fromLocationId, options]);
 
   // Live figures for the chosen destination, refreshed shortly after the target or the lines change.
   const productKey = lines.map((l) => l.productId).join(",");
@@ -111,8 +111,8 @@ export function NewReceiptSheet({
 
   function chooseDestination(next: GoodsReceivedDestination): void {
     setDestination(next);
+    setError(null);
     setFigures(new Map());
-    setEarmarkId("");
     // A branch-scoped employee is always the sender, and the receiver except between storefronts.
     setLocationId(branchScope && next !== "location_transfer" ? branchScope : "");
     setFromLocationId(branchScope ?? "");
@@ -133,6 +133,7 @@ export function NewReceiptSheet({
   }
 
   async function handleSubmit(): Promise<void> {
+    if (!destination) return setError("Choose how these goods are being received.");
     if (!target) {
       return setError(
         destination === "location_transfer" && locationId && locationId === fromLocationId
@@ -188,7 +189,8 @@ export function NewReceiptSheet({
 
         {products && (
           <>
-            {options.length > 1 && (
+            {!destination && <p className="text-xs font-semibold text-navy/60">Choose how these goods are being received.</p>}
+            {options.length > 0 && (
               <div className="grid grid-cols-2 gap-1.5">
                 {options.map((o) => (
                   <button
@@ -203,18 +205,6 @@ export function NewReceiptSheet({
               </div>
             )}
 
-            {destination === "main_store" && (
-              <SheetField label="Earmark for (optional)">
-                <select value={earmarkId} onChange={(e) => setEarmarkId(e.target.value)} className={sheetInputClass}>
-                  <option value="">Unallocated</option>
-                  {storefronts.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.locationName}
-                    </option>
-                  ))}
-                </select>
-              </SheetField>
-            )}
             {(destination === "storefront" || destination === "main_store_transfer") && (
               <SheetField label="Storefront">{branchScope ? fixedName(branchScope) : storefrontSelect(locationId, setLocationId)}</SheetField>
             )}
@@ -233,7 +223,7 @@ export function NewReceiptSheet({
               <p className="text-[11px] font-semibold text-navy/50">Products</p>
               <div className="relative mt-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-navy/30" aria-hidden="true" />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search product by name or SKU…" className={`${sheetInputClass} mt-0 pl-9`} />
+                <input disabled={!target} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search product by name or SKU…" className={`${sheetInputClass} mt-0 pl-9`} />
               </div>
               {matches.length > 0 && (
                 <div className="mt-1 max-h-56 divide-y divide-navy/10 overflow-y-auto rounded-lg border border-navy/15">
