@@ -726,16 +726,17 @@ function OrderRequestSheet({
                 Delivery note
               </button>
             )}
-            {order.actions.cancel && (
-              <button type="button" onClick={() => setCancelling(true)} className={dangerButton}>
-                <XCircle className="size-4" aria-hidden="true" />
-                Cancel order
-              </button>
-            )}
             {order.saleId && (
               <button type="button" onClick={() => onOpenDocument(order.saleId!)} className={secondaryButton} data-no-relabel>
                 <FileText className="size-4" aria-hidden="true" />
                 Open invoice
+              </button>
+            )}
+            {/* Last, away from the everyday buttons. */}
+            {order.actions.cancel && (
+              <button type="button" onClick={() => setCancelling(true)} className={dangerButton}>
+                <XCircle className="size-4" aria-hidden="true" />
+                Cancel order
               </button>
             )}
           </div>
