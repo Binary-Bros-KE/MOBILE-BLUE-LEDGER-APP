@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import { useOrderApprovals } from "@/lib/order-approvals";
 import { hasProfileFeature } from "@/lib/custom-profiles";
 import { motion } from "framer-motion";
-import { ChevronRight, Loader2, Wrench, Truck, UserRound, X } from "lucide-react";
+import { ChevronRight, Eye, Loader2, Wrench, Truck, UserRound, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { buildCartFromEditableItems, computeCartTotals, lineAmountInSaleUnit, linePriceOverrideCents, serviceChargeDraftsToInputs, serviceChargeInputsToDrafts, sumServiceChargeDraftFeeCents } from "@/lib/cart-totals";
+import { buildCartFromEditableItems, computeCartTotals, effectiveUnitPriceCents, lineAmountInSaleUnit, linePriceInSaleUnitCents, linePriceOverrideCents, lineSaleUnitLabel, serviceChargeDraftsToInputs, serviceChargeInputsToDrafts, sumServiceChargeDraftFeeCents } from "@/lib/cart-totals";
 import { formatCents, unitCostToTotalCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
 import type {
@@ -28,6 +28,7 @@ import type {
 import { CheckboxField } from "../CheckboxField";
 import { MpesaVerifyControl, mpesaCodeKey, mpesaVerificationActive, mpesaVerificationStrict, useMpesaVerificationState } from "../mpesa/MpesaVerification";
 import { ServiceChargesModal } from "../ServiceChargesModal";
+import { OrderPreviewSheet, type OrderPreviewData } from "./OrderPreviewSheet";
 import { CheckoutCustomerPickerModal } from "../tabs/CheckoutCustomerPickerModal";
 import { CheckoutDeliveryModal, emptyDeliveryDraft, emptyLogistics, logisticsInput, type DeliveryDraft } from "../tabs/CheckoutDeliveryModal";
 import { CartItemsEditor } from "./CartItemsEditor";
@@ -167,6 +168,8 @@ export function InvoiceFormModal({
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // "Preview Order": the order on one screen, for a screenshot the customer confirms on WhatsApp.
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     Promise.all([api.listSellableProducts(), api.listPaymentMethods(), api.listCustomers(), api.listRiders(), api.listSuppliers()])
@@ -288,6 +291,39 @@ export function InvoiceFormModal({
   const deliveryFeeCents = delivery?.fee.trim() ? Math.round(Number(delivery.fee) * 100) : 0;
   const serviceChargeFeeCents = sumServiceChargeDraftFeeCents(serviceCharges);
   const grandTotalCents = totals.itemsGrandTotalCents + deliveryFeeCents + serviceChargeFeeCents;
+
+  function orderPreview(): OrderPreviewData {
+    const customer = customers.find((c) => c.id === customerId);
+    const methodName = paymentMethods?.find((m) => m.id === paymentMethodId)?.name;
+    return {
+      storeName: locationName,
+      customerName: customer?.name ?? "",
+      customerDetail: [customer?.companyName, customer?.physicalAddress, customer?.salesRegion].filter(Boolean).join(" · ") || null,
+      deliveryDate: deliveryDate || null,
+      lines: cart.map((line, index) => {
+        const unit = lineSaleUnitLabel(line);
+        return {
+          name: line.name,
+          quantity: `${Math.round(lineAmountInSaleUnit(line) * 1000) / 1000}${unit ? ` ${unit}` : ""}`,
+          unitPriceCents: linePriceInSaleUnitCents(line, effectiveUnitPriceCents(line)),
+          totalCents: totals.lineTaxResults[index]?.grossCents ?? 0,
+        };
+      }),
+      taxCents: totals.taxAmountCents,
+      deliveryFeeCents,
+      serviceChargeCents: serviceChargeFeeCents,
+      totalCents: grandTotalCents,
+      payment: paidLocked
+        ? `Paid before delivery · ${paidLocked.methodName}`
+        : payMode === "cash_before_delivery"
+          ? `Cash before delivery${methodName ? ` · ${methodName}` : ""}`
+          : termDaysValid
+            ? `Pay within ${termDays} days`
+            : "Pay later",
+      deliverTo: delivery ? [delivery.physicalAddress, delivery.town, delivery.country].filter((part) => part.trim()).join(", ") || null : null,
+      notes: invoiceNotes.trim() || null,
+    };
+  }
 
   async function handleSubmit(approveNow = false): Promise<void> {
     if (!locationId) {
@@ -927,6 +963,16 @@ export function InvoiceFormModal({
 
           {orderRequest ? (
             <div className="mt-4 space-y-2">
+              {cart.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(true)}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-blue/30 bg-blue/5 py-3 text-sm font-bold text-blue"
+                >
+                  <Eye className="size-4" aria-hidden="true" />
+                  Preview Order
+                </button>
+              )}
               {orderRequest.canApprove && !editId && (
                 <button
                   type="button"
@@ -964,6 +1010,8 @@ export function InvoiceFormModal({
           )}
         </div>
       </motion.div>
+
+      {previewOpen && <OrderPreviewSheet order={orderPreview()} currency={currency} onClose={() => setPreviewOpen(false)} />}
 
       {customerPickerOpen && (
         <CheckoutCustomerPickerModal
