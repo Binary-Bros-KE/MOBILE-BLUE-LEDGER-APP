@@ -97,6 +97,139 @@ export function CheckoutDeliveryModal({
     onSave(draft);
   }
 
+
+  // Each part of the form, so an order with the delivery-note form can group them differently.
+  const recipientField = (
+    <label className="block">
+      <span className="text-[11px] font-semibold text-navy/50">
+        Recipient Name <span className="text-red" aria-hidden="true">*</span>
+      </span>
+      <input
+        autoFocus
+        type="text"
+        value={draft.recipientName}
+        onChange={(e) => update({ recipientName: e.target.value })}
+        placeholder="Who is receiving this?"
+        className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+      />
+    </label>
+  );
+  const riderFields = (
+    <>
+    <div>
+      <span className="text-[11px] font-semibold text-navy/50">Rider</span>
+      <div className="mt-1 flex gap-1.5">
+        <select
+          value={draft.riderId ?? ""}
+          onChange={(e) => update({ riderId: e.target.value || null })}
+          className="h-10 w-full rounded-lg border border-navy/15 bg-white px-3 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+        >
+          <option value="">Select a rider…</option>
+          {riders.map((rider) => (
+            <option key={rider.id} value={rider.id}>
+              {rider.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => setRiderModalOpen(true)}
+          className="grid h-10 w-10 flex-none place-items-center rounded-lg border border-navy/15 text-navy/60"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+    {showOtherRiders && draft.riderId && (pickedOthers.length > 0 || otherChoices.length > 0) && (
+      <div>
+        <span className="text-[11px] font-semibold text-navy/50">Other riders going with them</span>
+        {pickedOthers.length > 0 && (
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {pickedOthers.map((rider) => (
+              <span key={rider.id} className="inline-flex items-center gap-1 rounded-full bg-blue py-1 pr-1 pl-3 text-xs font-bold text-white" data-no-relabel>
+                {rider.name}
+                <button
+                  type="button"
+                  onClick={() => update({ otherRiderIds: otherIds.filter((id) => id !== rider.id) })}
+                  aria-label={`Remove ${rider.name}`}
+                  className="grid size-5 place-items-center rounded-full hover:bg-white/20"
+                >
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        {otherChoices.length > 0 && (
+          <select
+            value=""
+            onChange={(e) => {
+              const picked = e.target.value;
+              if (picked) update({ otherRiderIds: [...otherIds, picked] });
+            }}
+            className="mt-1 h-10 w-full rounded-lg border border-navy/15 bg-white px-3 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+          >
+            <option value="">{pickedOthers.length > 0 ? "Add another rider" : "Add a rider"}</option>
+            {otherChoices.map((rider) => (
+              <option key={rider.id} value={rider.id}>
+                {rider.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+    )}
+    </>
+  );
+  const placeFields = (
+    <>
+    <div className="grid grid-cols-2 gap-2">
+      <label className="block">
+        <span className="text-[11px] font-semibold text-navy/50">Country</span>
+        <input
+          type="text"
+          value={draft.country}
+          onChange={(e) => update({ country: e.target.value })}
+          placeholder="e.g. Kenya"
+          className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+        />
+      </label>
+      <label className="block">
+        <span className="text-[11px] font-semibold text-navy/50">Town</span>
+        <input
+          type="text"
+          value={draft.town}
+          onChange={(e) => update({ town: e.target.value })}
+          placeholder="e.g. Westlands"
+          className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+        />
+      </label>
+    </div>
+    <label className="block">
+      <span className="text-[11px] font-semibold text-navy/50">
+        Physical Address <span className="text-red" aria-hidden="true">*</span>
+      </span>
+      <input
+        type="text"
+        value={draft.physicalAddress}
+        onChange={(e) => update({ physicalAddress: e.target.value })}
+        placeholder="Delivery address"
+        className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+      />
+    </label>
+    <label className="block">
+      <span className="text-[11px] font-semibold text-navy/50">Delivery Notes</span>
+      <textarea
+        value={draft.notes}
+        onChange={(e) => update({ notes: e.target.value })}
+        placeholder="Optional delivery instructions"
+        rows={2}
+        className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+      />
+    </label>
+    </>
+  );
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-deep/60 sm:items-center" onClick={onClose}>
       <motion.div
@@ -123,183 +256,71 @@ export function CheckoutDeliveryModal({
         <form onSubmit={handleSave} className="space-y-3">
           {error && <p className="rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{error}</p>}
 
-          <label className="block">
-            <span className="text-[11px] font-semibold text-navy/50">
-              Recipient Name <span className="text-red" aria-hidden="true">*</span>
-            </span>
-            <input
-              autoFocus
-              type="text"
-              value={draft.recipientName}
-              onChange={(e) => update({ recipientName: e.target.value })}
-              placeholder="Who is receiving this?"
-              className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
-            />
-          </label>
-
-          <div>
-            <span className="text-[11px] font-semibold text-navy/50">Rider</span>
-            <div className="mt-1 flex gap-1.5">
-              <select
-                value={draft.riderId ?? ""}
-                onChange={(e) => update({ riderId: e.target.value || null })}
-                className="h-10 w-full rounded-lg border border-navy/15 bg-white px-3 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
-              >
-                <option value="">Select a rider…</option>
-                {riders.map((rider) => (
-                  <option key={rider.id} value={rider.id}>
-                    {rider.name}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => setRiderModalOpen(true)}
-                className="grid h-10 w-10 flex-none place-items-center rounded-lg border border-navy/15 text-navy/60"
-              >
-                <Plus className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          {showOtherRiders && draft.riderId && (pickedOthers.length > 0 || otherChoices.length > 0) && (
-            <div>
-              <span className="text-[11px] font-semibold text-navy/50">Other riders going with them</span>
-              {pickedOthers.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1.5">
-                  {pickedOthers.map((rider) => (
-                    <span key={rider.id} className="inline-flex items-center gap-1 rounded-full bg-blue py-1 pr-1 pl-3 text-xs font-bold text-white" data-no-relabel>
-                      {rider.name}
-                      <button
-                        type="button"
-                        onClick={() => update({ otherRiderIds: otherIds.filter((id) => id !== rider.id) })}
-                        aria-label={`Remove ${rider.name}`}
-                        className="grid size-5 place-items-center rounded-full hover:bg-white/20"
-                      >
-                        <X className="size-3" aria-hidden="true" />
-                      </button>
-                    </span>
-                  ))}
+          {showLogistics ? (
+            <>
+              <div className="space-y-2 rounded-lg border border-navy/10 p-3">
+                <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Customer details</p>
+                {recipientField}
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="text-[11px] font-semibold text-navy/50">Customer Contact</span>
+                    <input type="tel" value={logistics.customerPhone} onChange={(e) => updateLogistics({ customerPhone: e.target.value })} placeholder="07…" className={inputClass} />
+                  </label>
+                  <label className="block">
+                    <span className="text-[11px] font-semibold text-navy/50">Secondary Contact</span>
+                    <input type="tel" value={logistics.customerPhone2} onChange={(e) => updateLogistics({ customerPhone2: e.target.value })} placeholder="Optional" className={inputClass} />
+                  </label>
                 </div>
-              )}
-              {otherChoices.length > 0 && (
-                <select
-                  value=""
-                  onChange={(e) => {
-                    const picked = e.target.value;
-                    if (picked) update({ otherRiderIds: [...otherIds, picked] });
-                  }}
-                  className="mt-1 h-10 w-full rounded-lg border border-navy/15 bg-white px-3 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
-                >
-                  <option value="">{pickedOthers.length > 0 ? "Add another rider" : "Add a rider"}</option>
-                  {otherChoices.map((rider) => (
-                    <option key={rider.id} value={rider.id}>
-                      {rider.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block">
-              <span className="text-[11px] font-semibold text-navy/50">Country</span>
-              <input
-                type="text"
-                value={draft.country}
-                onChange={(e) => update({ country: e.target.value })}
-                placeholder="e.g. Kenya"
-                className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
-              />
-            </label>
-            <label className="block">
-              <span className="text-[11px] font-semibold text-navy/50">Town</span>
-              <input
-                type="text"
-                value={draft.town}
-                onChange={(e) => update({ town: e.target.value })}
-                placeholder="e.g. Westlands"
-                className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
-              />
-            </label>
-          </div>
-
-          <label className="block">
-            <span className="text-[11px] font-semibold text-navy/50">
-              Physical Address <span className="text-red" aria-hidden="true">*</span>
-            </span>
-            <input
-              type="text"
-              value={draft.physicalAddress}
-              onChange={(e) => update({ physicalAddress: e.target.value })}
-              placeholder="Delivery address"
-              className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
-            />
-          </label>
-
-          <label className="block">
-            <span className="text-[11px] font-semibold text-navy/50">Delivery Notes</span>
-            <textarea
-              value={draft.notes}
-              onChange={(e) => update({ notes: e.target.value })}
-              placeholder="Optional delivery instructions"
-              rows={2}
-              className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
-            />
-          </label>
-
-          {showLogistics && (
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block">
-                <span className="text-[11px] font-semibold text-navy/50">Customer Contact</span>
-                <input type="tel" value={logistics.customerPhone} onChange={(e) => updateLogistics({ customerPhone: e.target.value })} placeholder="07…" className={inputClass} />
-              </label>
-              <label className="block">
-                <span className="text-[11px] font-semibold text-navy/50">Secondary Contact</span>
-                <input type="tel" value={logistics.customerPhone2} onChange={(e) => updateLogistics({ customerPhone2: e.target.value })} placeholder="Optional" className={inputClass} />
-              </label>
-            </div>
-          )}
-
-          {showLogistics && (
-            <div className="space-y-2 rounded-lg border border-navy/10 p-3">
-              <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Logistic details</p>
-              <label className="block">
-                <span className="text-[11px] font-semibold text-navy/50">Delivery Mode</span>
-                <input type="text" value={logistics.mode} onChange={(e) => updateLogistics({ mode: e.target.value })} placeholder="e.g. Company truck" className={inputClass} />
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block">
-                  <span className="text-[11px] font-semibold text-navy/50">Vehicle No.</span>
-                  <input type="text" value={logistics.vehicleNo} onChange={(e) => updateLogistics({ vehicleNo: e.target.value.toUpperCase() })} placeholder="KDA 123A" className={inputClass} />
-                </label>
-                <label className="block">
-                  <span className="text-[11px] font-semibold text-navy/50">Driver Name</span>
-                  <input type="text" value={logistics.driverName} onChange={(e) => updateLogistics({ driverName: e.target.value })} className={inputClass} />
-                </label>
+                {placeFields}
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2 rounded-lg border border-navy/10 p-3">
+                <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Logistic details</p>
                 <label className="block">
-                  <span className="text-[11px] font-semibold text-navy/50">Logistics Contact</span>
-                  <input type="tel" value={logistics.contactPhone} onChange={(e) => updateLogistics({ contactPhone: e.target.value })} placeholder="07…" className={inputClass} />
+                  <span className="text-[11px] font-semibold text-navy/50">Delivery Mode</span>
+                  <input type="text" value={logistics.mode} onChange={(e) => updateLogistics({ mode: e.target.value })} placeholder="e.g. Company truck" className={inputClass} />
                 </label>
-                <label className="block">
-                  <span className="text-[11px] font-semibold text-navy/50">Secondary Contact</span>
-                  <input type="tel" value={logistics.contactPhone2} onChange={(e) => updateLogistics({ contactPhone2: e.target.value })} placeholder="Optional" className={inputClass} />
-                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="text-[11px] font-semibold text-navy/50">Vehicle No.</span>
+                    <input type="text" value={logistics.vehicleNo} onChange={(e) => updateLogistics({ vehicleNo: e.target.value.toUpperCase() })} placeholder="KDA 123A" className={inputClass} />
+                  </label>
+                  <label className="block">
+                    <span className="text-[11px] font-semibold text-navy/50">Driver Name</span>
+                    <input type="text" value={logistics.driverName} onChange={(e) => updateLogistics({ driverName: e.target.value })} className={inputClass} />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="text-[11px] font-semibold text-navy/50">Logistics Contact</span>
+                    <input type="tel" value={logistics.contactPhone} onChange={(e) => updateLogistics({ contactPhone: e.target.value })} placeholder="07…" className={inputClass} />
+                  </label>
+                  <label className="block">
+                    <span className="text-[11px] font-semibold text-navy/50">Secondary Contact</span>
+                    <input type="tel" value={logistics.contactPhone2} onChange={(e) => updateLogistics({ contactPhone2: e.target.value })} placeholder="Optional" className={inputClass} />
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="text-[11px] font-semibold text-navy/50">Delivery Date</span>
+                    <input type="date" value={logistics.deliveryDate} onChange={(e) => updateLogistics({ deliveryDate: e.target.value })} className={inputClass} />
+                  </label>
+                  <label className="block">
+                    <span className="text-[11px] font-semibold text-navy/50">Time of Delivery</span>
+                    <input type="time" value={logistics.deliveryTime} onChange={(e) => updateLogistics({ deliveryTime: e.target.value })} className={inputClass} />
+                  </label>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block">
-                  <span className="text-[11px] font-semibold text-navy/50">Delivery Date</span>
-                  <input type="date" value={logistics.deliveryDate} onChange={(e) => updateLogistics({ deliveryDate: e.target.value })} className={inputClass} />
-                </label>
-                <label className="block">
-                  <span className="text-[11px] font-semibold text-navy/50">Time of Delivery</span>
-                  <input type="time" value={logistics.deliveryTime} onChange={(e) => updateLogistics({ deliveryTime: e.target.value })} className={inputClass} />
-                </label>
+              <div className="space-y-2 rounded-lg border border-navy/10 p-3">
+                <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Riders</p>
+                {riderFields}
               </div>
-            </div>
+            </>
+          ) : (
+            <>
+              {recipientField}
+              {riderFields}
+              {placeFields}
+            </>
           )}
 
           <div className="grid grid-cols-2 gap-2">

@@ -923,116 +923,147 @@ function ReleaseSheet({
       .catch(() => setRiders([]));
   }, []);
 
-  return (
-    <BottomSheet title={`Dispatch ${order.requestNumber}`} subtitle="Attach the delivery note for these goods." onClose={onClose}>
-      <div className="space-y-3">
-        <SheetField label="Recipient *">
-          <input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} className={sheetInputClass} />
-        </SheetField>
-        <SheetField label="Delivery address *">
-          <input value={physicalAddress} onChange={(e) => setPhysicalAddress(e.target.value)} className={sheetInputClass} />
-        </SheetField>
-        <div className="grid grid-cols-2 gap-2">
-          <SheetField label="Town">
-            <input value={town} onChange={(e) => setTown(e.target.value)} className={sheetInputClass} />
-          </SheetField>
-          <SheetField label="Country">
-            <input value={country} onChange={(e) => setCountry(e.target.value)} className={sheetInputClass} />
-          </SheetField>
-        </div>
-        <SheetField label="Rider">
-          <select value={riderId} onChange={(e) => setRiderId(e.target.value)} className={sheetInputClass}>
-            <option value="">No rider</option>
-            {riders.map((rider) => (
+  // Each part of the sheet, so the delivery-note form can group them: customer, logistics, riders.
+  const recipientField = (
+    <SheetField label="Recipient *">
+      <input value={recipientName} onChange={(e) => setRecipientName(e.target.value)} className={sheetInputClass} />
+    </SheetField>
+  );
+  const placeFields = (
+    <>
+    <SheetField label="Delivery address *">
+      <input value={physicalAddress} onChange={(e) => setPhysicalAddress(e.target.value)} className={sheetInputClass} />
+    </SheetField>
+    <div className="grid grid-cols-2 gap-2">
+      <SheetField label="Town">
+        <input value={town} onChange={(e) => setTown(e.target.value)} className={sheetInputClass} />
+      </SheetField>
+      <SheetField label="Country">
+        <input value={country} onChange={(e) => setCountry(e.target.value)} className={sheetInputClass} />
+      </SheetField>
+    </div>
+    </>
+  );
+  const riderFields = (
+    <>
+    <SheetField label="Rider">
+      <select value={riderId} onChange={(e) => setRiderId(e.target.value)} className={sheetInputClass}>
+        <option value="">No rider</option>
+        {riders.map((rider) => (
+          <option key={rider.id} value={rider.id}>
+            {rider.name}
+          </option>
+        ))}
+      </select>
+    </SheetField>
+    {multipleRiders && riderId && (pickedOthers.length > 0 || otherChoices.length > 0) && (
+      <SheetField label="Other riders going with them">
+        {pickedOthers.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {pickedOthers.map((rider) => (
+              <span key={rider.id} className="inline-flex items-center gap-1 rounded-full bg-blue py-1 pl-3 pr-1 text-xs font-bold text-white" data-no-relabel>
+                {rider.name}
+                <button
+                  type="button"
+                  onClick={() => setOtherRiderIds((ids) => ids.filter((id) => id !== rider.id))}
+                  aria-label={`Remove ${rider.name}`}
+                  className="grid size-5 place-items-center rounded-full hover:bg-white/20"
+                >
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        {otherChoices.length > 0 && (
+          <select
+            value=""
+            onChange={(e) => {
+              const picked = e.target.value;
+              if (picked) setOtherRiderIds((ids) => [...ids, picked]);
+            }}
+            className={sheetInputClass}
+          >
+            <option value="">{pickedOthers.length > 0 ? "Add another rider" : "Add a rider"}</option>
+            {otherChoices.map((rider) => (
               <option key={rider.id} value={rider.id}>
                 {rider.name}
               </option>
             ))}
           </select>
-        </SheetField>
-        {multipleRiders && riderId && (pickedOthers.length > 0 || otherChoices.length > 0) && (
-          <SheetField label="Other riders going with them">
-            {pickedOthers.length > 0 && (
-              <div className="mb-2 flex flex-wrap gap-1.5">
-                {pickedOthers.map((rider) => (
-                  <span key={rider.id} className="inline-flex items-center gap-1 rounded-full bg-blue py-1 pl-3 pr-1 text-xs font-bold text-white" data-no-relabel>
-                    {rider.name}
-                    <button
-                      type="button"
-                      onClick={() => setOtherRiderIds((ids) => ids.filter((id) => id !== rider.id))}
-                      aria-label={`Remove ${rider.name}`}
-                      className="grid size-5 place-items-center rounded-full hover:bg-white/20"
-                    >
-                      <X className="size-3" aria-hidden="true" />
-                    </button>
-                  </span>
-                ))}
+        )}
+      </SheetField>
+    )}
+    </>
+  );
+  const notesField = (
+    <SheetField label="Notes">
+      <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={`${sheetInputClass} h-auto py-2`} />
+    </SheetField>
+  );
+
+  return (
+    <BottomSheet title={`Dispatch ${order.requestNumber}`} subtitle="Attach the delivery note for these goods." onClose={onClose}>
+      <div className="space-y-3">
+        {formNote ? (
+          <>
+            <div className="space-y-3 rounded-lg border border-navy/10 p-3">
+              <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Customer details</p>
+              {recipientField}
+              <div className="grid grid-cols-2 gap-2">
+                <SheetField label="Customer contact">
+                  <input type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="07…" className={sheetInputClass} />
+                </SheetField>
+                <SheetField label="Secondary contact">
+                  <input type="tel" value={customerPhone2} onChange={(e) => setCustomerPhone2(e.target.value)} placeholder="Optional" className={sheetInputClass} />
+                </SheetField>
               </div>
-            )}
-            {otherChoices.length > 0 && (
-              <select
-                value=""
-                onChange={(e) => {
-                  const picked = e.target.value;
-                  if (picked) setOtherRiderIds((ids) => [...ids, picked]);
-                }}
-                className={sheetInputClass}
-              >
-                <option value="">{pickedOthers.length > 0 ? "Add another rider" : "Add a rider"}</option>
-                {otherChoices.map((rider) => (
-                  <option key={rider.id} value={rider.id}>
-                    {rider.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </SheetField>
-        )}
-        {formNote && (
-          <div className="grid grid-cols-2 gap-2">
-            <SheetField label="Customer contact">
-              <input type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="07…" className={sheetInputClass} />
-            </SheetField>
-            <SheetField label="Secondary contact">
-              <input type="tel" value={customerPhone2} onChange={(e) => setCustomerPhone2(e.target.value)} placeholder="Optional" className={sheetInputClass} />
-            </SheetField>
-          </div>
-        )}
-        {formNote && (
-          <div className="space-y-3 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
-            <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Logistic details</p>
-            <div className="grid grid-cols-2 gap-2">
-              <SheetField label="Delivery mode">
-                <input value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value)} placeholder="e.g. Company lorry" className={sheetInputClass} />
-              </SheetField>
-              <SheetField label="Vehicle no.">
-                <input value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} placeholder="e.g. KDA 456X" className={sheetInputClass} />
-              </SheetField>
+              {placeFields}
+              {notesField}
             </div>
-            <SheetField label="Driver name">
-              <input value={driverName} onChange={(e) => setDriverName(e.target.value)} className={sheetInputClass} />
-            </SheetField>
-            <div className="grid grid-cols-2 gap-2">
-              <SheetField label="Logistics contact">
-                <input type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="07…" className={sheetInputClass} />
+            <div className="space-y-3 rounded-lg border border-navy/10 p-3">
+              <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Logistic details</p>
+              <div className="grid grid-cols-2 gap-2">
+                <SheetField label="Delivery mode">
+                  <input value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value)} placeholder="e.g. Company lorry" className={sheetInputClass} />
+                </SheetField>
+                <SheetField label="Vehicle no.">
+                  <input value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} placeholder="e.g. KDA 456X" className={sheetInputClass} />
+                </SheetField>
+              </div>
+              <SheetField label="Driver name">
+                <input value={driverName} onChange={(e) => setDriverName(e.target.value)} className={sheetInputClass} />
               </SheetField>
-              <SheetField label="Secondary contact">
-                <input type="tel" value={contactPhone2} onChange={(e) => setContactPhone2(e.target.value)} placeholder="Optional" className={sheetInputClass} />
-              </SheetField>
+              <div className="grid grid-cols-2 gap-2">
+                <SheetField label="Logistics contact">
+                  <input type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="07…" className={sheetInputClass} />
+                </SheetField>
+                <SheetField label="Secondary contact">
+                  <input type="tel" value={contactPhone2} onChange={(e) => setContactPhone2(e.target.value)} placeholder="Optional" className={sheetInputClass} />
+                </SheetField>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <SheetField label="Delivery date">
+                  <input type="date" value={logisticsDate} onChange={(e) => setLogisticsDate(e.target.value)} className={sheetInputClass} />
+                </SheetField>
+                <SheetField label="Time of delivery">
+                  <input type="time" value={deliveryTime} onChange={(e) => setDeliveryTime(e.target.value)} className={sheetInputClass} />
+                </SheetField>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-2">
-              <SheetField label="Delivery date">
-                <input type="date" value={logisticsDate} onChange={(e) => setLogisticsDate(e.target.value)} className={sheetInputClass} />
-              </SheetField>
-              <SheetField label="Time of delivery">
-                <input type="time" value={deliveryTime} onChange={(e) => setDeliveryTime(e.target.value)} className={sheetInputClass} />
-              </SheetField>
+            <div className="space-y-3 rounded-lg border border-navy/10 p-3">
+              <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Riders</p>
+              {riderFields}
             </div>
-          </div>
+          </>
+        ) : (
+          <>
+            {recipientField}
+            {placeFields}
+            {riderFields}
+            {notesField}
+          </>
         )}
-        <SheetField label="Notes">
-          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={`${sheetInputClass} h-auto py-2`} />
-        </SheetField>
         <SheetError message={error} />
         <button
           type="button"
