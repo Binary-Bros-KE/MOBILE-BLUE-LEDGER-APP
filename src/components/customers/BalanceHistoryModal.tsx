@@ -84,7 +84,7 @@ export function BalanceHistoryModal({ customerId, currency, onClose }: { custome
               const adds = entry.amountCents > 0;
               return (
                 <li key={`${entry.at}-${index}`} className="flex gap-3 rounded-lg bg-white px-3 py-2.5 shadow-sm">
-                  <span className={`mt-0.5 grid size-6 flex-none place-items-center rounded-full ${adds ? "bg-navy/10 text-navy" : "bg-green/15 text-green"}`}>
+                  <span className={`mt-0.5 grid size-6 flex-none place-items-center rounded-full ${adds ? "bg-red/10 text-red" : "bg-green/15 text-green"}`}>
                     {adds ? <Plus className="size-3.5" aria-hidden="true" /> : <Minus className="size-3.5" aria-hidden="true" />}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -102,7 +102,7 @@ export function BalanceHistoryModal({ customerId, currency, onClose }: { custome
                     </p>
                   </div>
                   <div className="flex-none text-right">
-                    <p className={`text-sm font-bold ${adds ? "text-navy" : "text-green"}`}>
+                    <p className={`text-sm font-bold ${adds ? "text-red" : "text-green"}`}>
                       {adds ? "+" : "−"} {money(Math.abs(entry.amountCents))}
                     </p>
                     <p className="text-[11px] text-navy/50">Bal {money(entry.balanceAfterCents)}</p>
