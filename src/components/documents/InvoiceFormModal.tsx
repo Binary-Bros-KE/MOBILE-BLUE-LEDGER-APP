@@ -33,8 +33,9 @@ import { CheckoutCustomerPickerModal } from "../tabs/CheckoutCustomerPickerModal
 import { CheckoutDeliveryModal, emptyDeliveryDraft, emptyLogistics, logisticsInput, type DeliveryDraft } from "../tabs/CheckoutDeliveryModal";
 import { CartItemsEditor } from "./CartItemsEditor";
 
-function deliveryDraftFromEditable(d: MobileEditableDelivery, logistics?: Partial<DeliveryDraft["logistics"]> | null): DeliveryDraft {
+function deliveryDraftFromEditable(d: MobileEditableDelivery, logistics?: Partial<DeliveryDraft["logistics"]> | null, otherRiderIds?: string[]): DeliveryDraft {
   return {
+    ...(otherRiderIds && otherRiderIds.length > 0 ? { otherRiderIds } : {}),
     ...(logistics ? { logistics: { ...emptyLogistics, ...logistics } } : {}),
     riderId: d.riderId,
     recipientName: d.recipientName,
@@ -143,6 +144,8 @@ export function InvoiceFormModal({
   // Custom profile feature "formDeliveryNote": an order's delivery also takes the Logistic Details,
   // which the storekeeper finds prefilled when dispatching.
   const formNote = requestMode && hasProfileFeature(businessProfiles, "formDeliveryNote");
+  // Custom profile feature "multipleRiders": an order's delivery can name more than one rider.
+  const multipleRiders = requestMode && hasProfileFeature(businessProfiles, "multipleRiders");
   const [stockSource, setStockSource] = useState<InvoiceStockSource>("storefront");
   const [requestId] = useState(() => crypto.randomUUID());
   const [storefronts, setStorefronts] = useState<MobileLocation[] | null>(null);
@@ -250,7 +253,7 @@ export function InvoiceFormModal({
                 notes: p.delivery.notes ?? "",
                 feeCents: p.delivery.feeCents ?? 0,
                 costCents: p.delivery.costCents ?? 0,
-              }, p.delivery.logistics)
+              }, p.delivery.logistics, p.delivery.otherRiderIds)
             : null,
         );
         setServiceCharges(serviceChargeInputsToDrafts(p.serviceCharges ?? []));
@@ -433,6 +436,7 @@ export function InvoiceFormModal({
               feeCents: delivery.fee.trim() ? Math.round(Number(delivery.fee) * 100) : 0,
               costCents: delivery.cost.trim() ? Math.round(Number(delivery.cost) * 100) : 0,
               ...(formNote ? { logistics: logisticsInput(delivery.logistics) } : {}),
+              ...(multipleRiders && delivery.riderId ? { otherRiderIds: (delivery.otherRiderIds ?? []).filter((id) => id !== delivery.riderId) } : {}),
             }
           : undefined,
         serviceCharges: serviceChargeDraftsToInputs(serviceCharges),
@@ -1031,6 +1035,7 @@ export function InvoiceFormModal({
         <CheckoutDeliveryModal
           initialDraft={delivery ?? emptyDeliveryDraft(customerLabel)}
           showLogistics={formNote}
+          showOtherRiders={multipleRiders}
           riders={riders}
           onRiderCreated={(rider) => setRiders((prev) => [...prev, rider])}
           onSave={(draft) => {

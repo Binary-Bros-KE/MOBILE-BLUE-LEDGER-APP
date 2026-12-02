@@ -890,7 +890,8 @@ function ReleaseSheet({
   const multipleRiders = hasProfileFeature(useOrderApprovals().profiles, "multipleRiders");
   const [riders, setRiders] = useState<MobileRider[]>([]);
   const [riderId, setRiderId] = useState(order.delivery?.riderId ?? "");
-  const [otherRiderIds, setOtherRiderIds] = useState<string[]>([]);
+  // Prefilled with the riders named when the order was placed.
+  const [otherRiderIds, setOtherRiderIds] = useState<string[]>(order.delivery?.otherRiderIds ?? []);
   // Picked riders show as chips; the dropdown offers only the rest, so a long rider list stays one control.
   const pickedOthers = otherRiderIds.filter((id) => id !== riderId).map((id) => riders.find((rider) => rider.id === id)).filter((rider): rider is MobileRider => Boolean(rider));
   const otherChoices = riders.filter((rider) => rider.id !== riderId && !otherRiderIds.includes(rider.id));

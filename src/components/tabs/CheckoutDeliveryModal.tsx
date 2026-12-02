@@ -20,6 +20,8 @@ export type DeliveryDraft = {
   cost: string;
   /** The delivery note's Logistic Details (custom profile feature "formDeliveryNote"). */
   logistics?: DeliveryLogisticsDraft;
+  /** Riders going out with the main one (custom profile feature "multipleRiders"). */
+  otherRiderIds?: string[];
 };
 
 export type DeliveryLogisticsDraft = { mode: string; vehicleNo: string; driverName: string; deliveryDate: string; deliveryTime: string };
@@ -49,7 +51,10 @@ export function CheckoutDeliveryModal({
   onRemove,
   onClose,
   showLogistics = false,
+  showOtherRiders = false,
 }: {
+  /** Let more than one rider go out with it (custom profile feature "multipleRiders"). */
+  showOtherRiders?: boolean;
   /** Also collect the delivery note's Logistic Details (an order request with "formDeliveryNote"). */
   showLogistics?: boolean;
   initialDraft: DeliveryDraft;
@@ -71,6 +76,10 @@ export function CheckoutDeliveryModal({
     setDraft((prev) => ({ ...prev, logistics: { ...emptyLogistics, ...prev.logistics, ...patch } }));
   }
   const logistics = draft.logistics ?? emptyLogistics;
+  // Picked riders show as chips; the dropdown offers only the rest, so a long rider list stays one control.
+  const otherIds = (draft.otherRiderIds ?? []).filter((id) => id !== draft.riderId);
+  const pickedOthers = otherIds.map((id) => riders.find((rider) => rider.id === id)).filter((rider): rider is MobileRider => Boolean(rider));
+  const otherChoices = riders.filter((rider) => rider.id !== draft.riderId && !otherIds.includes(rider.id));
   const inputClass = "mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none";
 
   function handleSave(e: React.FormEvent): void {
@@ -146,6 +155,46 @@ export function CheckoutDeliveryModal({
               </button>
             </div>
           </div>
+
+          {showOtherRiders && draft.riderId && (pickedOthers.length > 0 || otherChoices.length > 0) && (
+            <div>
+              <span className="text-[11px] font-semibold text-navy/50">Other riders going with them</span>
+              {pickedOthers.length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {pickedOthers.map((rider) => (
+                    <span key={rider.id} className="inline-flex items-center gap-1 rounded-full bg-blue py-1 pr-1 pl-3 text-xs font-bold text-white" data-no-relabel>
+                      {rider.name}
+                      <button
+                        type="button"
+                        onClick={() => update({ otherRiderIds: otherIds.filter((id) => id !== rider.id) })}
+                        aria-label={`Remove ${rider.name}`}
+                        className="grid size-5 place-items-center rounded-full hover:bg-white/20"
+                      >
+                        <X className="size-3" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {otherChoices.length > 0 && (
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const picked = e.target.value;
+                    if (picked) update({ otherRiderIds: [...otherIds, picked] });
+                  }}
+                  className="mt-1 h-10 w-full rounded-lg border border-navy/15 bg-white px-3 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+                >
+                  <option value="">{pickedOthers.length > 0 ? "Add another rider" : "Add a rider"}</option>
+                  {otherChoices.map((rider) => (
+                    <option key={rider.id} value={rider.id}>
+                      {rider.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
