@@ -4,7 +4,7 @@ import { initialPaymentDateSelection, localDateKey, paymentDateRange } from "@/l
 
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FileText, Loader2, PackageCheck, Plus, Store, Truck, X, XCircle, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FileText, Loader2, PackageCheck, Plus, SlidersHorizontal, Store, Truck, X, XCircle, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
@@ -161,6 +161,7 @@ export function OrderRequestsTab({
   /** Something changed — AppShell refreshes the menu badge. */
   onChanged: () => void;
 }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [paymentDateSelection, setPaymentDateSelection] = useState(initialPaymentDateSelection);
   const paymentToday = localDateKey();
   const paymentRange = useMemo(() => paymentDateRange(paymentDateSelection, new Date(paymentToday + "T12:00:00")), [paymentDateSelection, paymentToday]);
@@ -247,35 +248,54 @@ export function OrderRequestsTab({
       <div className="sticky top-16 z-20 min-w-0 bg-cream-dark">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
           <h1 className="w-full min-w-0 font-display text-xl leading-snug text-navy sm:w-auto">Customer Order Request</h1>
-          <div className="flex flex-none items-center gap-2">
-            <StatementButton className="min-h-11 px-4 py-2.5" />
+          <div className="flex min-w-0 items-center gap-1.5">
             {canCreate && (
               <button
                 type="button"
                 onClick={() => setFormTarget("new")}
-                className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-blue px-4 py-2.5 text-xs font-bold text-white"
+                className="flex min-h-11 flex-none items-center justify-center gap-1.5 rounded-lg bg-blue px-3 py-2.5 text-xs font-bold text-white"
               >
                 <Plus className="size-4" aria-hidden="true" />
                 New
               </button>
             )}
+            <StatementButton className="min-h-11 flex-none px-3 py-2.5" />
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              aria-controls="cor-list-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+              className={"flex min-h-11 flex-none items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-bold transition-colors " + (filtersOpen ? "border-blue bg-blue/10 text-blue" : "border-navy/15 bg-white text-navy")}
+            >
+              <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+              Filters
+            </button>
           </div>
         </div>
-        <div className="px-4 pb-3">
-          <PaymentDateFilter value={paymentDateSelection} onChange={(next) => { loadSequence.current += 1; setOrders(null); setInvoices(null); setError(null); setPaymentDateSelection(next); }} />
-        </div>
-        <div role="group" aria-label="Filter order requests by status" className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-3">
-          {FILTERS.map((option) => {
-            const count = option.key === "mine" ? (orders?.filter(needsMe).length ?? 0) : 0;
-            return (
-              <FilterChip
-                key={option.key}
-                label={count > 0 ? `${option.label} (${count})` : option.label}
-                active={filter === option.key}
-                onClick={() => setFilter(option.key)}
-              />
-            );
-          })}
+        <div
+          id="cor-list-filters"
+          aria-hidden={!filtersOpen}
+          inert={!filtersOpen}
+          className={"grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none " + (filtersOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="px-4 pb-3">
+              <PaymentDateFilter value={paymentDateSelection} onChange={(next) => { loadSequence.current += 1; setOrders(null); setInvoices(null); setError(null); setPaymentDateSelection(next); }} />
+            </div>
+            <div role="group" aria-label="Filter order requests by status" className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-3">
+              {FILTERS.map((option) => {
+                const count = option.key === "mine" ? (orders?.filter(needsMe).length ?? 0) : 0;
+                return (
+                  <FilterChip
+                    key={option.key}
+                    label={count > 0 ? `${option.label} (${count})` : option.label}
+                    active={filter === option.key}
+                    onClick={() => setFilter(option.key)}
+                  />
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
