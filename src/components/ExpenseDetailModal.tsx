@@ -77,6 +77,7 @@ export function ExpenseDetailModal({
           <div className="space-y-1 text-xs text-navy/70">
             <Row label="Date" value={new Date(expense.expenseDate).toLocaleDateString()} />
             <Row label="Storefront" value={expense.locationName} />
+            {expense.serviceProvider && <Row label="Service Provider" value={expense.serviceProvider} />}
             <Row label="Payment Method" value={expense.paymentMethodName ?? "-"} />
             {expense.reference && <Row label="Reference" value={expense.reference} />}
           </div>
