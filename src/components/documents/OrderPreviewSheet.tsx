@@ -55,9 +55,9 @@ export function OrderPreviewSheet({ order, currency, onClose }: { order: OrderPr
           </button>
         </div>
 
-        <section aria-label="Customer and payment details" className="mt-5 rounded-xl bg-cream-dark/60 p-4">
-          <h3 className="mb-4 text-xl leading-snug font-bold break-words [overflow-wrap:anywhere]" data-no-relabel>{order.customerName || "Select a customer"}</h3>
-          <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-3 gap-y-3 text-sm leading-6 sm:text-base">
+        <section aria-label="Customer and payment details" className="mt-3 rounded-lg bg-cream-dark/60 p-2.5">
+          <h3 className="mb-2 text-base leading-5 font-bold break-words [overflow-wrap:anywhere]" data-no-relabel>{order.customerName || "Select a customer"}</h3>
+          <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 text-xs leading-4">
             {order.customerCompany && <DetailRow label="Company"><span data-no-relabel>{order.customerCompany}</span></DetailRow>}
             {order.customerPhone && <DetailRow label="Contact"><span data-no-relabel>{order.customerPhone}</span></DetailRow>}
             {order.customerLocation && <DetailRow label="Location"><span data-no-relabel>{order.customerLocation}</span></DetailRow>}
@@ -65,7 +65,7 @@ export function OrderPreviewSheet({ order, currency, onClose }: { order: OrderPr
             {order.balanceBeforeCents !== null && <DetailRow label="B/C before delivery">{money(order.balanceBeforeCents)}</DetailRow>}
             {order.balanceAfterCents !== null && <DetailRow label="B/C after delivery">{money(order.balanceAfterCents)}</DetailRow>}
             {order.stockName && <DetailRow label="Stock"><span className="text-blue" data-no-relabel>{order.stockName}</span></DetailRow>}
-            {order.payment && <DetailRow label="Payment"><span className={`inline-flex max-w-full items-center justify-end gap-1.5 rounded-2xl border border-dotted px-2.5 py-1.5 leading-snug ${order.paymentRecorded ? "border-green text-green" : "border-navy/45 text-navy/70"}`}><PaymentIcon className="size-4 flex-none" aria-hidden="true" /><span>{order.payment}</span></span></DetailRow>}
+            {order.payment && <DetailRow label="Payment"><span className={`inline-flex max-w-full items-center justify-end gap-1 rounded-xl border border-dotted px-2 py-0.5 leading-4 ${order.paymentRecorded ? "border-green text-green" : "border-navy/45 text-navy/70"}`}><PaymentIcon className="size-3.5 flex-none" aria-hidden="true" /><span>{order.payment}</span></span></DetailRow>}
             <DetailRow label="Due date">{day(order.dueDate) ?? "Not selected"}</DetailRow>
             {order.deliverTo && <DetailRow label="Deliver to"><span data-no-relabel>{order.deliverTo}</span></DetailRow>}
           </dl>
