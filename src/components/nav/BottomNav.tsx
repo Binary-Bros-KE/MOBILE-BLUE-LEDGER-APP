@@ -12,6 +12,7 @@ const PRIORITY: Array<{ key: TabKey; label?: string; icon?: LucideIcon }> = [
   // Takes Sell's place for a business where every sale is an order request.
   { key: "orderRequests", label: "Orders", icon: ClipboardCheck },
   { key: "products" },
+  { key: "customers" },
   { key: "sales" },
   { key: "cashUp" },
 ];
