@@ -1,4 +1,6 @@
 "use client";
+import { orderNeedsAttention as needsMe } from "@/lib/order-request-attention";
+
 import { PaymentDateFilter } from "../PaymentDateFilter";
 import { initialPaymentDateSelection, localDateKey, paymentDateRange } from "@/lib/payment-date-filter";
 
@@ -119,9 +121,6 @@ function byStage(a: OrderRequestListItem, b: OrderRequestListItem): number {
   return STAGE_ORDER[a.status] - STAGE_ORDER[b.status] || b.requestNumber.localeCompare(a.requestNumber, undefined, { numeric: true });
 }
 
-function needsMe(item: OrderRequestListItem): boolean {
-  return Object.values(item.actions).some(Boolean) && !(item.status === "pending" && !item.actions.approve);
-}
 
 function StatusPill({ status }: { status: OrderRequestStatus }) {
   return (
