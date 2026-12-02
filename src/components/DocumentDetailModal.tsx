@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Ban, Copy, Download, Loader2, Package, Printer, Settings2, Share2, Trash2, Undo2, X } from "lucide-react";
 import { api, ApiError, getShareDownloadUrl } from "@/lib/api";
 import { useOrderApprovals } from "@/lib/order-approvals";
+import { hasProfileFeature } from "@/lib/custom-profiles";
 import { groupItemsBySections } from "@/lib/document-sections";
 import { formatCents } from "@/lib/money";
 import { taxBreakdownLabel } from "@/lib/tax";
@@ -104,8 +105,9 @@ export function DocumentDetailModal({
   autoPrint?: boolean;
 }) {
   // Customer Order Requests: someone who must place a request can't Duplicate or Convert to Invoice.
-  const { directInvoicing, enabled: orderApprovals } = useOrderApprovals();
+  const { directInvoicing, enabled: orderApprovals, profiles } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
+  const plainOrderDocument = doc?.documentKind === "invoice" && hasProfileFeature(profiles, "plainOrderDocuments");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
   const [printerSetupOpen, setPrinterSetupOpen] = useState(false);
@@ -697,7 +699,7 @@ export function DocumentDetailModal({
               )}
             </div>
 
-            {doc && (
+            {doc && !plainOrderDocument && (
               <CheckboxField
                 label="Include tax information"
                 description="Shows the Tax Breakdown section on this document's print, download, and share"
@@ -706,7 +708,7 @@ export function DocumentDetailModal({
               />
             )}
 
-            {doc && (
+            {doc && !plainOrderDocument && (
               <CheckboxField
                 label="Include storefront information"
                 description="Shows the shop name, logo, address, contacts and header/footer text. Turn off for a fully anonymous document."
