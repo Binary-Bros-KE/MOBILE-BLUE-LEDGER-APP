@@ -162,49 +162,6 @@ export function CustomerDebtModal({
       ) : (
         <div className="space-y-3">
           <SheetError message={error} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            {onEdit && (
-              <button type="button" onClick={onEdit} className="flex items-center gap-1 text-xs font-bold text-blue">
-                <Pencil className="size-3.5" aria-hidden="true" />
-                Edit details & credit limit
-              </button>
-            )}
-            {canAdjust && !adjusting && (
-              <button type="button" onClick={() => setAdjusting(true)} className="flex items-center gap-1 text-xs font-bold text-blue">
-                <Wallet className="size-3.5" aria-hidden="true" />
-                Adjust Balance
-              </button>
-            )}
-          </div>
-          {adjusting && (
-            <div className="space-y-2 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
-              <p className="text-xs font-bold text-navy">Add to what {customer.name} owes</p>
-              <SheetField label="Amount owed *">
-                <input value={adjustAmount} onChange={(e) => setAdjustAmount(e.target.value)} inputMode="decimal" placeholder="e.g. 50000" className={sheetInputClass} />
-              </SheetField>
-              <SheetField label="As of *">
-                <input type="date" value={adjustDate} onChange={(e) => setAdjustDate(e.target.value)} className={sheetInputClass} />
-              </SheetField>
-              <SheetField label="Note">
-                <input value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} className={sheetInputClass} />
-              </SheetField>
-              <p className="text-[11px] text-navy/50">A &ldquo;Balance brought forward&rdquo; invoice: it counts in what they owe and is paid like any invoice, but is never counted as a sale.</p>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setAdjusting(false)} className="rounded-lg border border-navy/15 py-2 text-xs font-bold text-navy">
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => void saveAdjustment()}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-blue py-2 text-xs font-bold text-white disabled:opacity-50"
-                >
-                  {saving && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
-                  Add to balance
-                </button>
-              </div>
-            </div>
-          )}
           {debt.invoices.length === 0 && <p className="py-6 text-center text-sm text-navy/50">Nothing owed right now.</p>}
           <div className="space-y-2">
             {debt.invoices.map((invoice) => {
@@ -279,6 +236,49 @@ export function CustomerDebtModal({
                 {saving ? "Recording…" : "Record Payment"}
               </button>
             </form>
+          )}
+          <div className="space-y-3">
+            {onEdit && (
+              <button type="button" onClick={onEdit} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-navy/15 px-3 py-3 text-sm font-bold text-navy transition-colors active:bg-cream-dark">
+                <Pencil className="size-4 shrink-0" aria-hidden="true" />
+                Edit details & credit limit
+              </button>
+            )}
+            {canAdjust && !adjusting && (
+              <button type="button" onClick={() => setAdjusting(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-navy/15 px-3 py-3 text-sm font-bold text-navy transition-colors active:bg-cream-dark">
+                <Wallet className="size-4 shrink-0" aria-hidden="true" />
+                Adjust Balance
+              </button>
+            )}
+          </div>
+          {adjusting && (
+            <div className="space-y-2 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
+              <p className="text-xs font-bold text-navy">Add to what {customer.name} owes</p>
+              <SheetField label="Amount owed *">
+                <input value={adjustAmount} onChange={(e) => setAdjustAmount(e.target.value)} inputMode="decimal" placeholder="e.g. 50000" className={sheetInputClass} />
+              </SheetField>
+              <SheetField label="As of *">
+                <input type="date" value={adjustDate} onChange={(e) => setAdjustDate(e.target.value)} className={sheetInputClass} />
+              </SheetField>
+              <SheetField label="Note">
+                <input value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} className={sheetInputClass} />
+              </SheetField>
+              <p className="text-[11px] text-navy/50">A &ldquo;Balance brought forward&rdquo; invoice: it counts in what they owe and is paid like any invoice, but is never counted as a sale.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setAdjusting(false)} className="rounded-lg border border-navy/15 py-2 text-xs font-bold text-navy">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => void saveAdjustment()}
+                  className="flex items-center justify-center gap-1.5 rounded-lg bg-blue py-2 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  {saving && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
+                  Add to balance
+                </button>
+              </div>
+            </div>
           )}
         </div>
       )}
