@@ -214,15 +214,25 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
               label="Total Revenue"
               valueCents={overview.totalRevenueCents}
               currency={overview.currency}
-              formula="Sales + invoice payments received"
+              formula={overview.revenueBasis === "approved" ? "Orders approved + cash sales, paid or not" : "Sales + invoice payments received"}
               deltaPercent={overview.totalRevenueChangePercent}
             />
+            {overview.revenueBasis === "approved" && overview.moneyInCents !== undefined && (
+              <OverviewCard
+                tone="green"
+                label="Money In"
+                valueCents={overview.moneyInCents}
+                currency={overview.currency}
+                formula="All money received, old balances included, less refunds"
+                deltaPercent={overview.moneyInChangePercent ?? null}
+              />
+            )}
             <OverviewCard
               tone="blue"
               label="Net Revenue"
               valueCents={overview.netRevenueCents}
               currency={overview.currency}
-              formula="Margin on cash collected so far"
+              formula={overview.revenueBasis === "approved" ? "Margin on what was sold" : "Margin on cash collected so far"}
               deltaPercent={overview.netRevenueChangePercent}
             />
             <OverviewCard

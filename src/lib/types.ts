@@ -644,6 +644,11 @@ export type SalesReportOverview = {
   currency: string;
   totalRevenueCents: number;
   totalRevenueChangePercent: number | null;
+  /** "approved" = invoices count the day they're made (custom profile feature salesOnApproval). Absent from an older server. */
+  revenueBasis?: "cash" | "approved";
+  /** Every shilling received, old balances included, less refunds. */
+  moneyInCents?: number;
+  moneyInChangePercent?: number | null;
   netRevenueCents: number;
   netRevenueChangePercent: number | null;
   totalExpensesCents: number;
