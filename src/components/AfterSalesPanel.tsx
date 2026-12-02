@@ -153,7 +153,7 @@ function Dialog({
   }, [onClose]);
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 p-2 sm:items-center sm:p-6"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-black/50 sm:items-center sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -164,7 +164,7 @@ function Dialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby={heading}
-        className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white text-[#17234e] shadow-xl outline-none"
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl sm:max-w-3xl sm:rounded-2xl bg-white text-[#17234e] shadow-xl outline-none"
       >
         <header className="flex items-start justify-between gap-3 border-b border-[#17234e]/10 p-4 sm:px-6">
           <h2 id={heading} className="min-w-0 break-words text-xl font-bold">
@@ -784,14 +784,14 @@ export function AfterSalesPanel({
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="flex flex-col gap-1">
         {AFTER_SALES_STAGES.map((status) => (
           <button
             type="button"
             key={status}
             aria-pressed={filter === status}
             onClick={() => setFilter(filter === status ? "all" : status)}
-            className="rounded-xl border p-3 text-left"
+            className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg border px-3 py-1.5 text-left"
             style={{
               background: stages[status].background,
               color: stages[status].color,
@@ -800,7 +800,7 @@ export function AfterSalesPanel({
             }}
           >
             <p className="text-xs font-bold">{stages[status].label}</p>
-            <p className="mt-1 text-2xl font-bold">
+            <p className="text-lg font-bold leading-5 tabular-nums">
               {records
                 ? records.filter((r) => r.status === status).length
                 : "-"}
