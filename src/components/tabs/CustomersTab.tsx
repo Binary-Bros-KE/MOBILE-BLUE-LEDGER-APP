@@ -85,31 +85,34 @@ export function CustomersTab({ currency, canCollect, canEdit }: { currency: stri
                 key={customer.id}
                 type="button"
                 onClick={() => setDebtFor(customer)}
-                className="flex w-full items-center gap-3 rounded-lg bg-white p-3 text-left shadow-sm"
+                className="flex w-full min-w-0 flex-col gap-3 rounded-lg bg-white p-4 text-left shadow-sm"
               >
-                <div className="grid size-10 flex-none place-items-center rounded-full bg-navy/10 text-navy">
-                  <UserRound className="size-5" aria-hidden="true" />
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="grid size-10 flex-none place-items-center rounded-full bg-navy/10 text-navy">
+                    <UserRound className="size-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base leading-snug font-bold text-navy [overflow-wrap:anywhere]" data-no-relabel>{customer.name}</p>
+                    {customer.companyName && <p className="mt-1 text-xs leading-relaxed font-semibold text-navy/60 [overflow-wrap:anywhere]" data-no-relabel>{customer.companyName}</p>}
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-navy">{customer.name}</p>
-                  {customer.companyName && <p className="truncate text-xs font-semibold text-navy/50">{customer.companyName}</p>}
-                  <p className="flex items-center gap-1 truncate text-xs text-navy/50">
-                    <Phone className="size-3 flex-none" aria-hidden="true" />
-                    {customer.phone}
-                  </p>
+                <div className="w-full min-w-0 space-y-2 border-t border-navy/10 pt-3">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <p className="flex min-w-0 items-start gap-1.5 text-xs leading-relaxed text-navy/60">
+                      <Phone className="mt-0.5 size-3.5 flex-none" aria-hidden="true" />
+                      <span className="min-w-0 [overflow-wrap:anywhere]" data-no-relabel>{customer.phone}</span>
+                    </p>
+                    <span className="max-w-full rounded-full border border-dashed border-navy/25 px-2 py-0.5 text-[10px] font-bold text-navy/60 [overflow-wrap:anywhere]" data-no-relabel>{customer.customerCode}</span>
+                  </div>
+                  {customer.balanceDueCents > 0 && (
+                    <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <span className="max-w-full font-display text-sm text-red [overflow-wrap:anywhere]">{formatCents(customer.balanceDueCents, currency)}</span>
+                      <span className="min-w-0 text-xs leading-relaxed text-navy/60">
+                        {customer.unpaidInvoiceCount} unpaid {customer.unpaidInvoiceCount === 1 ? "invoice" : "invoices"}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                {customer.balanceDueCents > 0 ? (
-                  <span className="flex-none text-right">
-                    <span className="block font-display text-sm text-red">{formatCents(customer.balanceDueCents, currency)}</span>
-                    <span className="block text-[10px] text-navy/50">
-                      {customer.unpaidInvoiceCount} unpaid {customer.unpaidInvoiceCount === 1 ? "invoice" : "invoices"}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="flex-none rounded-full border border-dashed border-navy/25 px-2 py-0.5 text-[10px] font-bold text-navy/60">
-                    {customer.customerCode}
-                  </span>
-                )}
               </button>
             ))}
           </div>
