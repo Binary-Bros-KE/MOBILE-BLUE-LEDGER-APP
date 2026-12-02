@@ -82,6 +82,7 @@ const EVENT_LABEL: Record<string, string> = {
   refunded: "Refund recorded",
   proof_added: "Signed delivery note photo attached",
   proof_removed: "Signed delivery note photo removed",
+  payment: "Payment received",
 };
 
 function when(iso: string): string {
@@ -649,7 +650,7 @@ function OrderRequestSheet({
             <ol className="mx-3 mb-3 space-y-1.5 border-l-2 border-dashed border-navy/15 pl-3">
               {order.events.map((event, index) => (
                 <li key={`${event.at}-${index}`} className="text-xs text-navy/70">
-                  <span className="font-bold text-navy">{EVENT_LABEL[event.action] ?? event.action}</span> · {event.byName} · {when(event.at)}
+                  <span className="font-bold text-navy">{EVENT_LABEL[event.action] ?? event.action}</span>{event.byName ? ` · ${event.byName}` : ""} · {when(event.at)}
                   {event.note && event.action !== "edited" && (
                     <span className="block text-navy/50" data-no-relabel>
                       {event.note}
