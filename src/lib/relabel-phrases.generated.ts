@@ -42,6 +42,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Main Store ·",
     "Main Store:",
     "New Invoice",
+    "No invoices have a payment recorded on this date.",
     "No invoices match your search.",
     "No invoices yet.",
     "No outstanding invoices",
@@ -66,10 +67,6 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "invoices"
   ],
   "templates": [
-    [
-      "/mobile/invoices",
-      ""
-    ],
     [
       "/mobile/invoices/",
       ""

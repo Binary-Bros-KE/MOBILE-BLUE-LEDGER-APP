@@ -1,6 +1,9 @@
 "use client";
+import { PaymentDateFilter } from "../PaymentDateFilter";
+import { initialPaymentDateSelection, localDateKey, paymentDateRange } from "@/lib/payment-date-filter";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FileText, Loader2, PackageCheck, Plus, Store, Truck, X, XCircle, type LucideIcon } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
@@ -158,6 +161,10 @@ export function OrderRequestsTab({
   /** Something changed — AppShell refreshes the menu badge. */
   onChanged: () => void;
 }) {
+  const [paymentDateSelection, setPaymentDateSelection] = useState(initialPaymentDateSelection);
+  const paymentToday = localDateKey();
+  const paymentRange = useMemo(() => paymentDateRange(paymentDateSelection, new Date(paymentToday + "T12:00:00")), [paymentDateSelection, paymentToday]);
+  const loadSequence = useRef(0);
   const [orders, setOrders] = useState<OrderRequestListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
@@ -193,20 +200,19 @@ export function OrderRequestsTab({
   }, [openOrderId, openDeliveryNote, onOpened]);
 
   const refresh = useCallback(() => {
-    api
-      .listOrderRequests()
-      .then((list) => {
-        setOrders(list);
-        setError(null);
-      })
-      .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load order requests."));
-    api
-      .listInvoices()
-      .then(setInvoices)
-      .catch(() => setInvoices([]));
-  }, []);
+    const sequence = ++loadSequence.current;
+    api.listOrderRequests(undefined, paymentRange)
+      .then((list) => { if (sequence === loadSequence.current) { setOrders(list); setError(null); } })
+      .catch((err) => { if (sequence === loadSequence.current) setError(err instanceof ApiError ? err.message : "Could not load order requests."); });
+    api.listInvoices(undefined, paymentRange)
+      .then((list) => { if (sequence === loadSequence.current) setInvoices(list); })
+      .catch(() => { if (sequence === loadSequence.current) setInvoices([]); });
+  }, [paymentRange]);
 
-  useEffect(refresh, [refresh]);
+  useEffect(() => {
+    refresh();
+    return () => { loadSequence.current += 1; };
+  }, [refresh]);
 
   // A notification's order wins over whatever was open; closing either clears both.
   const shownId = openOrderId ?? selectedId;
@@ -254,6 +260,9 @@ export function OrderRequestsTab({
               </button>
             )}
           </div>
+        </div>
+        <div className="px-4 pb-3">
+          <PaymentDateFilter value={paymentDateSelection} onChange={(next) => { loadSequence.current += 1; setOrders(null); setInvoices(null); setError(null); setPaymentDateSelection(next); }} />
         </div>
         <div role="group" aria-label="Filter order requests by status" className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-3">
           {FILTERS.map((option) => {
@@ -870,6 +879,13 @@ function ReleaseSheet({
   const [town, setTown] = useState(order.delivery?.town ?? "");
   const [country, setCountry] = useState(order.delivery?.country ?? "");
   const [notes, setNotes] = useState(order.delivery?.notes ?? "");
+  // The delivery note's Logistic Details (custom profile feature "formDeliveryNote").
+  const formNote = hasProfileFeature(useOrderApprovals().profiles, "formDeliveryNote");
+  const [deliveryMode, setDeliveryMode] = useState("");
+  const [vehicleNo, setVehicleNo] = useState("");
+  const [driverName, setDriverName] = useState("");
+  const [logisticsDate, setLogisticsDate] = useState(order.deliveryDate ?? "");
+  const [deliveryTime, setDeliveryTime] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -944,6 +960,30 @@ function ReleaseSheet({
             )}
           </SheetField>
         )}
+        {formNote && (
+          <div className="space-y-3 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
+            <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Logistic details</p>
+            <div className="grid grid-cols-2 gap-2">
+              <SheetField label="Delivery mode">
+                <input value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value)} placeholder="e.g. Company lorry" className={sheetInputClass} />
+              </SheetField>
+              <SheetField label="Vehicle no.">
+                <input value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} placeholder="e.g. KDA 456X" className={sheetInputClass} />
+              </SheetField>
+            </div>
+            <SheetField label="Driver name">
+              <input value={driverName} onChange={(e) => setDriverName(e.target.value)} className={sheetInputClass} />
+            </SheetField>
+            <div className="grid grid-cols-2 gap-2">
+              <SheetField label="Delivery date">
+                <input type="date" value={logisticsDate} onChange={(e) => setLogisticsDate(e.target.value)} className={sheetInputClass} />
+              </SheetField>
+              <SheetField label="Time of delivery">
+                <input type="time" value={deliveryTime} onChange={(e) => setDeliveryTime(e.target.value)} className={sheetInputClass} />
+              </SheetField>
+            </div>
+          </div>
+        )}
         <SheetField label="Notes">
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={`${sheetInputClass} h-auto py-2`} />
         </SheetField>
@@ -963,6 +1003,9 @@ function ReleaseSheet({
               town: town.trim(),
               country: country.trim(),
               notes: notes.trim(),
+              ...(formNote
+                ? { logistics: { mode: deliveryMode.trim(), vehicleNo: vehicleNo.trim(), driverName: driverName.trim(), deliveryDate: logisticsDate, deliveryTime } }
+                : {}),
             });
           }}
           className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white disabled:opacity-50"
