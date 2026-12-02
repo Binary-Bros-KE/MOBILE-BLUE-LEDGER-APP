@@ -599,6 +599,8 @@ export type MobileSupplierDetail = {
 export type MobileCustomerWithBalance = MobileCustomer & {
   balanceDueCents: number;
   unpaidInvoiceCount: number;
+  /** First names of the salespeople handling them (custom profile feature "ownRecordsOnly"; absent from an older server). */
+  salesPeople?: string[];
 };
 
 export type MobileOutstandingInvoice = {

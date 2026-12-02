@@ -108,6 +108,16 @@ export function CustomersTab({
                   <div className="min-w-0 flex-1">
                     <p className="text-base leading-snug font-bold text-navy [overflow-wrap:anywhere]" data-no-relabel>{customer.name}</p>
                     {customer.companyName && <p className="mt-1 text-xs leading-relaxed font-semibold text-navy/60 [overflow-wrap:anywhere]" data-no-relabel>{customer.companyName}</p>}
+                    {/* The salespeople handling this customer. */}
+                    {(customer.salesPeople ?? []).length > 0 && (
+                      <div className="mt-1.5 flex flex-wrap gap-1" data-no-relabel>
+                        {(customer.salesPeople ?? []).map((name) => (
+                          <span key={name} className="rounded-full bg-blue/10 px-2 py-0.5 text-[10px] font-bold text-blue">
+                            {name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="w-full min-w-0 space-y-2 border-t border-navy/10 pt-3">
