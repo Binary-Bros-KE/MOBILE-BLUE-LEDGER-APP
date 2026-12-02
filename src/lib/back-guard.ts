@@ -1,34 +1,35 @@
 /**
  * The phone's Back button (Android, installed app or Chrome) no longer closes the app by accident:
  *
- * 1. With a pop-up open (a sheet, a form, the side menu, a full-screen view), Back closes the one on
- *    top instead, by pressing its ✕ (every pop-up's close button is labelled "Close…") or, failing
- *    that, tapping its backdrop, exactly as the person would.
- * 2. With nothing open, the first Back only shows "Press back again to exit"; a second Back within
- *    two seconds leaves.
+ * 1. With pop-ups open (a sheet, a form, the side menu, a full-screen view, one on top of another),
+ *    each Back closes the one on top, by pressing its ✕ (every pop-up's close button is labelled
+ *    "Close…") or, failing that, tapping its backdrop, exactly as the person would.
+ * 2. With nothing open, the first Back only shows "Press back again to exit"; the next Back leaves.
  *
- * It keeps one extra history entry on top of the app's own, and puts it back after every Back. The
- * URL never changes, so Next's router has nothing to do.
+ * How: the app keeps one history entry per open pop-up plus one spare above its own. Chrome ignores
+ * (skips on Back) entries a page adds without a recent tap, so entries are only ever added right
+ * after a tap, topped up to "open pop-ups + 1", never while handling Back. Extra entries left by a
+ * pop-up closed with its ✕ are taken off on the next tap. The URL never changes.
  */
 
 const GUARD = { blBackGuard: true };
-const EXIT_WINDOW_MS = 2000;
+/** After a tap: long enough for the pop-up it opened to be on screen, well inside Chrome's ~5s
+ * "recent tap" window. */
+const SETTLE_MS = 350;
 
 function visible(element: Element): boolean {
   return element.getClientRects().length > 0 && getComputedStyle(element).visibility !== "hidden";
 }
 
-/** The top-most open pop-up: the last full-screen fixed layer in the page. */
-function topOverlay(): HTMLElement | null {
-  const layers = Array.from(document.querySelectorAll<HTMLElement>(".fixed.inset-0")).filter(visible);
-  return layers.at(-1) ?? null;
+/** Every open pop-up: full-screen fixed layers, in page order (the last is on top). */
+function openOverlays(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>(".fixed.inset-0")).filter(visible);
 }
 
 function closeTopOverlay(): boolean {
-  const overlay = topOverlay();
+  const overlay = openOverlays().at(-1);
   if (!overlay) return false;
-  const closeButtons = Array.from(overlay.querySelectorAll<HTMLElement>('[aria-label^="Close"]')).filter(visible);
-  const close = closeButtons[0];
+  const close = Array.from(overlay.querySelectorAll<HTMLElement>('[aria-label^="Close"]')).filter(visible)[0];
   if (close) close.click();
   else overlay.click(); // its backdrop
   return true;
@@ -51,32 +52,52 @@ function showExitHint(): void {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     if (toast) toast.style.opacity = "0";
-  }, EXIT_WINDOW_MS);
+  }, 2000);
 }
 
 /** Installs the guard; returns the function that removes it. */
 export function installBackGuard(): () => void {
   if (typeof window === "undefined") return () => undefined;
-  let exitArmedUntil = 0;
-  let leaving = false;
-  const arm = () => window.history.pushState({ ...(window.history.state ?? {}), ...GUARD }, "");
-  arm();
+  /** Guard entries above the app's own. */
+  let depth = 0;
+  /** Popstates caused by our own trimming, not by Back. */
+  let ignore = 0;
+  let settleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  // Only ever called just after a tap.
+  const sync = () => {
+    const want = openOverlays().length + 1;
+    while (depth < want) {
+      window.history.pushState({ ...(window.history.state ?? {}), ...GUARD }, "");
+      depth += 1;
+    }
+    if (depth > want) {
+      ignore += 1;
+      window.history.go(want - depth);
+      depth = want;
+    }
+  };
+  const onTap = () => {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(sync, SETTLE_MS);
+  };
 
   const onPopState = () => {
-    if (leaving) return;
-    if (closeTopOverlay()) {
-      arm();
+    if (ignore > 0) {
+      ignore -= 1;
       return;
     }
-    if (Date.now() < exitArmedUntil) {
-      leaving = true;
-      window.history.back();
-      return;
-    }
-    exitArmedUntil = Date.now() + EXIT_WINDOW_MS;
+    depth = Math.max(0, depth - 1);
+    if (closeTopOverlay()) return;
+    // Nothing open: this Back is spent on the hint; the next one leaves.
     showExitHint();
-    arm();
   };
+
+  document.addEventListener("click", onTap, true);
   window.addEventListener("popstate", onPopState);
-  return () => window.removeEventListener("popstate", onPopState);
+  return () => {
+    clearTimeout(settleTimer);
+    document.removeEventListener("click", onTap, true);
+    window.removeEventListener("popstate", onPopState);
+  };
 }
