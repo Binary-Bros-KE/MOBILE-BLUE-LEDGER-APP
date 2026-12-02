@@ -41,7 +41,6 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Main Store orders need the admin &quot;Invoice stock from Main Store&quot; setting.",
     "Main Store ·",
     "Main Store:",
-    "Nairobi",
     "New Invoice",
     "No invoices match your search.",
     "No invoices yet.",
@@ -62,6 +61,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Takes this storefront&apos;s earmarked Main Store stock first, then unallocated stock.",
     "This quotation was for a walk-in — an invoice needs a customer to bill.",
     "Why should this invoice be cancelled?",
+    "and the invoice was cancelled",
     "invoice",
     "invoices"
   ],

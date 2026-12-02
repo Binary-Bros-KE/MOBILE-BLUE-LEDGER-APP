@@ -511,6 +511,10 @@ export type MobileCustomerDetail = {
   creditLimitCents: number | null;
   notes: string | null;
   status: string;
+  /** Who handles this customer: whoever created it first, then the others (absent from an older server). */
+  salesPeople?: Array<{ id: string; name: string }>;
+  /** Everyone who can be added, for someone allowed to change the list; null otherwise. */
+  assignableSalesPeople?: Array<{ id: string; name: string }> | null;
 };
 
 export type MobileSupplierDetail = {

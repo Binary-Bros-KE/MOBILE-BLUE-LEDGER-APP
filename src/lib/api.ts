@@ -347,7 +347,13 @@ export const api = {
     request<DocumentIdResult>(`/mobile/approvals/invoice-cancellations/${id}/reject`, { method: "POST", body: JSON.stringify({ notes }) }),
   listCustomers: () => request<MobileCustomer[]>("/mobile/customers"),
   getCustomerDetail: (id: string) => request<MobileCustomerDetail>(`/mobile/customers/${id}/detail`),
-  updateCustomer: (id: string, body: Omit<MobileCustomerDetail, "id" | "customerCode" | "status"> & { status: "active" | "inactive" }) =>
+  updateCustomer: (
+    id: string,
+    body: Omit<MobileCustomerDetail, "id" | "customerCode" | "status" | "salesPeople" | "assignableSalesPeople"> & {
+      status: "active" | "inactive";
+      salesPersonIds?: string[];
+    },
+  ) =>
     request<DocumentIdResult>(`/mobile/customers/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   getSupplierDetail: (id: string) => request<MobileSupplierDetail>(`/mobile/suppliers/${id}/detail`),
   updateSupplier: (id: string, body: Omit<MobileSupplierDetail, "id" | "supplierCode" | "status"> & { status: "active" | "inactive" }) =>

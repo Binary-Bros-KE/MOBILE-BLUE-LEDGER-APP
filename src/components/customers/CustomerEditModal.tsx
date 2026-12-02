@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { profileSalesRegions } from "@/lib/custom-profiles";
 import { useOrderApprovals } from "@/lib/order-approvals";
@@ -25,6 +25,8 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
   const [detail, setDetail] = useState<MobileCustomerDetail | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [active, setActive] = useState(true);
+  // Who handles this customer (ownRecordsOnly); editable by admins / approvers only.
+  const [salesPersonIds, setSalesPersonIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,6 +36,7 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
       .then((d) => {
         setDetail(d);
         setActive(d.status === "active");
+        setSalesPersonIds((d.salesPeople ?? []).map((person) => person.id));
         setForm({
           name: d.name,
           phone: d.phone,
@@ -70,6 +73,7 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
         creditLimitCents: form.creditLimit?.trim() ? priceTextToCents(form.creditLimit) : null,
         notes: text("notes"),
         status: active ? "active" : "inactive",
+        ...(detail?.assignableSalesPeople ? { salesPersonIds } : {}),
       });
       onSaved();
     } catch (err) {
@@ -113,6 +117,49 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
                   </option>
                 ))}
               </select>
+            </SheetField>
+          )}
+          {detail.assignableSalesPeople && (
+            <SheetField label="Salespeople who handle this customer">
+              {salesPersonIds.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {salesPersonIds.map((id) => {
+                    const person = detail.assignableSalesPeople?.find((p) => p.id === id) ?? detail.salesPeople?.find((p) => p.id === id);
+                    return (
+                      <span key={id} className="inline-flex items-center gap-1 rounded-full bg-blue py-1 pl-3 pr-1 text-xs font-bold text-white" data-no-relabel>
+                        {person?.name ?? "Unknown"}
+                        <button
+                          type="button"
+                          onClick={() => setSalesPersonIds((ids) => ids.filter((other) => other !== id))}
+                          aria-label={`Remove ${person?.name ?? ""}`}
+                          className="grid size-5 place-items-center rounded-full hover:bg-white/20"
+                        >
+                          <X className="size-3" aria-hidden="true" />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              {detail.assignableSalesPeople.some((p) => !salesPersonIds.includes(p.id)) && (
+                <select
+                  value=""
+                  onChange={(e) => {
+                    const picked = e.target.value;
+                    if (picked) setSalesPersonIds((ids) => [...ids, picked]);
+                  }}
+                  className={sheetInputClass}
+                >
+                  <option value="">Add a salesperson</option>
+                  {detail.assignableSalesPeople
+                    .filter((p) => !salesPersonIds.includes(p.id))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+              )}
             </SheetField>
           )}
           <SheetField label="Company (optional)">
