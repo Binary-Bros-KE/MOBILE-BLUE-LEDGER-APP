@@ -991,6 +991,8 @@ export type CheckoutDeliveryInput = {
   notes: string;
   feeCents: number;
   costCents: number;
+  /** The delivery note's Logistic Details (custom profile feature "formDeliveryNote"). */
+  logistics?: { mode?: string; vehicleNo?: string; driverName?: string; deliveryDate?: string; deliveryTime?: string };
 };
 
 export type CheckoutItemInput = {

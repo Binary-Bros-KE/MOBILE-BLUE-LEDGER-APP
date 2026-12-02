@@ -18,7 +18,19 @@ export type DeliveryDraft = {
   notes: string;
   fee: string;
   cost: string;
+  /** The delivery note's Logistic Details (custom profile feature "formDeliveryNote"). */
+  logistics?: DeliveryLogisticsDraft;
 };
+
+export type DeliveryLogisticsDraft = { mode: string; vehicleNo: string; driverName: string; deliveryDate: string; deliveryTime: string };
+
+export const emptyLogistics: DeliveryLogisticsDraft = { mode: "", vehicleNo: "", driverName: "", deliveryDate: "", deliveryTime: "" };
+
+/** Only the Logistic Details filled in, or undefined when none were. */
+export function logisticsInput(logistics: DeliveryLogisticsDraft | undefined): Partial<DeliveryLogisticsDraft> | undefined {
+  const entries = Object.entries(logistics ?? {}).map(([key, value]) => [key, value.trim()] as const).filter(([, value]) => value !== "");
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
 
 export function emptyDeliveryDraft(recipientName: string): DeliveryDraft {
   return { riderId: null, recipientName, country: "", town: "", physicalAddress: "", notes: "", fee: "", cost: "" };
@@ -36,7 +48,10 @@ export function CheckoutDeliveryModal({
   onSave,
   onRemove,
   onClose,
+  showLogistics = false,
 }: {
+  /** Also collect the delivery note's Logistic Details (an order request with "formDeliveryNote"). */
+  showLogistics?: boolean;
   initialDraft: DeliveryDraft;
   riders: MobileRider[];
   onRiderCreated: (rider: MobileRider) => void;
@@ -51,6 +66,12 @@ export function CheckoutDeliveryModal({
   function update(patch: Partial<DeliveryDraft>): void {
     setDraft((prev) => ({ ...prev, ...patch }));
   }
+
+  function updateLogistics(patch: Partial<DeliveryLogisticsDraft>): void {
+    setDraft((prev) => ({ ...prev, logistics: { ...emptyLogistics, ...prev.logistics, ...patch } }));
+  }
+  const logistics = draft.logistics ?? emptyLogistics;
+  const inputClass = "mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none";
 
   function handleSave(e: React.FormEvent): void {
     e.preventDefault();
@@ -172,6 +193,36 @@ export function CheckoutDeliveryModal({
               className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
             />
           </label>
+
+          {showLogistics && (
+            <div className="space-y-2 rounded-lg border border-navy/10 p-3">
+              <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Logistic details</p>
+              <label className="block">
+                <span className="text-[11px] font-semibold text-navy/50">Delivery Mode</span>
+                <input type="text" value={logistics.mode} onChange={(e) => updateLogistics({ mode: e.target.value })} placeholder="e.g. Company truck" className={inputClass} />
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="text-[11px] font-semibold text-navy/50">Vehicle No.</span>
+                  <input type="text" value={logistics.vehicleNo} onChange={(e) => updateLogistics({ vehicleNo: e.target.value.toUpperCase() })} placeholder="KDA 123A" className={inputClass} />
+                </label>
+                <label className="block">
+                  <span className="text-[11px] font-semibold text-navy/50">Driver Name</span>
+                  <input type="text" value={logistics.driverName} onChange={(e) => updateLogistics({ driverName: e.target.value })} className={inputClass} />
+                </label>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="text-[11px] font-semibold text-navy/50">Delivery Date</span>
+                  <input type="date" value={logistics.deliveryDate} onChange={(e) => updateLogistics({ deliveryDate: e.target.value })} className={inputClass} />
+                </label>
+                <label className="block">
+                  <span className="text-[11px] font-semibold text-navy/50">Time of Delivery</span>
+                  <input type="time" value={logistics.deliveryTime} onChange={(e) => updateLogistics({ deliveryTime: e.target.value })} className={inputClass} />
+                </label>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
