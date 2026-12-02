@@ -1576,6 +1576,8 @@ export type ExpenseListItem = {
   locationName: string;
   reference: string | null;
   description: string | null;
+  /** Who was paid (absent from an older server). */
+  serviceProvider?: string | null;
   status: string;
   currency: string;
   /** Raw ids — pre-fill the Edit Expense sheet. */
@@ -1601,6 +1603,8 @@ export type ExpenseInput = {
   storefrontId: string;
   reference: string | null;
   description: string | null;
+  /** Who was paid; required with custom profile feature "expenseServiceProvider". */
+  serviceProvider?: string | null;
 };
 
 export type StockMovementType =

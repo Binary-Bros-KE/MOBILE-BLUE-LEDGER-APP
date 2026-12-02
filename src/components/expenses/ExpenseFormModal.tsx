@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { centsToPriceText, priceTextToCents } from "@/lib/money";
 import type { ExpenseListItem, MobileExpenseCategory, MobileLocation, PaymentMethodOption } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
@@ -63,6 +65,9 @@ export function ExpenseFormModal({
   const paidBy = expense ? (expense.paidBy ?? "—") : viewerName;
   const [reference, setReference] = useState(expense?.reference ?? "");
   const [description, setDescription] = useState(expense?.description ?? "");
+  // Custom profile feature "expenseServiceProvider": who was paid ("Kenya Bus Service", "Uber", the shop).
+  const needsProvider = hasProfileFeature(useOrderApprovals().profiles, "expenseServiceProvider");
+  const [serviceProvider, setServiceProvider] = useState(expense?.serviceProvider ?? "");
   const [newCategoryName, setNewCategoryName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +105,7 @@ export function ExpenseFormModal({
     if (!paymentMethodId) return setError("Choose how it was paid.");
     if (!storefrontId) return setError("Choose the storefront.");
     if (method?.requiresReference && !reference.trim()) return setError(`${method.name} needs a reference.`);
+    if (needsProvider && !serviceProvider.trim()) return setError("Enter the service provider (who was paid).");
 
     const body = {
       expenseDate,
@@ -109,6 +115,7 @@ export function ExpenseFormModal({
       storefrontId,
       reference: reference.trim() || null,
       description: description.trim() || null,
+      serviceProvider: serviceProvider.trim() || null,
     };
     setSaving(true);
     setError(null);
@@ -214,6 +221,18 @@ export function ExpenseFormModal({
               </select>
             </SheetField>
           </div>
+
+          {needsProvider && (
+            <SheetField label="Service provider">
+              <input
+                value={serviceProvider}
+                onChange={(e) => setServiceProvider(e.target.value)}
+                placeholder="Who was paid, e.g. Kenya Bus Service, Uber, the shop"
+                maxLength={150}
+                className={sheetInputClass}
+              />
+            </SheetField>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <SheetField label={method?.requiresReference ? "Reference" : "Reference (optional)"}>

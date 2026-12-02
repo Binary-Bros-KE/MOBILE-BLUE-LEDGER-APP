@@ -17,6 +17,7 @@ export function ExpenseCard({ expense, onSelect }: { expense: ExpenseListItem; o
         </div>
         <p className="truncate text-xs text-navy/50">
           {new Date(expense.expenseDate).toLocaleDateString()}
+          {expense.serviceProvider ? ` · ${expense.serviceProvider}` : ""}
           {expense.description ? ` · ${expense.description}` : ""}
         </p>
         <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-bold text-blue">
