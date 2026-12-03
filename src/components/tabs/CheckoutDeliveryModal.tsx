@@ -58,7 +58,10 @@ export function CheckoutDeliveryModal({
   onClose,
   showLogistics = false,
   showOtherRiders = false,
+  detailsRequired = false,
 }: {
+  /** Customer contact and delivery mode are required (custom profile "orderDeliveryRequired"). */
+  detailsRequired?: boolean;
   /** Let more than one rider go out with it (custom profile feature "multipleRiders"). */
   showOtherRiders?: boolean;
   /** Also collect the delivery note's Logistic Details (an order request with "formDeliveryNote"). */
@@ -263,7 +266,7 @@ export function CheckoutDeliveryModal({
                 {recipientField}
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">
-                    <span className="text-[11px] font-semibold text-navy/50">Customer Contact</span>
+                    <span className="text-[11px] font-semibold text-navy/50">Customer Contact{detailsRequired ? " *" : ""}</span>
                     <input type="tel" value={logistics.customerPhone} onChange={(e) => updateLogistics({ customerPhone: e.target.value })} placeholder="07…" className={inputClass} />
                   </label>
                   <label className="block">
@@ -276,7 +279,7 @@ export function CheckoutDeliveryModal({
               <div className="space-y-2 rounded-lg border border-navy/10 p-3">
                 <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Logistic details</p>
                 <label className="block">
-                  <span className="text-[11px] font-semibold text-navy/50">Delivery Mode</span>
+                  <span className="text-[11px] font-semibold text-navy/50">Delivery Mode{detailsRequired ? " *" : ""}</span>
                   <input type="text" value={logistics.mode} onChange={(e) => updateLogistics({ mode: e.target.value })} placeholder="e.g. Company truck" className={inputClass} />
                 </label>
                 <div className="grid grid-cols-2 gap-2">

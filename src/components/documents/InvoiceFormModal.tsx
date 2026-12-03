@@ -375,6 +375,19 @@ export function InvoiceFormModal({
       setSubmitError("Choose the delivery date.");
       return;
     }
+    // Custom profile "orderDeliveryRequired": the delivery details the cashier knows now (SERVER checks too).
+    if (orderRequest && hasProfileFeature(businessProfiles, "orderDeliveryRequired")) {
+      const missing = [
+        !delivery?.recipientName.trim() && "recipient name",
+        !delivery?.physicalAddress.trim() && "delivery address",
+        !delivery?.logistics?.customerPhone.trim() && "customer phone",
+        !delivery?.logistics?.mode.trim() && "delivery mode",
+      ].filter(Boolean);
+      if (missing.length > 0) {
+        setSubmitError(`Add the delivery details first: ${missing.join(", ")}.`);
+        return;
+      }
+    }
     if (orderRequest && !paidLocked) {
       if (payMode === "pay_later" && !termDaysValid) {
         setSubmitError("Enter how many days the customer has to pay (1–365).");
@@ -1061,6 +1074,7 @@ export function InvoiceFormModal({
         <CheckoutDeliveryModal
           initialDraft={withCustomerContact(delivery ?? emptyDeliveryDraft(customerLabel))}
           showLogistics={formNote}
+          detailsRequired={requestMode && hasProfileFeature(businessProfiles, "orderDeliveryRequired")}
           showOtherRiders={multipleRiders}
           riders={riders}
           onRiderCreated={(rider) => setRiders((prev) => [...prev, rider])}
