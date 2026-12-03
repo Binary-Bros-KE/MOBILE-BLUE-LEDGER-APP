@@ -5,6 +5,9 @@ import type { SoftwarePhrases } from "./custom-profiles.js";
 export const SOFTWARE_PHRASES: SoftwarePhrases = {
   "exact": [
     "&apos;s account. An invoice is created and you collect payment later from the Customers tab.",
+    "../expenses/ExpenseFormModal",
+    "../expenses/PendingExpenses",
+    "/mobile/expenses",
     "/mobile/invoices",
     "Add delivery for this invoice",
     "Applied to the oldest invoices first.",
@@ -16,12 +19,17 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Confirm Invoice",
     "Convert to Invoice",
     "Converted to an invoice — find it in your Invoices list.",
+    "Could not load expenses.",
     "Could not load invoices.",
     "Could not load this invoice for editing.",
     "Create Invoice",
     "Credit note issued — stock is back and the invoice is updated.",
+    "Daily Expenses",
     "Each product line can take its stock from this storefront or straight from the Main Store (this storefront&apos;s earmarked stock first, then unallocated) — use the line&apos;s &quot;Stock from&quot; select.",
     "Edit Invoice",
+    "Expenses",
+    "Expenses + salaries paid — capital excluded",
+    "Expenses awaiting approval",
     "From Main Store",
     "Goes into the Main Store&apos;s unallocated stock.",
     "INVOICE",
@@ -38,7 +46,10 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Main Store orders need the admin &quot;Invoice stock from Main Store&quot; setting.",
     "Main Store ·",
     "Main Store:",
+    "My expenses waiting",
+    "Net Revenue − Total Expenses",
     "New Invoice",
+    "No expenses yet.",
     "No invoices have a payment recorded on this date.",
     "No invoices match your search.",
     "No invoices or payments yet.",
@@ -48,6 +59,8 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Open invoice",
     "Opens WhatsApp on this number with the message and a link to view/download the document.",
     "Optional notes for this invoice",
+    "Paid out (cash expenses)",
+    "Purchases (goods + shipping) paid to suppliers this period — not counted in Total Expenses",
     "Sales + invoice payments received",
     "Search for a customer to see every invoice they haven&apos;t fully paid off yet.",
     "Search invoice #, customer, or cashier...",
@@ -61,6 +74,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Takes this storefront&apos;s earmarked Main Store stock first, then unallocated stock.",
     "This ADDS to what they owe, it doesn&rsquo;t replace it. A &ldquo;Balance brought forward&rdquo; invoice: paid like any invoice, never counted as a sale. To correct a price on an order, edit that invoice instead.",
     "This quotation was for a walk-in — an invoice needs a customer to bill.",
+    "Total Expenses",
     "View",
     "View Delivery Note",
     "View all",
@@ -69,11 +83,32 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "View your business performance from anywhere.",
     "Why should this invoice be cancelled?",
     "and the invoice was cancelled",
+    "expenses",
     "invoice",
     "invoices",
     "view"
   ],
   "templates": [
+    [
+      "/mobile/expenses",
+      ""
+    ],
+    [
+      "/mobile/expenses/",
+      ""
+    ],
+    [
+      "/mobile/expenses/",
+      "/approve"
+    ],
+    [
+      "/mobile/expenses/",
+      "/archive"
+    ],
+    [
+      "/mobile/expenses/",
+      "/reject"
+    ],
     [
       "/mobile/invoices/",
       ""
