@@ -8,6 +8,7 @@ import type { MobileCustomerWithBalance } from "@/lib/types";
 import { BalanceHistoryModal } from "../customers/BalanceHistoryModal";
 import { CustomerDebtModal } from "../customers/CustomerDebtModal";
 import { CustomerEditModal } from "../customers/CustomerEditModal";
+import { StatementButton } from "../StatementButton";
 import { FilterChip } from "../FilterChip";
 import { QuickCreateCustomerModal } from "../QuickCreateCustomerModal";
 
@@ -78,6 +79,7 @@ export function CustomersTab({
           New
         </button>
       </div>
+      <div className="px-4 pt-3"><StatementButton /></div>
       {totalOwedCents > 0 && (
         <div className="flex items-center justify-between gap-2 px-4 pt-3">
           <FilterChip label="Owing" active={owingOnly} onClick={() => setOwingOnly((v) => !v)} />
