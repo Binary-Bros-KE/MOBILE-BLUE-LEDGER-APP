@@ -750,14 +750,8 @@ export function AfterSalesPanel({
         .includes(search.toLowerCase()),
   );
   return (
-    <section className="space-y-5 p-4 pb-10 text-[#17234e] sm:p-6">
+    <section className="space-y-3 p-4 pb-10 text-[#17234e] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">After Sales</h1>
-          <p className="mt-1 text-sm text-[#17234e]/60">
-            Customer repairs, from receipt to collection.
-          </p>
-        </div>
         <div className="flex gap-2">
           <button
             type="button"
@@ -784,7 +778,7 @@ export function AfterSalesPanel({
           )}
         </div>
       </div>
-      <div className="flex flex-col gap-1">
+      <div className="grid grid-cols-2 gap-2">
         {AFTER_SALES_STAGES.map((status) => (
           <button
             type="button"
