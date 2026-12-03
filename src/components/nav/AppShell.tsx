@@ -590,6 +590,7 @@ export function AppShell() {
               canCreate={can("expenses", "create")}
               canEdit={can("expenses", "edit")}
               canArchive={can("expenses", "delete")}
+              canApproveExpenses={can("approvals", "approve")}
               canCreateCategory={can("expense_categories", "create")}
               viewerIsSuperAdmin={session?.isSuperAdmin ?? false}
               viewerBranchId={session?.branchId ?? null}

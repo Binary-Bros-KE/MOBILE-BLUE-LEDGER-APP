@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Archive, Loader2, Pencil, X } from "lucide-react";
+import { Archive, CheckCircle2, Loader2, Pencil, X, XCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { ExpenseListItem } from "@/lib/types";
@@ -20,17 +20,44 @@ export function ExpenseDetailModal({
   onEdit,
   canArchive = false,
   onArchived,
+  canDecide = false,
+  onDecided,
 }: {
   expense: ExpenseListItem;
   onClose: () => void;
   onEdit?: () => void;
   canArchive?: boolean;
   onArchived?: () => void;
+  /** Custom profile "expenseApprovals": Approve / Reject an expense still waiting (Approvals → Approve,
+   * SERVER checks it again), the same decision the Approvals tab makes. */
+  canDecide?: boolean;
+  onDecided?: () => void;
 }) {
   const money = (cents: number) => formatCents(cents, expense.currency);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [deciding, setDeciding] = useState(false);
+  const waiting = canDecide && expense.status === "active" && expense.approvalStatus === "pending";
+
+  async function decide(approve: boolean): Promise<void> {
+    if (!approve && !reason.trim()) {
+      setActionError("Give a reason for rejecting it.");
+      return;
+    }
+    setDeciding(true);
+    setActionError(null);
+    try {
+      if (approve) await api.approveExpense(expense.id);
+      else await api.rejectExpense(expense.id, reason.trim());
+      onDecided?.();
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "That didn't go through.");
+      setDeciding(false);
+    }
+  }
 
   async function handleArchive(): Promise<void> {
     if (!confirmArchive) {
@@ -92,6 +119,44 @@ export function ExpenseDetailModal({
           <div className="my-3 border-t border-dashed border-navy/15" />
           <Row label="Amount" value={money(expense.amountCents)} strong />
         </div>
+
+        {waiting && (
+          <div className="mt-3 space-y-2">
+            {rejecting && (
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Reason for rejecting"
+                className="w-full rounded-lg border border-navy/15 px-3 py-2.5 text-sm text-navy focus:border-blue focus:outline-none"
+              />
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={deciding}
+                onClick={() => (rejecting ? void decide(false) : setRejecting(true))}
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-red/40 py-2.5 text-xs font-bold text-red disabled:opacity-50"
+              >
+                <XCircle className="size-3.5" aria-hidden="true" />
+                {rejecting ? "Confirm reject" : "Reject"}
+              </button>
+              <button
+                type="button"
+                disabled={deciding || rejecting}
+                onClick={() => void decide(true)}
+                className="flex items-center justify-center gap-1.5 rounded-lg bg-green py-2.5 text-xs font-bold text-white disabled:opacity-50"
+              >
+                {deciding ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="size-3.5" aria-hidden="true" />}
+                Approve
+              </button>
+            </div>
+          </div>
+        )}
+
+        {actionError && !(onEdit || canArchive) && (
+          <p className="mt-3 rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{actionError}</p>
+        )}
 
         {(onEdit || canArchive) && (
           <div className="mt-3 space-y-2">

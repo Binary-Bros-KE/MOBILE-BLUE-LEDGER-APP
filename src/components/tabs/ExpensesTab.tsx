@@ -19,6 +19,7 @@ export function ExpensesTab({
   canCreate,
   canEdit,
   canArchive,
+  canApproveExpenses = false,
   canCreateCategory,
   viewerIsSuperAdmin,
   viewerBranchId,
@@ -27,6 +28,8 @@ export function ExpensesTab({
   canCreate: boolean;
   canEdit: boolean;
   canArchive: boolean;
+  /** Approvals → Approve (or Super Admin): Approve / Reject a waiting expense here too. */
+  canApproveExpenses?: boolean;
   canCreateCategory: boolean;
   viewerIsSuperAdmin: boolean;
   viewerBranchId: string | null;
@@ -139,6 +142,11 @@ export function ExpensesTab({
           }
           canArchive={canArchive && canManage(selectedExpense)}
           onArchived={() => {
+            setSelectedExpense(null);
+            loadExpenses();
+          }}
+          canDecide={canApproveExpenses}
+          onDecided={() => {
             setSelectedExpense(null);
             loadExpenses();
           }}
