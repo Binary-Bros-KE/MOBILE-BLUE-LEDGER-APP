@@ -42,13 +42,13 @@ export const PERMISSION_MODULES = [
   {
     key: "order_requests",
     label: "Order Requests",
-    actions: ["view", "create", "edit", "approve"],
+    actions: ["view", "create", "edit", "approve", "complete"],
     profileFeature: "orderApprovals",
   },
   {
     key: "order_fulfilment",
     label: "Order Fulfilment",
-    actions: ["view", "edit"],
+    actions: ["view", "edit", "deliver"],
     profileFeature: "orderApprovals",
   },
   {
@@ -153,6 +153,9 @@ export const PERMISSION_ACTION_LABELS: Record<string, string> = {
   delete: "Delete",
   approve: "Approve",
   export: "Export",
+  // Customer Order Requests only: the last two steps of the orders someone placed.
+  complete: "Complete",
+  deliver: "Deliver",
 };
 
 export type PermissionsMap = Record<string, string[]>;
