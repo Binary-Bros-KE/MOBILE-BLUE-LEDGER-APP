@@ -59,7 +59,7 @@ const STATUS_STYLE: Record<OrderRequestStatus, { pill: string; bar: string; circ
   delivered: { pill: "border-purple-600 bg-purple-600/10 text-purple-700", bar: "border-l-purple-600", circle: "bg-purple-600", icon: PackageCheck },
   completed: { pill: "border-navy/30 bg-navy/5 text-navy/60", bar: "border-l-navy/30", circle: "bg-navy/40", icon: CheckCircle2 },
   rejected: { pill: "border-red bg-red/10 text-red", bar: "border-l-red", circle: "bg-red", icon: XCircle },
-  cancelled: { pill: "border-navy/60 bg-navy/10 text-navy", bar: "border-l-navy", circle: "bg-navy", icon: XCircle },
+  cancelled: { pill: "border-red-900 bg-red-900/10 text-red-900", bar: "border-l-red-900", circle: "bg-red-900", icon: XCircle },
 };
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
@@ -348,7 +348,7 @@ export function OrderRequestsTab({
               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <StatusPill status={order.status} />
                 {order.invoiceNumber && <span className="min-w-0 text-[11px] font-bold break-all text-navy/60">{order.invoiceNumber}</span>}
-                {order.invoiceCancelled && <span className="text-[11px] font-bold text-red">Invoice cancelled</span>}
+                {order.invoiceCancelled && order.status !== "cancelled" && <span className="text-[11px] font-bold text-red">Invoice cancelled</span>}
               </div>
             </div>
           </button>
@@ -531,7 +531,7 @@ function OrderRequestSheet({
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusPill status={order.status} />
             {order.edited && <span className="rounded-full bg-blue/10 px-1.5 py-0.5 text-[10px] font-bold text-blue">Changed before approval</span>}
-            {order.invoiceCancelled && <span className="rounded-full bg-red/10 px-1.5 py-0.5 text-[10px] font-bold text-red">Invoice cancelled</span>}
+            {order.invoiceCancelled && order.status !== "cancelled" && <span className="rounded-full bg-red/10 px-1.5 py-0.5 text-[10px] font-bold text-red">Invoice cancelled</span>}
           </div>
 
           {order.status === "pending" && order.stockProblem && (
