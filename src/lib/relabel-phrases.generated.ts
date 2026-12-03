@@ -6,7 +6,6 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
   "exact": [
     "&apos;s account. An invoice is created and you collect payment later from the Customers tab.",
     "/mobile/invoices",
-    "A &ldquo;Balance brought forward&rdquo; invoice: it counts in what they owe and is paid like any invoice, but is never counted as a sale.",
     "Add delivery for this invoice",
     "Applied to the oldest invoices first.",
     "Approve? This creates the invoice. Stock is taken when the goods are dispatched.",
@@ -21,7 +20,6 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Could not load this invoice for editing.",
     "Create Invoice",
     "Credit note issued — stock is back and the invoice is updated.",
-    "Duplicate created — find it in your Invoices list.",
     "Each product line can take its stock from this storefront or straight from the Main Store (this storefront&apos;s earmarked stock first, then unallocated) — use the line&apos;s &quot;Stock from&quot; select.",
     "Edit Invoice",
     "From Main Store",
@@ -49,6 +47,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "No outstanding invoices",
     "Only sales and invoices made in this app (e.g. by salesmen on their phones).",
     "Open invoice",
+    "Opens WhatsApp on this number with the message and a link to view/download the document.",
     "Optional notes for this invoice",
     "Sales + invoice payments received",
     "Search for a customer to see every invoice they haven&apos;t fully paid off yet.",
@@ -61,11 +60,19 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Supplier's invoice number",
     "Taken straight from the Main Store — this storefront&apos;s earmarked stock first, then unallocated. No transfer needed.",
     "Takes this storefront&apos;s earmarked Main Store stock first, then unallocated stock.",
+    "This ADDS to what they owe, it doesn&rsquo;t replace it. A &ldquo;Balance brought forward&rdquo; invoice: paid like any invoice, never counted as a sale. To correct a price on an order, edit that invoice instead.",
     "This quotation was for a walk-in — an invoice needs a customer to bill.",
+    "View",
+    "View Delivery Note",
+    "View all",
+    "View order",
+    "View photo",
+    "View your business performance from anywhere.",
     "Why should this invoice be cancelled?",
     "and the invoice was cancelled",
     "invoice",
-    "invoices"
+    "invoices",
+    "view"
   ],
   "templates": [
     [
@@ -75,10 +82,6 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     [
       "/mobile/invoices/",
       "/cancel"
-    ],
-    [
-      "/mobile/invoices/",
-      "/duplicate"
     ],
     [
       "/mobile/invoices/",

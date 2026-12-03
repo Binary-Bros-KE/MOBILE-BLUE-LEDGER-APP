@@ -64,7 +64,7 @@ export function CustomerDebtModal({
 
   async function saveAdjustment(): Promise<void> {
     const amountCents = priceTextToCents(adjustAmount);
-    if (amountCents === null || amountCents <= 0) return setError("Enter the amount the customer owes.");
+    if (amountCents === null || amountCents <= 0) return setError("Enter the amount to add.");
     if (!adjustDate) return setError("Pick the date.");
     setSaving(true);
     setError(null);
@@ -267,7 +267,7 @@ export function CustomerDebtModal({
           {adjusting && (
             <div className="space-y-2 rounded-lg border border-navy/10 bg-cream-dark/40 p-3">
               <p className="text-xs font-bold text-navy">Add to what {customer.name} owes</p>
-              <SheetField label="Amount owed *">
+              <SheetField label="Amount to add *">
                 <input value={adjustAmount} onChange={(e) => setAdjustAmount(e.target.value)} inputMode="decimal" placeholder="e.g. 50000" className={sheetInputClass} />
               </SheetField>
               <SheetField label="As of *">
@@ -276,7 +276,23 @@ export function CustomerDebtModal({
               <SheetField label="Note">
                 <input value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} className={sheetInputClass} />
               </SheetField>
-              <p className="text-[11px] text-navy/50">A &ldquo;Balance brought forward&rdquo; invoice: it counts in what they owe and is paid like any invoice, but is never counted as a sale.</p>
+              {debt && (
+                <div className="rounded-lg border border-navy/10 bg-white px-3 py-2 text-xs font-semibold text-navy">
+                  <div className="flex justify-between">
+                    <span className="text-navy/50">Balance now</span>
+                    <span>{money(debt.totalDueCents)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-navy/50">Adding</span>
+                    <span>+ {money(Math.max(0, priceTextToCents(adjustAmount) ?? 0))}</span>
+                  </div>
+                  <div className="mt-1 flex justify-between border-t border-navy/10 pt-1 text-sm font-bold">
+                    <span>New balance</span>
+                    <span>{money(debt.totalDueCents + Math.max(0, priceTextToCents(adjustAmount) ?? 0))}</span>
+                  </div>
+                </div>
+              )}
+              <p className="text-[11px] text-navy/50">This ADDS to what they owe, it doesn&rsquo;t replace it. A &ldquo;Balance brought forward&rdquo; invoice: paid like any invoice, never counted as a sale. To correct a price on an order, edit that invoice instead.</p>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setAdjusting(false)} className="rounded-lg border border-navy/15 py-2 text-xs font-bold text-navy">
                   Cancel

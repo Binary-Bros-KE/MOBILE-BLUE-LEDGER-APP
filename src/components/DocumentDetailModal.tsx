@@ -4,7 +4,7 @@ import { paymentDeadline } from "@/lib/payment-deadline";
 import { usePaymentDay } from "@/lib/use-payment-day";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Ban, Copy, Download, Loader2, Package, Printer, Settings2, Share2, Trash2, Undo2, X } from "lucide-react";
+import { Ban, Download, Loader2, Package, Printer, Settings2, Share2, Trash2, Undo2, X } from "lucide-react";
 import { api, ApiError, getShareDownloadUrl } from "@/lib/api";
 import { useOrderApprovals } from "@/lib/order-approvals";
 import { hasProfileFeature } from "@/lib/custom-profiles";
@@ -106,7 +106,7 @@ export function DocumentDetailModal({
   autoPrint?: boolean;
 }) {
   usePaymentDay();
-  // Customer Order Requests: someone who must place a request can't Duplicate or Convert to Invoice.
+  // Customer Order Requests: someone who must place a request can't Convert to Invoice.
   const { directInvoicing, enabled: orderApprovals, profiles } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
   // Custom profile feature "plainOrderDocuments": every invoice and quotation is plain, never offered.
@@ -313,14 +313,6 @@ export function DocumentDetailModal({
       setPaymentReference("");
       setFormVerifications({});
       reload();
-    });
-  }
-
-  async function handleDuplicate(): Promise<void> {
-    await runAction("duplicate", async () => {
-      const result = await api.duplicateInvoice(saleId);
-      setNotice("Duplicate created — find it in your Invoices list.");
-      void result;
     });
   }
 
@@ -814,18 +806,7 @@ export function DocumentDetailModal({
                     Edit Invoice
                   </button>
                 )}
-                <div className="grid grid-cols-2 gap-2">
-                  {directInvoicing && (
-                  <button
-                    type="button"
-                    onClick={() => void handleDuplicate()}
-                    disabled={busyAction === "duplicate"}
-                    className="flex items-center justify-center gap-1.5 rounded-lg border border-navy/15 bg-white py-2.5 text-xs font-bold text-navy disabled:opacity-50"
-                  >
-                    {busyAction === "duplicate" ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Copy className="size-3.5" aria-hidden="true" />}
-                    Duplicate
-                  </button>
-                  )}
+                <div className="grid gap-2">
                   {canApprove ? (
                     !confirmCancel ? (
                       <button

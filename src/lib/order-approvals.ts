@@ -6,7 +6,7 @@ import { hasProfileFeature } from "./custom-profiles";
  * signed-in employee may do about it — set once by AppShell from /mobile/me, read anywhere with
  * useOrderApprovals(). With it on, only someone who can approve requests creates or changes an
  * invoice directly (SERVER enforces the same in assertMayInvoiceDirectly); everyone else's "New
- * Invoice" places a request, and direct-invoice buttons (Edit, Duplicate, Convert to Invoice, Put on
+ * Invoice" places a request, and direct-invoice buttons (Edit, Convert to Invoice, Put on
  * Account) are hidden from them.
  */
 export type OrderApprovalsState = {

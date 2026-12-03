@@ -367,7 +367,6 @@ export const api = {
     request<DocumentIdResult>(`/mobile/invoices/${id}/payments`, { method: "POST", body: JSON.stringify(body) }),
   markInvoicePaid: (id: string, body: MarkPaidRequest) =>
     request<DocumentIdResult>(`/mobile/invoices/${id}/mark-paid`, { method: "POST", body: JSON.stringify(body) }),
-  duplicateInvoice: (id: string) => request<DocumentIdResult>(`/mobile/invoices/${id}/duplicate`, { method: "POST" }),
   cancelInvoice: (id: string, reason?: string) =>
     request<DocumentIdResult>(`/mobile/invoices/${id}/cancel`, { method: "POST", body: JSON.stringify({ reason }) }),
   requestInvoiceCancellation: (id: string, body: { reason: string; notes?: string }) =>
