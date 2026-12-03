@@ -117,7 +117,6 @@ export function ReceiptApprovals({
                 {open.rejectReason ? ` · ${open.rejectReason}` : ""}
               </p>
             )}
-            {open.status === "pending" && !open.actions.approve && <p className="text-[11px] text-navy/60">No stock has moved yet: a Super Admin approves it first.</p>}
             {rejecting && (
               <SheetField label="Reason for rejecting">
                 <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className={sheetInputClass} placeholder="e.g. Wrong quantity counted" />

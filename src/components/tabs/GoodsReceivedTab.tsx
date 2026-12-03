@@ -221,7 +221,7 @@ export function GoodsReceivedTab({
           forApproval={forApproval}
           onSent={(request) => {
             setCreating(false);
-            setNotice(`${request.requestNumber} sent for approval — no stock moves until a Super Admin approves it.`);
+            setNotice(`${request.requestNumber} sent for approval`);
             void loadRequests();
           }}
           onClose={() => setCreating(false)}
