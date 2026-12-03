@@ -1017,6 +1017,8 @@ export type StockValueReport = {
     costValueCents: number;
     retailValueCents: number;
   }>;
+  /** Highest value at selling price first (top 15). */
+  topProductsAtSelling?: StockValueReport["topProducts"];
 };
 
 export type ProductPerformanceReport = {

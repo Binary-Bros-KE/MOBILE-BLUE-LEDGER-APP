@@ -8,6 +8,8 @@ import { formatCents } from "@/lib/money";
 import { timezoneOffsetMinutes } from "@/lib/period";
 import type { MobileLocation, ProductPerformanceReport, StockValueReport } from "@/lib/types";
 import { FilterChip } from "../FilterChip";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { DropshipPricesSection } from "../reports/DropshipPricesSection";
 
 type View = "stock" | "products" | "prices";
@@ -37,7 +39,8 @@ const PRESETS: Array<{ key: Preset; label: string }> = [
 ];
 
 /**
- * Stock Value (what's sitting on the shelves, at cost and at selling price, per location) and
+ * Stock Value (what's sitting on the shelves, at cost and at selling price, per location; selling
+ * price only with custom profile feature "sellingValueOnly") and
  * Products (best sellers by units/revenue/profit, and slow movers) — the two DESKTOP reports the
  * Dashboard's Sales Report doesn't cover, with the same definitions (see SERVER's
  * mobile-reports-service.ts). reports.view; a branch-scoped employee only sees their own storefront.
@@ -55,6 +58,8 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
   const [error, setError] = useState<string | null>(null);
   const [hasDropship, setHasDropship] = useState(false);
   const range = useMemo(() => rangeFor(preset), [preset]);
+  // Custom profile feature "sellingValueOnly": no buying prices, so no cost or margin figures.
+  const sellingOnly = hasProfileFeature(useOrderApprovals().profiles, "sellingValueOnly");
 
   // Only a dropshipping store gets the Supplier Prices view — the report says whether it has suppliers.
   useEffect(() => {
@@ -155,12 +160,12 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
       {view === "stock" && stock && (
         <>
           <section className="grid grid-cols-2 gap-2">
-            <Tile label="Stock at cost" value={formatCents(stock.costValueCents, stock.currency)} />
+            {!sellingOnly && <Tile label="Stock at cost" value={formatCents(stock.costValueCents, stock.currency)} />}
             <Tile label="At selling price" value={formatCents(stock.retailValueCents, stock.currency)} />
             <Tile label="Products in stock" value={stock.productsInStock.toLocaleString()} />
             <Tile label="Out of stock" value={stock.productsOutOfStock.toLocaleString()} />
             <Tile label="Units on hand" value={stock.totalUnits.toLocaleString()} />
-            <Tile label="Potential margin" value={formatCents(stock.retailValueCents - stock.costValueCents, stock.currency)} />
+            {!sellingOnly && <Tile label="Potential margin" value={formatCents(stock.retailValueCents - stock.costValueCents, stock.currency)} />}
           </section>
 
           <section className="rounded-lg bg-white p-4 shadow-sm">
@@ -170,11 +175,11 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
                 <div key={l.locationId} className="py-2">
                   <div className="flex justify-between gap-2 text-sm">
                     <span className="font-bold text-navy">{l.locationName}</span>
-                    <span className="font-bold text-navy">{formatCents(l.costValueCents, stock.currency)}</span>
+                    <span className="font-bold text-navy">{formatCents(sellingOnly ? l.retailValueCents : l.costValueCents, stock.currency)}</span>
                   </div>
                   <div className="flex justify-between gap-2 text-[11px] text-navy/50">
                     <span>{l.isMainStore ? "Main Store · " : ""}at selling price</span>
-                    <span className="font-semibold">{formatCents(l.retailValueCents, stock.currency)}</span>
+                    {!sellingOnly && <span className="font-semibold">{formatCents(l.retailValueCents, stock.currency)}</span>}
                   </div>
                   <p className="text-[11px] text-navy/50">
                     {l.totalUnits.toLocaleString()} units · {l.productCount} products
@@ -186,6 +191,7 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
             </div>
           </section>
 
+          {!sellingOnly && (
           <section className="rounded-lg bg-white p-4 shadow-sm">
             <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Top 15 by stock value</p>
             <p className="mb-2 text-[11px] text-navy/40">The products holding the most money — units on hand × buying price.</p>
@@ -200,13 +206,37 @@ export function ReportsTab({ viewerIsSuperAdmin }: { viewerIsSuperAdmin: boolean
               ))}
             </div>
           </section>
+          )}
+
+          {stock.topProductsAtSelling && (
+            <section className="rounded-lg bg-white p-4 shadow-sm">
+              <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Top 15 by value at selling price</p>
+              <p className="mb-2 text-[11px] text-navy/40">What the stock on hand would sell for — units on hand × selling price.</p>
+              <div className="space-y-1.5">
+                {stock.topProductsAtSelling.map((p) => (
+                  <div key={p.productId} className="flex justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate text-navy/70">
+                      {p.name} <span className="text-xs text-navy/40">{p.unitsLabel}</span>
+                    </span>
+                    <span className="flex-none font-semibold text-navy">{formatCents(p.retailValueCents, stock.currency)}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           <ExportButton
             onClick={() =>
               void exportCsv(
                 `stock-value-${localDate()}.csv`,
-                ["Location", "Units", "Products", "Value at cost", "Value at selling price", "Low stock", "Out of stock"],
-                stock.locations.map((l) => [l.locationName, l.totalUnits, l.productCount, centsForCsv(l.costValueCents), centsForCsv(l.retailValueCents), l.lowStockCount, l.outOfStockCount]),
+                sellingOnly
+                  ? ["Location", "Units", "Products", "Value at selling price", "Low stock", "Out of stock"]
+                  : ["Location", "Units", "Products", "Value at cost", "Value at selling price", "Low stock", "Out of stock"],
+                stock.locations.map((l) =>
+                  sellingOnly
+                    ? [l.locationName, l.totalUnits, l.productCount, centsForCsv(l.retailValueCents), l.lowStockCount, l.outOfStockCount]
+                    : [l.locationName, l.totalUnits, l.productCount, centsForCsv(l.costValueCents), centsForCsv(l.retailValueCents), l.lowStockCount, l.outOfStockCount],
+                ),
               )
             }
           />
