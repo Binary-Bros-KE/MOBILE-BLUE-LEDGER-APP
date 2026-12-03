@@ -2092,6 +2092,9 @@ export type OrderDeliveryProof = {
 };
 
 export type OrderRequestListItem = {
+  /** Saved deadline and live invoice state for payment countdowns. */
+  dueDate?: string | null;
+  invoicePaymentStatus?: string | null;
   id: string;
   requestNumber: string;
   status: OrderRequestStatus;

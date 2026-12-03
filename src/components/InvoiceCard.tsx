@@ -1,6 +1,7 @@
 "use client";
 
-import { overdueLabel } from "@/lib/overdue";
+import { paymentDeadline } from "@/lib/payment-deadline";
+import { usePaymentDay } from "@/lib/use-payment-day";
 import { FileText, Store, User } from "lucide-react";
 import { formatCents } from "@/lib/money";
 import type { InvoiceListItem } from "@/lib/types";
@@ -20,7 +21,9 @@ function formatStatus(status: string): string {
 /** Same "good info at a glance" job as SaleCard, but an invoice's most actionable fact is its status
  * and balance, not just its total — so those get top-right billing instead of a delivery pill. */
 export function InvoiceCard({ invoice, onSelect }: { invoice: InvoiceListItem; onSelect: () => void }) {
-  const statusTone = STATUS_TONE[invoice.paymentStatus] ?? "border-navy/30 text-navy/50";
+  usePaymentDay();
+  const deadline = !["paid","cancelled"].includes(invoice.paymentStatus) ? paymentDeadline(invoice.dueDate) : null;
+  const statusTone = deadline ? deadline.overdue ? "border-red bg-red text-white" : "border-blue bg-blue text-white" : STATUS_TONE[invoice.paymentStatus] ?? "border-navy/30 text-navy/50";
 
   return (
     <button type="button" onClick={onSelect} className="flex w-full flex-col gap-2 rounded-lg bg-white p-4 text-left shadow-sm">
@@ -48,8 +51,8 @@ export function InvoiceCard({ invoice, onSelect }: { invoice: InvoiceListItem; o
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-1.5 pl-14">
-        <span className={`rounded-full border border-dashed px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${statusTone}`}>
-          {invoice.paymentStatus === "overdue" && invoice.dueDate ? overdueLabel(invoice.dueDate) : formatStatus(invoice.paymentStatus)}
+        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${statusTone}`}>
+          {deadline?.label ?? formatStatus(invoice.paymentStatus)}
         </span>
         {invoice.balanceDueCents > 0 && (
           <span className="text-[10px] font-bold text-red">{formatCents(invoice.balanceDueCents, invoice.currency)} due</span>

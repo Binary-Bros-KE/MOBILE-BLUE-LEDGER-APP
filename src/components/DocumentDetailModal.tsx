@@ -1,6 +1,7 @@
 "use client";
 
-import { overdueLabel } from "@/lib/overdue";
+import { paymentDeadline } from "@/lib/payment-deadline";
+import { usePaymentDay } from "@/lib/use-payment-day";
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Ban, Copy, Download, Loader2, Package, Printer, Settings2, Share2, Trash2, Undo2, X } from "lucide-react";
@@ -104,6 +105,7 @@ export function DocumentDetailModal({
    * this phone has a receipt printer set up with "print every sale" on. */
   autoPrint?: boolean;
 }) {
+  usePaymentDay();
   // Customer Order Requests: someone who must place a request can't Duplicate or Convert to Invoice.
   const { directInvoicing, enabled: orderApprovals, profiles } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
@@ -456,7 +458,8 @@ export function DocumentDetailModal({
   const documentLabel = doc ? `${KIND_LABEL[doc.documentKind]} ${doc.documentNumber ?? ""}`.trim() : "Document";
   const money = (cents: number | null) => (doc && cents !== null ? formatCents(cents, doc.currency) : "-");
   const statusValue = doc?.quotationStatus ?? doc?.paymentStatus ?? null;
-  const statusTone = statusValue ? (STATUS_TONE[statusValue] ?? "border-navy/30 text-navy/50") : null;
+  const deadline = doc?.documentKind === "invoice" && statusValue && !["paid","cancelled"].includes(statusValue) ? paymentDeadline(doc.dueDate) : null;
+  const statusTone = deadline ? deadline.overdue ? "border-red bg-red text-white" : "border-blue bg-blue text-white" : statusValue ? (STATUS_TONE[statusValue] ?? "border-navy/30 text-navy/50") : null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-deep/60 sm:items-center" onClick={onClose}>
@@ -473,8 +476,8 @@ export function DocumentDetailModal({
             <div className="flex items-center gap-2">
               <p className="font-display text-lg text-navy">{documentLabel}</p>
               {statusValue && statusTone && (
-                <span className={`rounded-full border border-dashed px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${statusTone}`}>
-                  {statusValue === "overdue" && doc?.dueDate ? overdueLabel(doc.dueDate) : formatStatus(statusValue)}
+                <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${statusTone}`}>
+                  {deadline?.label ?? formatStatus(statusValue)}
                 </span>
               )}
             </div>

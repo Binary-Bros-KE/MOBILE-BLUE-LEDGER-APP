@@ -1,4 +1,6 @@
 "use client";
+import { paymentDeadline } from "@/lib/payment-deadline";
+import { usePaymentDay } from "@/lib/use-payment-day";
 import { orderNeedsAttention as needsMe } from "@/lib/order-request-attention";
 
 import { PaymentDateFilter } from "../PaymentDateFilter";
@@ -91,17 +93,20 @@ function when(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-/** "PAID · MPESA" or "Pay within 14 days" — at a glance on cards and the sheet. */
+/** Paid indicator or live payment deadline, shared by cards and the detail sheet. */
 function PaymentLine({ order }: { order: OrderRequestListItem }) {
+  usePaymentDay();
   if (!order.payment) return null;
-  const paid = order.payment.kind === "cash_before_delivery";
+  const prepaid = order.payment.kind === "cash_before_delivery";
+  const paid = prepaid || order.invoicePaymentStatus === "paid";
+  if (!prepaid && (order.invoiceCancelled || order.status === "cancelled" || order.status === "rejected")) return null;
+  const fallback = new Date(order.requestedAt);
+  if (order.payment.kind === "pay_later") fallback.setDate(fallback.getDate() + order.payment.days);
+  const deadline = !paid ? paymentDeadline(order.dueDate ?? (Number.isFinite(fallback.getTime()) ? fallback.toISOString() : null)) : null;
   const Icon = paid ? CheckCircle2 : Clock;
-  return (
-    <span className={"my-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-dotted bg-transparent px-2.5 py-1 text-xs font-bold " + (paid ? "border-green text-green" : "border-navy/50 text-navy/70")}>
-      <Icon className="size-3.5 flex-none" aria-hidden="true" />
-      <span>{order.payment.kind === "cash_before_delivery" ? "PAID · " + order.payment.methodName.toUpperCase().replace(/M-PESA/g, "MPESA") : "Pay within " + order.payment.days + " days"}</span>
-    </span>
-  );
+  const tone = paid ? "border-green text-green bg-transparent" : deadline?.overdue ? "border-red bg-red text-white" : "border-blue bg-blue text-white";
+  const label = order.payment.kind === "cash_before_delivery" ? "PAID \u00b7 " + order.payment.methodName.toUpperCase().replace(/M-PESA/g, "MPESA") : paid ? "PAID" : deadline?.label ?? "Pay later";
+  return <span className={"my-1 inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold " + tone}><Icon className="size-3.5 flex-none" aria-hidden="true" /><span>{label}</span></span>;
 }
 
 function OrderStatusIcon({ status }: { status: OrderRequestStatus }) {
