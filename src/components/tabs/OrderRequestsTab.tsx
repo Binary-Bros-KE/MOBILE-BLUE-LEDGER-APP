@@ -37,7 +37,7 @@ import { DeliveryProofsSection } from "./DeliveryProofsSection";
  * reloaded. Push notifications open an order here directly (`openOrderId`).
  */
 
-type Filter = "mine" | OrderRequestStatus | "all";
+type Filter = "mine" | OrderRequestStatus | "all" | "today";
 
 const STATUS_LABEL: Record<OrderRequestStatus, string> = {
   pending: "New · awaiting approval",
@@ -64,6 +64,7 @@ const STATUS_STYLE: Record<OrderRequestStatus, { pill: string; bar: string; circ
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: "all", label: "All" },
+  { key: "today", label: "Today" },
   { key: "mine", label: "Needs me" },
   { key: "pending", label: "Pending" },
   { key: "approved", label: "To dispatch" },
@@ -170,6 +171,7 @@ export function OrderRequestsTab({
   /** Something changed — AppShell refreshes the menu badge. */
   onChanged: () => void;
 }) {
+  usePaymentDay();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [paymentDateSelection, setPaymentDateSelection] = useState(initialPaymentDateSelection);
   const paymentToday = localDateKey();
@@ -237,9 +239,9 @@ export function OrderRequestsTab({
 
   const visible = useMemo(() => {
     if (!orders) return null;
-    const list = filter === "all" ? orders : filter === "mine" ? orders.filter(needsMe) : orders.filter((order) => order.status === filter);
+    const list = filter === "all" ? orders : filter === "today" ? orders.filter((order) => localDateKey(new Date(order.requestedAt)) === paymentToday) : filter === "mine" ? orders.filter(needsMe) : orders.filter((order) => order.status === filter);
     return [...list].sort(byStage);
-  }, [orders, filter]);
+  }, [orders, filter, paymentToday]);
 
   const earlierDocuments = useMemo(() => {
     if (!invoices || !orders) return [];
@@ -312,7 +314,7 @@ export function OrderRequestsTab({
         {error && <div className="rounded border border-red/30 bg-red/10 px-4 py-3 text-sm font-semibold text-red">{error}</div>}
         {!orders && !error && <p className="py-10 text-center text-sm text-navy/50">Loading…</p>}
         {visible && visible.length === 0 && (
-          <p className="py-10 text-center text-sm text-navy/50">{filter === "mine" ? "Nothing is waiting for you." : "No order requests here."}</p>
+          <p className="py-10 text-center text-sm text-navy/50">{filter === "mine" ? "Nothing is waiting for you." : filter === "today" ? "No orders placed today." : "No order requests here."}</p>
         )}
         {visible?.map((order) => (
           <button
