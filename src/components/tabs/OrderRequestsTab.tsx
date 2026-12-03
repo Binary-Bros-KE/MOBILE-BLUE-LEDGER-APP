@@ -29,7 +29,7 @@ import { DeliveryProofsSection } from "./DeliveryProofsSection";
 /**
  * Customer Order Requests (custom profile "orderApprovals"; SERVER order-request-service.ts):
  *
- *   placed → awaiting approval → approved (invoice made, stock deducted) → released with a delivery
+ *   placed → awaiting approval → approved (invoice made) → released with a delivery (stock taken)
  *   note → delivered → completed;  or rejected with a reason.
  *
  * Every button shown is one SERVER said this employee may press right now (`actions`), and SERVER
@@ -679,7 +679,7 @@ function OrderRequestSheet({
             {order.actions.approve &&
               (confirming === "approve" ? (
                 <ConfirmRow
-                  text="Approve? This creates the invoice and deducts the stock now."
+                  text="Approve? This creates the invoice. Stock is taken when the goods are dispatched."
                   confirmLabel="Approve"
                   busy={busy === "approve"}
                   onConfirm={() => void run("approve", () => api.approveOrderRequest(order.id))}

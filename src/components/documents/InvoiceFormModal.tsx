@@ -504,7 +504,7 @@ export function InvoiceFormModal({
               {orderRequest ? (editId ? "Edit Order Request" : "New Order Request") : editId ? "Edit Invoice" : "New Invoice"}
             </p>
             {locationName && <p className="text-xs text-navy/50">Billed from {locationName}</p>}
-            {orderRequest && !editId && <p className="text-xs text-navy/50">Nothing is deducted until it&apos;s approved.</p>}
+            {orderRequest && !editId && <p className="text-xs text-navy/50">No stock is taken until the goods are dispatched.</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 flex-none place-items-center rounded-full text-navy/40 hover:bg-cream-dark hover:text-navy">
             <X className="size-4" aria-hidden="true" />
