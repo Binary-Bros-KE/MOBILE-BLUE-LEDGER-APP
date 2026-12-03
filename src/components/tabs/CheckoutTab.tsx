@@ -692,14 +692,14 @@ export function CheckoutTab({
                 line.minimumPriceCents !== null &&
                 effectiveUnitPriceCents(line) < line.minimumPriceCents;
               const naturalPriceCents = naturalUnitPriceCents(line);
-              const wholesaleActive = naturalPriceCents !== line.unitPriceCents;
+              const wholesaleActive = !line.priceOverride.trim() && naturalPriceCents !== line.unitPriceCents;
               return (
                 <div key={line.lineId} className="rounded-lg border border-navy/10 bg-white p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-bold text-navy">{line.name}</p>
                       <p className="text-[11px] text-navy/50">
-                        @ {formatCents(linePriceInSaleUnitCents(line, naturalPriceCents), currency)}
+                        @ {formatCents(linePriceInSaleUnitCents(line, effectiveUnitPriceCents(line)), currency)}
                         {line.unitCode ? `/${line.unitCode}` : ""}
                         {wholesaleActive && <span className="ml-1 font-bold text-blue">Wholesale</span>}
                       </p>

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { presentDocumentPrices } from "@/lib/document-prices";
 import { paymentDeadline } from "@/lib/payment-deadline";
 import { usePaymentDay } from "@/lib/use-payment-day";
 import { useEffect, useRef, useState } from "react";
@@ -207,7 +209,7 @@ export function DocumentDetailModal({
     const fetchDoc = kind === "quotation" ? api.getQuotation(saleId) : api.getSale(saleId);
     fetchDoc
       .then((result) => {
-        if (!cancelled) setDoc(result);
+        if (!cancelled) setDoc(presentDocumentPrices(result));
       })
       .catch((err) => {
         if (!cancelled) setLoadError(err instanceof ApiError ? err.message : "Could not load this document.");
@@ -564,7 +566,7 @@ export function DocumentDetailModal({
                           <div className="min-w-0">
                             <p className="truncate font-bold text-navy">{item.name}</p>
                             <p className="text-navy/40">
-                              {item.quantity} x {money(item.unitPriceCents)}
+                              {item.quantity} x {money(item.unitPriceCents)}{item.discountAmountCents > 0 && ` - ${money(item.discountAmountCents)} discount`}
                             </p>
                           </div>
                           <p className="flex-none font-bold text-navy">{money(item.lineTotalCents)}</p>

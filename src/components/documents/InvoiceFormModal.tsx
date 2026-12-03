@@ -1,5 +1,7 @@
 "use client";
 
+import { presentLinePrice } from "@/lib/document-prices";
+
 import { useEffect, useState } from "react";
 import { useOrderApprovals } from "@/lib/order-approvals";
 import { hasProfileFeature } from "@/lib/custom-profiles";
@@ -326,14 +328,17 @@ export function InvoiceFormModal({
       deliveryDate: deliveryDate || null,
       lines: cart.map((line, index) => {
         const unit = lineSaleUnitLabel(line);
+        const shown = presentLinePrice({ quantity: line.quantity, unitPriceCents: effectiveUnitPriceCents(line), discountAmountCents: line.discountAmountCents, lineTotalCents: totals.lineTaxResults[index]?.grossCents ?? 0 });
         return {
           name: line.name,
           quantity: `${Math.round(lineAmountInSaleUnit(line) * 1000) / 1000}${unit ? ` ${unit}` : ""}`,
-          unitPriceCents: linePriceInSaleUnitCents(line, effectiveUnitPriceCents(line)),
+          unitPriceCents: linePriceInSaleUnitCents(line, shown.unitPriceCents),
+          discountAmountCents: shown.discountAmountCents,
           totalCents: totals.lineTaxResults[index]?.grossCents ?? 0,
         };
       }),
-      taxCents: totals.taxAmountCents,
+      taxCents: plainOrder || !includeTaxBreakdown ? 0 : totals.taxAmountCents,
+      taxIncluded: true,
       deliveryFeeCents,
       serviceChargeCents: serviceChargeFeeCents,
       totalCents: grandTotalCents,

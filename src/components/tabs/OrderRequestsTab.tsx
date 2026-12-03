@@ -1,11 +1,14 @@
 "use client";
+
+import { presentLinePrice } from "@/lib/document-prices";
+import { displayLine } from "@/lib/product-units";
+
 import { paymentDeadline } from "@/lib/payment-deadline";
 import { usePaymentDay } from "@/lib/use-payment-day";
 import { orderNeedsAttention as needsMe } from "@/lib/order-request-attention";
 
 import { PaymentDateFilter } from "../PaymentDateFilter";
 import { initialPaymentDateSelection, localDateKey, paymentDateRange } from "@/lib/payment-date-filter";
-
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FileText, Loader2, PackageCheck, Plus, SlidersHorizontal, Store, Truck, X, XCircle, type LucideIcon } from "lucide-react";
@@ -125,7 +128,6 @@ const STAGE_ORDER: Record<OrderRequestStatus, number> = { pending: 0, approved: 
 function byStage(a: OrderRequestListItem, b: OrderRequestListItem): number {
   return STAGE_ORDER[a.status] - STAGE_ORDER[b.status] || b.requestNumber.localeCompare(a.requestNumber, undefined, { numeric: true });
 }
-
 
 function StatusPill({ status }: { status: OrderRequestStatus }) {
   return (
@@ -612,8 +614,8 @@ function OrderRequestSheet({
                     </p>
                   )}
                   <p className="text-xs text-navy/50">
-                    {line.quantity} × {money(line.unitPriceCents)}
-                    {line.discountAmountCents > 0 && ` · −${money(line.discountAmountCents)}`}
+                    {displayLine(presentLinePrice(line)).quantity}{line.unitCode ? ` ${line.unitCode}` : ""} × {money(displayLine(presentLinePrice(line)).unitPriceCents)}
+                    {line.discountAmountCents > 0 && ` · −${money(presentLinePrice(line).discountAmountCents)}`}
                   </p>
                 </div>
                 <p className="flex-none font-bold text-navy">{money(line.lineTotalCents)}</p>

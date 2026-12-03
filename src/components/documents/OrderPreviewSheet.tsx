@@ -4,7 +4,7 @@ import { CheckCircle2, Clock3, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatCents } from "@/lib/money";
 
-export type OrderPreviewLine = { name: string; quantity: string; unitPriceCents: number; totalCents: number };
+export type OrderPreviewLine = { name: string; quantity: string; unitPriceCents: number; discountAmountCents?: number; totalCents: number };
 
 export type OrderPreviewData = {
   storeName: string | null;
@@ -20,6 +20,7 @@ export type OrderPreviewData = {
   paymentRecorded: boolean;
   lines: OrderPreviewLine[];
   taxCents: number;
+  taxIncluded?: boolean;
   deliveryFeeCents: number;
   serviceChargeCents: number;
   totalCents: number;
@@ -87,7 +88,7 @@ export function OrderPreviewSheet({ order, currency, onClose }: { order: OrderPr
               {order.lines.map((line, index) => (
                 <tr key={index} className="border-t border-[#174584] align-top">
                   <td className="border-r border-[#174584] px-1 py-3 text-center">{index + 1}</td>
-                  <td className="border-r border-[#174584] px-2 py-3 break-words [overflow-wrap:anywhere]"><p className="font-bold" data-no-relabel>{line.name}</p><p className="mt-1 text-[13px] leading-5 text-navy/60">{money(line.unitPriceCents)} each</p></td>
+                  <td className="border-r border-[#174584] px-2 py-3 break-words [overflow-wrap:anywhere]"><p className="font-bold" data-no-relabel>{line.name}</p><p className="mt-1 text-[13px] leading-5 text-navy/60">{money(line.unitPriceCents)} each</p>{Boolean(line.discountAmountCents) && <p className="text-[13px] text-navy/60">Discount: -{money(line.discountAmountCents!)}</p>}</td>
                   <td className="border-r border-[#174584] px-1 py-3 text-center font-bold break-words [overflow-wrap:anywhere]">{line.quantity}</td>
                   <td className="px-2 py-3 text-right font-bold break-words [overflow-wrap:anywhere]">{money(line.totalCents)}</td>
                 </tr>
@@ -99,7 +100,7 @@ export function OrderPreviewSheet({ order, currency, onClose }: { order: OrderPr
 
         <div className="mt-4 space-y-2 text-sm sm:text-base">
           <p className="text-navy/60">{order.lines.length} {order.lines.length === 1 ? "product" : "products"}</p>
-          {order.taxCents > 0 && <div className="flex justify-between gap-3 text-navy/60"><span>Tax</span><span className="text-right">{money(order.taxCents)}</span></div>}
+          {order.taxCents > 0 && <div className="flex justify-between gap-3 text-navy/60"><span>{order.taxIncluded ? "Tax included" : "Tax"}</span><span className="text-right">{money(order.taxCents)}</span></div>}
           {order.deliveryFeeCents > 0 && <div className="flex justify-between gap-3 text-navy/60"><span>Delivery fee</span><span className="text-right">{money(order.deliveryFeeCents)}</span></div>}
           {order.serviceChargeCents > 0 && <div className="flex justify-between gap-3 text-navy/60"><span>Service charges</span><span className="text-right">{money(order.serviceChargeCents)}</span></div>}
           <div className="flex items-baseline justify-between gap-3 border-t border-navy/20 pt-3"><span className="text-base font-bold">Total</span><span className="min-w-0 text-right font-display text-2xl break-words [overflow-wrap:anywhere]">{money(order.totalCents)}</span></div>
