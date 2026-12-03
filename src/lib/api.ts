@@ -77,6 +77,8 @@ import type {
   DropshipPriceReport,
   PosterProducts,
   GoodsReceivedInput,
+  GoodsReceiptRequest,
+  GoodsReceiptRequestStatus,
   GoodsReceivedList,
   GoodsReceivedNote,
   GoodsReceivedPreview,
@@ -479,6 +481,15 @@ export const api = {
   /** `id` minted once per form, resent unchanged on retry. */
   createGoodsReceived: (body: GoodsReceivedInput) =>
     request<GoodsReceivedNote>("/mobile/goods-received", { method: "POST", body: JSON.stringify(body) }),
+  /** Goods Received approvals (custom profile "receiptApprovals"): the same body, sent for approval. */
+  createGoodsReceiptRequest: (body: GoodsReceivedInput) =>
+    request<GoodsReceiptRequest>("/mobile/goods-receipt-requests", { method: "POST", body: JSON.stringify(body) }),
+  listGoodsReceiptRequests: (status?: GoodsReceiptRequestStatus) =>
+    request<GoodsReceiptRequest[]>(`/mobile/goods-receipt-requests${status ? `?status=${status}` : ""}`),
+  approveGoodsReceiptRequest: (id: string) =>
+    request<GoodsReceiptRequest>(`/mobile/goods-receipt-requests/${encodeURIComponent(id)}/approve`, { method: "POST", body: "{}" }),
+  rejectGoodsReceiptRequest: (id: string, reason: string) =>
+    request<GoodsReceiptRequest>(`/mobile/goods-receipt-requests/${encodeURIComponent(id)}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
   recordStockAdjustment: (body: StockAdjustmentInput) =>
     request<StockAdjustmentResult>("/mobile/stock-adjustments", { method: "POST", body: JSON.stringify(body) }),
   listPaymentMethods: () => request<PaymentMethodOption[]>("/mobile/payment-methods"),

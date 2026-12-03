@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, PackageCheck, Plus, RefreshCw, Search } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import type { GoodsReceivedListItem, GoodsReceivedNote } from "@/lib/types";
+import type { GoodsReceiptRequest, GoodsReceivedListItem, GoodsReceivedNote } from "@/lib/types";
 import { BottomSheet } from "../BottomSheet";
 import { NewReceiptSheet } from "../goods-received/NewReceiptSheet";
+import { ReceiptApprovals } from "../goods-received/ReceiptApprovals";
 
 /**
  * Goods Received — DESKTOP's Goods Received page: every batch of stock received or moved with a
@@ -31,9 +32,15 @@ export function GoodsReceivedTab({
   canReceiveIntoMainStore,
   canTransfer,
   branchScope,
+  forApproval = false,
+  approvals = false,
 }: {
-  /** inventory.edit */
+  /** inventory.edit (inventory.view when notes go for approval) */
   canCreate: boolean;
+  /** Custom profile "receiptApprovals" and not a Super Admin: New Receipt sends the note for approval. */
+  forApproval?: boolean;
+  /** Custom profile "receiptApprovals": the notes sent for approval are listed above. */
+  approvals?: boolean;
   /** main_store.edit — "Into Main Store" */
   canReceiveIntoMainStore: boolean;
   /** stock_transfers.create — the three transfer destinations */
@@ -52,6 +59,22 @@ export function GoodsReceivedTab({
   const [open, setOpen] = useState<GoodsReceivedNote | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const requestId = useRef(0);
+  const [requests, setRequests] = useState<GoodsReceiptRequest[]>([]);
+
+  // Waiting ones first, then the latest decided (a sender sees what became of theirs).
+  const loadRequests = useCallback(async () => {
+    if (!approvals) return;
+    try {
+      const all = await api.listGoodsReceiptRequests();
+      setRequests([...all.filter((r) => r.status === "pending"), ...all.filter((r) => r.status !== "pending").slice(0, 5)]);
+    } catch {
+      setRequests([]);
+    }
+  }, [approvals]);
+
+  useEffect(() => {
+    void loadRequests();
+  }, [loadRequests]);
 
   const load = useCallback(
     async (nextPage: number) => {
@@ -102,7 +125,13 @@ export function GoodsReceivedTab({
             className="w-full rounded-lg border border-navy/15 bg-white py-2 pl-9 pr-3 text-sm text-navy placeholder:text-navy/30 focus:border-blue focus:outline-none"
           />
         </div>
-        <button type="button" onClick={() => void load(1)} aria-label="Refresh" className="grid size-9 flex-none place-items-center rounded-lg bg-white text-navy shadow-sm">
+        <button
+          type="button"
+          onClick={() => {
+            void load(1);
+            void loadRequests();
+          }}
+          aria-label="Refresh" className="grid size-9 flex-none place-items-center rounded-lg bg-white text-navy shadow-sm">
           <RefreshCw className={`size-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
         </button>
       </div>
@@ -118,11 +147,19 @@ export function GoodsReceivedTab({
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white"
           >
             <Plus className="size-4" aria-hidden="true" />
-            New Receipt
+            {forApproval ? "New Receipt for approval" : "New Receipt"}
           </button>
         )}
         {notice && <div className="rounded border border-green/30 bg-green/10 px-4 py-3 text-sm font-semibold text-green">{notice}</div>}
         {error && <div className="rounded border border-red/30 bg-red/10 px-4 py-3 text-sm font-semibold text-red">{error}</div>}
+        <ReceiptApprovals
+          requests={requests}
+          onChanged={(message) => {
+            setNotice(message);
+            void loadRequests();
+            void load(1);
+          }}
+        />
         {!receipts && !error && <p className="py-10 text-center text-sm text-navy/50">Loading…</p>}
         {receipts && receipts.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-10 text-center text-navy/50">
@@ -181,6 +218,12 @@ export function GoodsReceivedTab({
           canReceiveIntoMainStore={canReceiveIntoMainStore}
           canTransfer={canTransfer}
           branchScope={branchScope}
+          forApproval={forApproval}
+          onSent={(request) => {
+            setCreating(false);
+            setNotice(`${request.requestNumber} sent for approval — no stock moves until a Super Admin approves it.`);
+            void loadRequests();
+          }}
           onClose={() => setCreating(false)}
           onSaved={(receipt) => {
             setCreating(false);

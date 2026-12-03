@@ -34,6 +34,7 @@ export function ProductsTab({
   viewerBranchId,
   vatRatePercent,
   strictMarkPoint = null,
+  noOpeningStock = false,
 }: {
   currency: string;
   /** products.create / products.edit / inventory.edit — same grants DESKTOP checks. */
@@ -47,6 +48,8 @@ export function ProductsTab({
   vatRatePercent: number;
   /** Strict Mark Point: typing one price fills the other in the product form. */
   strictMarkPoint?: number | null;
+  /** Custom profile "receiptApprovals": new products start without stock (it comes in through Goods Received). */
+  noOpeningStock?: boolean;
 }) {
   const [products, setProducts] = useState<ProductListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +90,7 @@ export function ProductsTab({
           workingLocationId: viewerBranchId,
           vatRatePercent,
           strictMarkPoint,
+          noOpeningStock,
         }),
       )
       .catch(() => {

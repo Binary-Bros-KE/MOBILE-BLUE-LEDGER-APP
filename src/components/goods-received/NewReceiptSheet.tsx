@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Search, Trash2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { allowsDecimals, amountToBase, formatQuantity, unitChoices } from "@/lib/product-units";
-import type { GoodsReceivedDestination, GoodsReceivedNote, GoodsReceivedTarget, MobileLocation, ProductListItem } from "@/lib/types";
+import type { GoodsReceiptRequest, GoodsReceivedDestination, GoodsReceivedNote, GoodsReceivedTarget, MobileLocation, ProductListItem } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
 import { UnitSwitch } from "../UnitSwitch";
 
@@ -23,21 +23,26 @@ type Line = { productId: string; name: string; quantity: string; unitCode: strin
 export function NewReceiptSheet({
   canReceiveIntoMainStore,
   canTransfer,
-  branchScope,
+  branchScope: branchId,
+  forApproval = false,
   onClose,
   onSaved,
+  onSent,
 }: {
   canReceiveIntoMainStore: boolean;
   canTransfer: boolean;
   branchScope: string | null;
+  /** Custom profile "receiptApprovals": the note is sent for a Super Admin's approval, no stock moves yet. */
+  forApproval?: boolean;
   onClose: () => void;
   onSaved: (receipt: GoodsReceivedNote) => void;
+  onSent?: (request: GoodsReceiptRequest) => void;
 }) {
   const [products, setProducts] = useState<ProductListItem[] | null>(null);
   const [locations, setLocations] = useState<MobileLocation[] | null>(null);
   const [destination, setDestination] = useState<GoodsReceivedDestination | null>(null);
-  const [locationId, setLocationId] = useState(branchScope ?? "");
-  const [fromLocationId, setFromLocationId] = useState(branchScope ?? "");
+  const [locationId, setLocationId] = useState(branchId ?? "");
+  const [fromLocationId, setFromLocationId] = useState(branchId ?? "");
   const [lines, setLines] = useState<Line[]>([]);
   const [search, setSearch] = useState("");
   const [notes, setNotes] = useState("");
@@ -57,6 +62,9 @@ export function NewReceiptSheet({
 
   const mainStore = locations?.find((l) => l.locationType === MAIN_STORE_TYPE) ?? null;
   const storefronts = useMemo(() => (locations ?? []).filter((l) => !NON_STOREFRONT_TYPES.has(l.locationType ?? "")), [locations]);
+  // Only a storefront branch pins where stock is received and sent from; someone whose branch is the
+  // Main Store (a Factory storekeeper) chooses, like SERVER.
+  const branchScope = branchId && (locations === null || storefronts.some((l) => l.id === branchId)) ? branchId : null;
   const productById = useMemo(() => new Map((products ?? []).map((p) => [p.id, p])), [products]);
 
   const options = useMemo(() => {
@@ -155,7 +163,9 @@ export function NewReceiptSheet({
     setSaving(true);
     setError(null);
     try {
-      onSaved(await api.createGoodsReceived({ ...target, id: receiptId.current, notes: notes.trim() || null, items }));
+      const body = { ...target, id: receiptId.current, notes: notes.trim() || null, items };
+      if (forApproval) onSent?.(await api.createGoodsReceiptRequest(body));
+      else onSaved(await api.createGoodsReceived(body));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not record the goods received.");
     } finally {
@@ -315,7 +325,7 @@ export function NewReceiptSheet({
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white disabled:opacity-50"
             >
               {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              {saving ? "Recording…" : isTransfer ? "Record transfer" : "Record receipt"}
+              {saving ? (forApproval ? "Sending…" : "Recording…") : forApproval ? "Send for approval" : isTransfer ? "Record transfer" : "Record receipt"}
             </button>
           </>
         )}

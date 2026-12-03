@@ -15,6 +15,8 @@ export type ProductManageOptions = {
   vatRatePercent: number;
   /** Strict Mark Point: typing one price fills the other (lib/mark-point-form.ts). Null when off. */
   strictMarkPoint: number | null;
+  /** No opening stock on a new product (custom profile "receiptApprovals", not a Super Admin). */
+  noOpeningStock?: boolean;
 };
 
 export const MAIN_STORE_TYPE = "distribution_center";

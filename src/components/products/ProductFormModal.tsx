@@ -492,7 +492,7 @@ export function ProductFormModal({
             )}
           </div>
 
-          {!isEdit && form.trackStock && (
+          {!isEdit && form.trackStock && !options.noOpeningStock && (
             <div className="grid grid-cols-2 gap-3">
               <SheetField label="Opening stock at">
                 <select

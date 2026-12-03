@@ -179,6 +179,8 @@ export function AppShell() {
     session?.customProfiles,
     "orderApprovals",
   );
+  // Goods Received notes wait for a Super Admin's approval; stock changes by hand are theirs only.
+  const receiptApprovals = hasProfileFeature(session?.customProfiles, "receiptApprovals");
   useEffect(() => {
     setOrderApprovalsState(
       session?.customProfiles ?? [],
@@ -500,7 +502,9 @@ export function AppShell() {
               currency={session?.currency ?? "KES"}
               canCreate={can("products", "create")}
               canEdit={can("products", "edit")}
-              canAdjustStock={can("inventory", "edit")}
+              // Custom profile "receiptApprovals": stock changes by hand are a Super Admin's only.
+              canAdjustStock={can("inventory", "edit") && (!receiptApprovals || (session?.isSuperAdmin ?? false))}
+              noOpeningStock={receiptApprovals && !session?.isSuperAdmin}
               // Custom profile feature: transfers only through Goods Received (always a receipt).
               canTransferStock={
                 can("stock_transfers", "create") &&
@@ -595,9 +599,13 @@ export function AppShell() {
           {activeTab === "stockLedger" && <StockLedgerTab />}
           {activeTab === "goodsReceived" && (
             <GoodsReceivedTab
-              canCreate={can("inventory", "edit")}
-              canReceiveIntoMainStore={can("main_store", "edit")}
-              canTransfer={can("stock_transfers", "create")}
+              // Custom profile "receiptApprovals": anyone with Goods Received sends notes for approval
+              // (the destination grants are then the approving Super Admin's).
+              canCreate={receiptApprovals && !session?.isSuperAdmin ? can("inventory", "view") : can("inventory", "edit")}
+              canReceiveIntoMainStore={(receiptApprovals && !session?.isSuperAdmin) || can("main_store", "edit")}
+              canTransfer={(receiptApprovals && !session?.isSuperAdmin) || can("stock_transfers", "create")}
+              forApproval={receiptApprovals && !session?.isSuperAdmin}
+              approvals={receiptApprovals}
               branchScope={
                 session?.isSuperAdmin ? null : (session?.branchId ?? null)
               }
