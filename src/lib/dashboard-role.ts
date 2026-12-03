@@ -1,6 +1,6 @@
 import type { MobileSessionInfo } from "./types";
 
-export type DashboardVariant = "admin" | "cashier" | "storekeeper";
+export type DashboardVariant = "admin" | "cashier" | "storekeeper" | "team";
 
 /**
  * Ports DESKTOP's own dashboard-role.ts — role NAME is checked first, before anything else,
@@ -15,6 +15,8 @@ export type DashboardVariant = "admin" | "cashier" | "storekeeper";
  */
 export function getDashboardVariant(session: MobileSessionInfo | null): DashboardVariant {
   if (!session) return "admin";
+  // A role the business made itself gets the dashboard built from its own permissions.
+  if (session.customRole) return "team";
   const roleName = session.roleName?.trim().toLowerCase();
   if (roleName === "cashier") return "cashier";
   if (roleName === "storekeeper") return "storekeeper";

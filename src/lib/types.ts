@@ -98,6 +98,9 @@ export type MyRecentSale = {
 };
 
 export type MobileSessionInfo = {
+  /** A role the business made itself (not Super Admin / Manager / Cashier / Storekeeper): it gets the
+   * permission-built Team dashboard, never the business figures. */
+  customRole?: boolean;
   afterSalesCrud: boolean;
   /** Lets the Employees tab tell "this is you" apart — own PIN change allowed, own status/role
    * change blocked (SERVER enforces the same in mobile-employees-service.ts). */
@@ -2284,4 +2287,21 @@ export type CustomerBalanceHistory = {
   olderCount: number;
   entries: BalanceHistoryEntry[];
   balanceCents: number;
+};
+
+/** The dashboard for a custom role (SERVER team-dashboard-service.ts): only cards the role's own
+ * permissions open, never business money figures. A card the role can't see is null. */
+export type TeamDashboard = {
+  roleName: string;
+  afterSales: { received: number; repairing: number; repaired: number; returned: number } | null;
+  orders: { toApprove: number; toRelease: number; toDeliver: number; toComplete: number; latestPendingAt: string | null } | null;
+  stock: {
+    lowStockCount: number;
+    outOfStockCount: number;
+    lowStockProducts: { productId: string; productName: string; quantity: number; reorderLevel: number }[];
+    outOfStockProducts: { productId: string; productName: string }[];
+  } | null;
+  stockRequestsPending: number | null;
+  requisitions: { pending: number; approved: number; rejected: number } | null;
+  expenses: { pending: number; rejected: number } | null;
 };

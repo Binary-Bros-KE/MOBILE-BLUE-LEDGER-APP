@@ -11,6 +11,7 @@ import { SalesReportSection } from "../SalesReportSection";
 import type { TabKey } from "../nav/navigation";
 import { CashierDashboardTab } from "./CashierDashboardTab";
 import { StorekeeperDashboardTab } from "./StorekeeperDashboardTab";
+import { TeamDashboardTab } from "./TeamDashboardTab";
 
 const ALL_FILTER = "__all__";
 
@@ -21,6 +22,7 @@ const ALL_FILTER = "__all__";
  * is already branch-scoped for a non-Super-Admin (see getDashboardVariant's own doc comment). */
 export function DashboardTab({ session, onNavigate }: { session: MobileSessionInfo | null; onNavigate: (tab: TabKey) => void }) {
   const variant = getDashboardVariant(session);
+  if (variant === "team") return <TeamDashboardTab onNavigate={onNavigate} />;
   if (variant === "cashier") {
     return <CashierDashboardTab branchId={session?.branchId ?? null} branchName={session?.branchName ?? null} onNavigate={onNavigate} />;
   }

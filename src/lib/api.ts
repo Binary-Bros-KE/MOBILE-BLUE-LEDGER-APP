@@ -62,6 +62,7 @@ import type {
   MobileSettings,
   MobileStorefrontDetails,
   MobileSessionInfo,
+  TeamDashboard,
   MobileSupplier,
   MobileSupplierBalanceEntry,
   MobileSupplierDetail,
@@ -266,6 +267,7 @@ export const api = {
       `/mobile/dashboard?period=${period}&timezoneOffsetMinutes=${timezoneOffsetMinutes()}${locationId ? `&locationId=${encodeURIComponent(locationId)}` : ""}`,
     ),
   getMe: () => request<MobileSessionInfo>("/mobile/me"),
+  getTeamDashboard: () => request<TeamDashboard>("/mobile/team-dashboard"),
   getSalePushStatus: (endpoint?: string) =>
     request<SalePushStatus>(`/mobile/push/sales${endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : ""}`),
   subscribeSalePush: (body: { subscription: PushSubscriptionJSON; scope: SalePushScope }) =>
