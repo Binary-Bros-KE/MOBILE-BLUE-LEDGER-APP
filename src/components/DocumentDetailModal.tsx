@@ -107,7 +107,7 @@ export function DocumentDetailModal({
 }) {
   usePaymentDay();
   // Customer Order Requests: someone who must place a request can't Convert to Invoice.
-  const { directInvoicing, enabled: orderApprovals, profiles } = useOrderApprovals();
+  const { directInvoicing, enabled: orderApprovals, profiles, recordsPayments } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
   // Custom profile feature "plainOrderDocuments": every invoice and quotation is plain, never offered.
   const plainOrderDocument = hasProfileFeature(profiles, "plainOrderDocuments");
@@ -783,7 +783,7 @@ export function DocumentDetailModal({
                   <Undo2 className="size-3.5" aria-hidden="true" />
                   {canApprove ? "Issue Credit Note" : "Request Credit Note"}
                 </button>
-                {doc.balanceDueCents !== null && doc.balanceDueCents > 0 && (
+                {recordsPayments && doc.balanceDueCents !== null && doc.balanceDueCents > 0 && (
                   <button
                     type="button"
                     onClick={() => {

@@ -184,6 +184,7 @@ export function AppShell() {
       session?.customProfiles ?? [],
       (session?.isSuperAdmin ?? false) ||
         (session?.permissions?.order_requests?.includes("approve") ?? false),
+      session?.isSuperAdmin ?? false,
     );
   }, [session]);
 

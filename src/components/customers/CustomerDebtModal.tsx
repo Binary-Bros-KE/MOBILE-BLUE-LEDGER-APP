@@ -8,6 +8,7 @@ import { centsToPriceText, formatCents, priceTextToCents } from "@/lib/money";
 import type { CollectCustomerPaymentResult, MobileCustomerDebt, MobileCustomerWithBalance, PaymentMethodOption } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
 import { DocumentDetailModal } from "../DocumentDetailModal";
+import { useOrderApprovals } from "@/lib/order-approvals";
 
 /** "5 Sep" this year, "5 Sep 2025" otherwise — short enough to keep a debt row's dates on one line. */
 function shortDate(value: string): string {
@@ -61,6 +62,8 @@ export function CustomerDebtModal({
   const [adjustDate, setAdjustDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [adjustNote, setAdjustNote] = useState("Balance brought forward from the old system");
   const adjustId = useRef(crypto.randomUUID());
+  // Custom profile feature "superAdminPayments": only a Super Admin collects on existing invoices.
+  const { recordsPayments } = useOrderApprovals();
 
   async function saveAdjustment(): Promise<void> {
     const amountCents = priceTextToCents(adjustAmount);
@@ -198,7 +201,7 @@ export function CustomerDebtModal({
             })}
           </div>
 
-          {canCollect && debt.totalDueCents > 0 && !collecting && (
+          {canCollect && recordsPayments && debt.totalDueCents > 0 && !collecting && (
             <button
               type="button"
               onClick={startCollecting}

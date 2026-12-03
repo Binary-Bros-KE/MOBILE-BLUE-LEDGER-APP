@@ -15,14 +15,18 @@ export type OrderApprovalsState = {
   canApprove: boolean;
   /** False when this employee must place a request instead of invoicing directly. */
   directInvoicing: boolean;
+  /** Custom profile feature "superAdminPayments": false unless a Super Admin, who alone records a
+   * payment on an existing invoice (Record Payment, Collect Payment). SERVER refuses the rest. */
+  recordsPayments: boolean;
 };
 
-let state: OrderApprovalsState = { profiles: [], enabled: false, canApprove: false, directInvoicing: true };
+let state: OrderApprovalsState = { profiles: [], enabled: false, canApprove: false, directInvoicing: true, recordsPayments: true };
 const listeners = new Set<() => void>();
 
-export function setOrderApprovalsState(profiles: string[], canApprove: boolean): void {
+export function setOrderApprovalsState(profiles: string[], canApprove: boolean, isSuperAdmin: boolean): void {
   const enabled = hasProfileFeature(profiles, "orderApprovals");
-  const next: OrderApprovalsState = { profiles, enabled, canApprove, directInvoicing: !enabled || canApprove };
+  const recordsPayments = isSuperAdmin || !hasProfileFeature(profiles, "superAdminPayments");
+  const next: OrderApprovalsState = { profiles, enabled, canApprove, directInvoicing: !enabled || canApprove, recordsPayments };
   if (JSON.stringify(next) === JSON.stringify(state)) return;
   state = next;
   listeners.forEach((listener) => listener());
