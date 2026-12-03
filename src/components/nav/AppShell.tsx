@@ -528,6 +528,10 @@ export function AppShell() {
           {activeTab === "settings" && (
             <SettingsTab
               isSuperAdmin={session?.isSuperAdmin ?? false}
+              canSeeBusiness={
+                (session?.isSuperAdmin ?? false) ||
+                ["business_profile", "locations", "payment_methods"].some((m) => (session?.permissions?.[m]?.length ?? 0) > 0)
+              }
               canEditProfile={can("business_profile", "edit")}
               canEditStorefronts={can("locations", "edit")}
               canCreatePaymentMethod={can("payment_methods", "create")}

@@ -36,11 +36,10 @@ export function setOrderPushOptOut(off: boolean): void {
  * Order notifications are on by default for anyone with a part in Customer Order Requests (Super
  * Admins, salespeople, storekeepers): a browser only lets an app notify after the person allowed it
  * once, so —
- *  - if this phone has already allowed notifications, they're switched on here silently ("orders" only:
- *    new-sale notifications stay a separate choice in Settings);
+ *  - if this phone has already allowed notifications, they're switched on here silently;
  *  - otherwise one tap on this banner allows them.
- * Switching them off (Settings or the Order Requests screen) is remembered and wins; "Not now" hides
- * the banner on this phone.
+ * It's the same subscription as Settings → Notifications, the one switch: switching them off there is
+ * remembered and wins; "Not now" hides the banner on this phone.
  */
 export function OrderNotificationsPrompt() {
   const [publicKey, setPublicKey] = useState<string | null>(null);
@@ -56,12 +55,12 @@ export function OrderNotificationsPrompt() {
       if (cancelled || !status.available || !status.publicKey || status.subscribed) return;
       if (Notification.permission === "granted") {
         const subscription = await subscribeThisPhone(status.publicKey);
-        await api.subscribeSalePush({ subscription: subscription.toJSON(), scope: "orders" });
+        await api.subscribeSalePush({ subscription: subscription.toJSON(), scope: "all" });
         return;
       }
       if (Notification.permission === "default" && !readFlag(DISMISSED_KEY)) setPublicKey(status.publicKey);
     })().catch(() => {
-      // Best effort: the switch on the Order Requests screen is always there.
+      // Best effort: Settings → Notifications is always there.
     });
     return () => {
       cancelled = true;
@@ -76,7 +75,7 @@ export function OrderNotificationsPrompt() {
     setError(null);
     try {
       const subscription = await subscribeThisPhone(publicKey);
-      await api.subscribeSalePush({ subscription: subscription.toJSON(), scope: "orders" });
+      await api.subscribeSalePush({ subscription: subscription.toJSON(), scope: "all" });
       setPublicKey(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Notifications couldn't be switched on.");
@@ -89,7 +88,7 @@ export function OrderNotificationsPrompt() {
     <div className="flex items-start gap-3 border-b border-blue/20 bg-blue/10 px-4 py-3">
       <BellRing className="mt-0.5 size-4 flex-none text-blue" aria-hidden="true" />
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-bold text-navy">Get notified as orders move: new requests, approvals, release, delivery</p>
+        <p className="text-xs font-bold text-navy">Turn on notifications: orders that need you, approvals, payments. You can switch them off in Settings.</p>
         {error && <p className="mt-0.5 text-[11px] font-semibold text-red">{error}</p>}
         <div className="mt-2 flex gap-2">
           <button

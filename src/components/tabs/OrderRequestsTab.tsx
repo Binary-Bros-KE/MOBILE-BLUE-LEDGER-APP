@@ -19,7 +19,6 @@ import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomS
 import { DeliveryNoteModal } from "../DeliveryNoteModal";
 import { DocumentDetailModal } from "../DocumentDetailModal";
 import { InvoiceFormModal } from "../documents/InvoiceFormModal";
-import { SaleNotificationsCard } from "../settings/SaleNotificationsCard";
 import { FilterChip } from "../FilterChip";
 import { InvoiceCard } from "../InvoiceCard";
 import { StatementButton } from "../StatementButton";
@@ -364,9 +363,7 @@ export function OrderRequestsTab({
         </div>
       )}
 
-      <div className="px-4 pb-10">
-        <SaleNotificationsCard variant="orders" />
-      </div>
+      <div className="pb-10" />
 
       {openingDeliveryNote && (
         <BottomSheet title="Delivery Note" onClose={() => {

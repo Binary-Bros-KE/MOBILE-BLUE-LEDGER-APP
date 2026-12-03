@@ -6,9 +6,10 @@ import { api, ApiError } from "@/lib/api";
 import type { MobileBusinessProfile, MobilePaymentMethodAdmin, MobileSettings, MobileStorefrontDetails } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
 import { MpesaVerificationSettings } from "../mpesa/MpesaVerification";
-import { SaleNotificationsCard } from "../settings/SaleNotificationsCard";
+import { NotificationsCard } from "../settings/NotificationsCard";
 
 /**
+ * Open to every employee for the Notifications switch (the only place to turn them on or off).
  * Business Profile, each storefront's receipt details, and payment methods — the day-to-day subset
  * of DESKTOP's own settings screens, each section gated by the same module DESKTOP uses
  * (business_profile / locations / payment_methods, "edit"). Profile changes reach every desktop on
@@ -16,12 +17,15 @@ import { SaleNotificationsCard } from "../settings/SaleNotificationsCard";
  */
 export function SettingsTab({
   isSuperAdmin,
+  canSeeBusiness,
   canEditProfile,
   canEditStorefronts,
   canCreatePaymentMethod,
   canEditPaymentMethods,
 }: {
   isSuperAdmin: boolean;
+  /** Any of business_profile / locations / payment_methods (SERVER GET /mobile/settings). */
+  canSeeBusiness: boolean;
   canEditProfile: boolean;
   canEditStorefronts: boolean;
   canCreatePaymentMethod: boolean;
@@ -34,11 +38,12 @@ export function SettingsTab({
   const [busyMethodId, setBusyMethodId] = useState<string | null>(null);
 
   const load = useCallback(() => {
+    if (!canSeeBusiness) return;
     api
       .getSettings()
       .then(setSettings)
       .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load settings."));
-  }, []);
+  }, [canSeeBusiness]);
 
   useEffect(load, [load]);
 
@@ -61,6 +66,14 @@ export function SettingsTab({
     }
   }
 
+  if (!canSeeBusiness) {
+    return (
+      <div className="space-y-4 px-4 py-4 pb-10">
+        <NotificationsCard isSuperAdmin={isSuperAdmin} />
+      </div>
+    );
+  }
+
   if (!settings) {
     return (
       <div className="px-4 py-4">
@@ -76,7 +89,7 @@ export function SettingsTab({
       {notice && <div className="rounded border border-green/30 bg-green/10 px-4 py-3 text-sm font-semibold text-green">{notice}</div>}
       {error && <div className="rounded border border-red/30 bg-red/10 px-4 py-3 text-sm font-semibold text-red">{error}</div>}
 
-      {isSuperAdmin && <SaleNotificationsCard />}
+      <NotificationsCard isSuperAdmin={isSuperAdmin} />
 
       <Section icon={Building2} title="Business Profile">
         <div className="space-y-0.5 text-xs text-navy/70">

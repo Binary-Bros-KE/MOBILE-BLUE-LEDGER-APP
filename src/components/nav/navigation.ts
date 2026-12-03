@@ -68,7 +68,7 @@ export type NavItem = {
    * a tab visible to anyone who can open the app at all (just Dashboard today). */
   permission?: { module: string; action: string };
   /** Visible when ANY of these is granted — for a tab that bundles several DESKTOP screens with their
-   * own separate permissions (Settings: business_profile / locations / payment_methods). */
+   * own separate permissions. */
   permissionAnyOf?: Array<{ module: string; action: string }>;
   /** Gated by MobileSessionInfo.isSuperAdmin instead of `permission` above — for a feature that's
    * inherently Super-Admin-exclusive (not a delegable module/action), e.g. Working Hours. */
@@ -340,11 +340,8 @@ export const navGroups: NavGroup[] = [
         label: "Settings",
         icon: Settings,
         ready: true,
-        permissionAnyOf: [
-          { module: "business_profile", action: "edit" },
-          { module: "locations", action: "edit" },
-          { module: "payment_methods", action: "edit" },
-        ],
+        // Everyone: it holds the one Notifications switch; the business sections inside keep their
+        // own permissions (SettingsTab canSeeBusiness).
       },
       // This business's own Blue Ledger subscription: balance, Pay Now, Top Up (Super Admin only).
       {

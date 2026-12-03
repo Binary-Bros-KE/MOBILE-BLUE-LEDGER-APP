@@ -23,7 +23,6 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Each product line can take its stock from this storefront or straight from the Main Store (this storefront&apos;s earmarked stock first, then unallocated) — use the line&apos;s &quot;Stock from&quot; select.",
     "Edit Invoice",
     "From Main Store",
-    "Get a notification on this phone whenever a sale or invoice is made — even when the app is closed.",
     "Goes into the Main Store&apos;s unallocated stock.",
     "INVOICE",
     "Into Main Store",
