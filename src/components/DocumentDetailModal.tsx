@@ -107,7 +107,8 @@ export function DocumentDetailModal({
   // Customer Order Requests: someone who must place a request can't Duplicate or Convert to Invoice.
   const { directInvoicing, enabled: orderApprovals, profiles } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
-  const plainOrderDocument = doc?.documentKind === "invoice" && hasProfileFeature(profiles, "plainOrderDocuments");
+  // Custom profile feature "plainOrderDocuments": every invoice and quotation is plain, never offered.
+  const plainOrderDocument = hasProfileFeature(profiles, "plainOrderDocuments");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
   const [printerSetupOpen, setPrinterSetupOpen] = useState(false);

@@ -9,6 +9,8 @@ import { formatCents, unitCostToTotalCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
 import type { CheckoutCartLine, MobileCustomer, MobileEditableDelivery, MobileRider, MobileSupplier, ProductListItem, ServiceChargeDraft } from "@/lib/types";
 import { CheckboxField } from "../CheckboxField";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { ServiceChargesModal } from "../ServiceChargesModal";
 import { CheckoutCustomerPickerModal } from "../tabs/CheckoutCustomerPickerModal";
 import { CheckoutDeliveryModal, emptyDeliveryDraft, type DeliveryDraft } from "../tabs/CheckoutDeliveryModal";
@@ -71,6 +73,8 @@ export function QuotationFormModal({
   const [serviceCharges, setServiceCharges] = useState<ServiceChargeDraft[]>([]);
   const [serviceChargesModalOpen, setServiceChargesModalOpen] = useState(false);
   const [includeTaxBreakdown, setIncludeTaxBreakdown] = useState(true);
+  // Custom profile feature "plainOrderDocuments": no tax breakdown or storefront details, never offered.
+  const plainDocs = hasProfileFeature(useOrderApprovals().profiles, "plainOrderDocuments");
   const [includeBusinessInfo, setIncludeBusinessInfo] = useState(defaultIncludeBusinessInfo ?? true);
 
   const [submitting, setSubmitting] = useState(false);
@@ -129,8 +133,8 @@ export function QuotationFormModal({
         // Blank = no expiry; the quotation never goes "expired" on its own (client request).
         validUntil: validUntil.trim() ? validUntil : null,
         notes: notes.trim() || undefined,
-        includeTaxBreakdown,
-        includeBusinessInfo,
+        includeTaxBreakdown: plainDocs ? false : includeTaxBreakdown,
+        includeBusinessInfo: plainDocs ? false : includeBusinessInfo,
         items: cart.map((line) => ({
           productId: line.productId,
           variantKey: line.variantKey,
@@ -363,19 +367,23 @@ export function QuotationFormModal({
             </div>
           )}
 
-          <CheckboxField
-            label="Include tax information"
-            description="Shows the Tax Breakdown section on this quotation's print, download, and share"
-            checked={includeTaxBreakdown}
-            onChange={setIncludeTaxBreakdown}
-          />
+          {!plainDocs && (
+            <>
+              <CheckboxField
+                label="Include tax information"
+                description="Shows the Tax Breakdown section on this quotation's print, download, and share"
+                checked={includeTaxBreakdown}
+                onChange={setIncludeTaxBreakdown}
+              />
 
-          <CheckboxField
-            label="Include storefront information"
-            description="Shows the shop name, logo, address, contacts and header/footer text on this quotation"
-            checked={includeBusinessInfo}
-            onChange={setIncludeBusinessInfo}
-          />
+              <CheckboxField
+                label="Include storefront information"
+                description="Shows the shop name, logo, address, contacts and header/footer text on this quotation"
+                checked={includeBusinessInfo}
+                onChange={setIncludeBusinessInfo}
+              />
+            </>
+          )}
 
           {submitError && <p className="mt-3 rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{submitError}</p>}
 

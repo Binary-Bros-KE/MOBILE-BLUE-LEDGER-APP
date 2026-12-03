@@ -140,7 +140,8 @@ export function InvoiceFormModal({
   // Customer Order Requests only. A plain flag for effects (the prop is a new object every render).
   const requestMode = Boolean(orderRequest);
   const businessProfiles = useOrderApprovals().profiles;
-  const plainOrder = requestMode && hasProfileFeature(businessProfiles, "plainOrderDocuments");
+  // Custom profile feature "plainOrderDocuments": every invoice (and order) is plain, never offered.
+  const plainOrder = hasProfileFeature(businessProfiles, "plainOrderDocuments");
   // Custom profile feature "formDeliveryNote": an order's delivery also takes the Logistic Details,
   // which the storekeeper finds prefilled when dispatching.
   const formNote = requestMode && hasProfileFeature(businessProfiles, "formDeliveryNote");
