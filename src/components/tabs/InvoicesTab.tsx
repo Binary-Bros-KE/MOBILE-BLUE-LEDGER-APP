@@ -14,6 +14,7 @@ import { InvoiceFormModal } from "../documents/InvoiceFormModal";
 import { FilterChip } from "../FilterChip";
 import { InvoiceCard } from "../InvoiceCard";
 import { StatementButton } from "../StatementButton";
+import { ExcelExportButton } from "../ExcelExportButton";
 
 const ALL_FILTER = "__all__";
 
@@ -110,6 +111,7 @@ export function InvoicesTab({
           <p className="text-xs font-bold text-navy/50">Billing &amp; Receivables</p>
           <div className="flex items-center gap-1.5">
             <StatementButton />
+            <ExcelExportButton />
             <button
               type="button"
               onClick={() => setFormTarget("new")}

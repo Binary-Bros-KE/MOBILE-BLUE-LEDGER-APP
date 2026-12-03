@@ -2330,3 +2330,17 @@ export type GoodsReceiptRequest = {
   receiptId: string | null;
   actions: { approve: boolean; reject: boolean };
 };
+
+/** An Excel file SERVER built (customer-export-service.ts). */
+export type ExcelFile = { fileName: string; base64: string };
+
+/** A comment on a Customer Order Request (SERVER order-request-comment-service.ts). */
+export type OrderComment = {
+  id: string;
+  authorId: string;
+  authorName: string;
+  body: string;
+  mentioned: Array<{ id: string; name: string }>;
+  createdAt: string;
+};
+export type Colleague = { id: string; name: string; roleName: string | null };

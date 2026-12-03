@@ -25,8 +25,10 @@ import { InvoiceFormModal } from "../documents/InvoiceFormModal";
 import { FilterChip } from "../FilterChip";
 import { InvoiceCard } from "../InvoiceCard";
 import { StatementButton } from "../StatementButton";
+import { ExcelExportButton } from "../ExcelExportButton";
 import { realCustomerPhone } from "./CheckoutDeliveryModal";
 import { DeliveryProofsSection } from "./DeliveryProofsSection";
+import { OrderCommentsSection } from "./OrderCommentsSection";
 
 /**
  * Customer Order Requests (custom profile "orderApprovals"; SERVER order-request-service.ts):
@@ -272,6 +274,7 @@ export function OrderRequestsTab({
               </button>
             )}
             <StatementButton className="min-h-11 flex-none px-3 py-2.5" />
+            <ExcelExportButton className="min-h-11 flex-none px-3 py-2.5" />
             <button
               type="button"
               aria-expanded={filtersOpen}
@@ -665,6 +668,8 @@ function OrderRequestSheet({
               ))}
             </ol>
           </details>
+
+          <OrderCommentsSection orderId={order.id} />
 
           <DeliveryProofsSection
             order={order}

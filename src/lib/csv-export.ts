@@ -29,3 +29,23 @@ export async function exportCsv(filename: string, header: string[], rows: Array<
 export function centsForCsv(cents: number): string {
   return (cents / 100).toFixed(2);
 }
+
+/** An Excel workbook SERVER built ({ fileName, base64 }), handed to the share sheet like a CSV. */
+export async function shareExcelFile(file: { fileName: string; base64: string }): Promise<void> {
+  const bytes = Uint8Array.from(atob(file.base64), (char) => char.charCodeAt(0));
+  const xlsx = new File([bytes], file.fileName, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [xlsx] })) {
+    try {
+      await navigator.share({ files: [xlsx], title: file.fileName });
+      return;
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    }
+  }
+  const url = URL.createObjectURL(xlsx);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = file.fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}

@@ -10,6 +10,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "/mobile/expenses",
     "/mobile/invoices",
     "Add delivery for this invoice",
+    "All invoices",
     "Applied to the oldest invoices first.",
     "Approve? This creates the invoice. Stock is taken when the goods are dispatched.",
     "Back to Main Store",
@@ -30,6 +31,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "Expenses",
     "Expenses + salaries paid — capital excluded",
     "Expenses awaiting approval",
+    "Export invoices",
     "From Main Store",
     "Goes into the Main Store&apos;s unallocated stock.",
     "INVOICE",
@@ -108,6 +110,10 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     [
       "/mobile/expenses/",
       "/reject"
+    ],
+    [
+      "/mobile/exports/invoices",
+      ""
     ],
     [
       "/mobile/invoices/",

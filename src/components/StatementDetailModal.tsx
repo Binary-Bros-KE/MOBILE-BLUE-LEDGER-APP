@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Loader2, Share2, X } from "lucide-react";
+import { Download, FileSpreadsheet, Loader2, Share2, X } from "lucide-react";
+import { shareExcelFile } from "@/lib/csv-export";
 import { api, ApiError, getShareDownloadUrl } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { SharedStatement } from "@/lib/types";
@@ -29,6 +30,21 @@ export function StatementDetailModal({ customerId, onClose }: { customerId: stri
   const [loadError, setLoadError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+
+  /** Every line of the customer's account with the running balance, their region, location and
+   * salesperson on top (SERVER customer-export-service.ts). */
+  async function handleExcel(): Promise<void> {
+    setExporting(true);
+    setActionError(null);
+    try {
+      await shareExcelFile(await api.exportStatementExcel(customerId));
+    } catch (err) {
+      setActionError(err instanceof ApiError ? err.message : "Could not export the statement.");
+    } finally {
+      setExporting(false);
+    }
+  }
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -180,6 +196,15 @@ export function StatementDetailModal({ customerId, onClose }: { customerId: stri
               >
                 <Share2 className="size-4" aria-hidden="true" />
                 Share
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleExcel()}
+                disabled={exporting}
+                className="col-span-2 flex items-center justify-center gap-2 rounded-lg border border-green/40 bg-white py-3 text-xs font-bold text-green disabled:opacity-50"
+              >
+                {exporting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <FileSpreadsheet className="size-4" aria-hidden="true" />}
+                Excel (full statement)
               </button>
             </div>
           </>

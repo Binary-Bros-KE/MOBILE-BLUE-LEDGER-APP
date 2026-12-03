@@ -63,6 +63,9 @@ import type {
   MobileStorefrontDetails,
   MobileSessionInfo,
   TeamDashboard,
+  ExcelFile,
+  OrderComment,
+  Colleague,
   MobileSupplier,
   MobileSupplierBalanceEntry,
   MobileSupplierDetail,
@@ -270,6 +273,16 @@ export const api = {
     ),
   getMe: () => request<MobileSessionInfo>("/mobile/me"),
   getTeamDashboard: () => request<TeamDashboard>("/mobile/team-dashboard"),
+  /** Excel exports with full details (SERVER customer-export-service.ts). */
+  exportInvoicesExcel: (from?: string, to?: string) =>
+    request<ExcelFile>(`/mobile/exports/invoices${from || to ? `?${new URLSearchParams({ ...(from ? { from } : {}), ...(to ? { to } : {}) })}` : ""}`),
+  exportDebtorsExcel: (date?: string) => request<ExcelFile>(`/mobile/exports/debtors${date ? `?date=${date}` : ""}`),
+  exportStatementExcel: (customerId: string) => request<ExcelFile>(`/mobile/exports/statement/${encodeURIComponent(customerId)}`),
+  /** Order comments with @mentions (SERVER order-request-comment-service.ts). */
+  listOrderComments: (orderId: string) => request<OrderComment[]>(`/mobile/order-requests/${encodeURIComponent(orderId)}/comments`),
+  addOrderComment: (orderId: string, body: { id: string; body: string; mentionedIds: string[] }) =>
+    request<OrderComment[]>(`/mobile/order-requests/${encodeURIComponent(orderId)}/comments`, { method: "POST", body: JSON.stringify(body) }),
+  listColleagues: () => request<Colleague[]>("/mobile/order-requests/colleagues"),
   getSalePushStatus: (endpoint?: string) =>
     request<SalePushStatus>(`/mobile/push/sales${endpoint ? `?endpoint=${encodeURIComponent(endpoint)}` : ""}`),
   subscribeSalePush: (body: { subscription: PushSubscriptionJSON; scope: SalePushScope }) =>
