@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Clock, Loader2, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { GoodsReceiptRequest } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
@@ -11,7 +11,7 @@ function dateText(iso: string): string {
 }
 
 const STATUS_STYLE: Record<GoodsReceiptRequest["status"], string> = {
-  pending: "border-gold text-gold-text",
+  pending: "border-red bg-red/10 text-red",
   approved: "border-green text-green",
   rejected: "border-red text-red",
 };
@@ -76,7 +76,10 @@ export function ReceiptApprovals({
                 {dateText(request.requestedAt)} · by {request.requestedByName}
               </p>
             </div>
-            <span className={`flex-none rounded-full border border-dashed px-2 py-0.5 text-[10px] font-bold ${STATUS_STYLE[request.status]}`}>{STATUS_LABEL[request.status]}</span>
+            <span className={`flex flex-none items-center gap-1 rounded-full border border-dashed px-2 py-0.5 text-[10px] font-bold ${STATUS_STYLE[request.status]}`}>
+              {request.status === "pending" && <Clock className="size-3" aria-hidden="true" />}
+              {STATUS_LABEL[request.status]}
+            </span>
           </div>
           <p className="mt-2 text-xs font-bold text-navy">
             {request.fromLocationName ? `${request.fromLocationName} → ` : "Into "}
