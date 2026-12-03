@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, Search, Trash2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { allowsDecimals, amountToBase, formatQuantity, unitChoices } from "@/lib/product-units";
 import type { GoodsReceiptRequest, GoodsReceivedDestination, GoodsReceivedNote, GoodsReceivedTarget, MobileLocation, ProductListItem } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
@@ -67,16 +69,20 @@ export function NewReceiptSheet({
   const branchScope = branchId && (locations === null || storefronts.some((l) => l.id === branchId)) ? branchId : null;
   const productById = useMemo(() => new Map((products ?? []).map((p) => [p.id, p])), [products]);
 
+  // Custom profile "storefrontNameLabels": a single storefront is called by its name ("Direct to OTC").
+  const { profiles } = useOrderApprovals();
+  const onlyStorefront = hasProfileFeature(profiles, "storefrontNameLabels") && storefronts.length === 1 ? storefronts[0]!.locationName : null;
+
   const options = useMemo(() => {
     const all: Array<{ key: GoodsReceivedDestination; label: string; show: boolean }> = [
       { key: "main_store", label: "Into Main Store", show: canReceiveIntoMainStore && Boolean(mainStore) },
-      { key: "storefront", label: "Direct to storefront", show: true },
+      { key: "storefront", label: onlyStorefront ? `Direct to ${onlyStorefront}` : "Direct to storefront", show: true },
       { key: "main_store_transfer", label: "From Main Store", show: canTransfer && Boolean(mainStore) },
       { key: "location_transfer", label: "Between storefronts", show: canTransfer && storefronts.length > 1 && (!branchScope || storefronts.some((l) => l.id === branchScope)) },
       { key: "main_store_return", label: "Back to Main Store", show: canTransfer && Boolean(mainStore) },
     ];
     return all.filter((o) => o.show);
-  }, [canReceiveIntoMainStore, canTransfer, mainStore, storefronts, branchScope]);
+  }, [canReceiveIntoMainStore, canTransfer, mainStore, storefronts, branchScope, onlyStorefront]);
 
   const isTransfer = destination === "main_store_transfer" || destination === "location_transfer" || destination === "main_store_return";
 

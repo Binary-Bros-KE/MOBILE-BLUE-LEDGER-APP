@@ -61,12 +61,13 @@ export function GoodsReceivedTab({
   const requestId = useRef(0);
   const [requests, setRequests] = useState<GoodsReceiptRequest[]>([]);
 
-  // Waiting ones first, then the latest decided (a sender sees what became of theirs).
+  // Waiting ones first, then the latest rejected (a sender sees why). An approved one is its Goods
+  // Received note in the list below, so it isn't shown twice.
   const loadRequests = useCallback(async () => {
     if (!approvals) return;
     try {
       const all = await api.listGoodsReceiptRequests();
-      setRequests([...all.filter((r) => r.status === "pending"), ...all.filter((r) => r.status !== "pending").slice(0, 5)]);
+      setRequests([...all.filter((r) => r.status === "pending"), ...all.filter((r) => r.status === "rejected").slice(0, 5)]);
     } catch {
       setRequests([]);
     }
