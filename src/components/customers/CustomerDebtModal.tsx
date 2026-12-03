@@ -1,5 +1,7 @@
 "use client";
 
+import { skylightPaymentDeadline } from "@/lib/skylight-payment-deadline";
+import { usePaymentDay } from "@/lib/use-payment-day";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronRight, History, Loader2, Pencil, Wallet } from "lucide-react";
 import { BalanceHistoryModal } from "./BalanceHistoryModal";
@@ -63,7 +65,8 @@ export function CustomerDebtModal({
   const [adjustNote, setAdjustNote] = useState("Balance brought forward from the old system");
   const adjustId = useRef(crypto.randomUUID());
   // Custom profile feature "superAdminPayments": only a Super Admin collects on existing invoices.
-  const { recordsPayments } = useOrderApprovals();
+  const { recordsPayments, profiles } = useOrderApprovals();
+  usePaymentDay();
 
   async function saveAdjustment(): Promise<void> {
     const amountCents = priceTextToCents(adjustAmount);
@@ -173,7 +176,8 @@ export function CustomerDebtModal({
           {debt.invoices.length === 0 && <p className="py-6 text-center text-sm text-navy/50">Nothing owed right now.</p>}
           <div className="space-y-2">
             {debt.invoices.map((invoice) => {
-              const overdue = invoice.dueDate !== null && new Date(invoice.dueDate) < new Date();
+              const deadline = skylightPaymentDeadline(profiles, "unpaid", invoice.dueDate, invoice.outstandingCents);
+              const overdue = deadline ? deadline.overdue : invoice.dueDate !== null && new Date(invoice.dueDate) < new Date();
               return (
                 <button
                   key={invoice.id}
@@ -187,9 +191,10 @@ export function CustomerDebtModal({
                     <p className="truncate text-xs font-bold text-navy">{invoice.invoiceNumber}</p>
                     <p className={`text-[11px] leading-snug ${overdue ? "font-semibold text-red" : "text-navy/50"}`}>
                       {shortDate(invoice.issuedAt)}
-                      {invoice.dueDate ? ` · due ${shortDate(invoice.dueDate)}` : ""}
-                      {overdue ? " · overdue" : ""}
+                      {!deadline && invoice.dueDate ? ` · due ${shortDate(invoice.dueDate)}` : ""}
+                      {!deadline && overdue ? " · overdue" : ""}
                     </p>
+                    {deadline && <span className={`mt-1 inline-flex rounded-full px-2 py-1 text-[11px] font-bold text-white ${deadline.overdue ? "bg-red-900" : "bg-blue"}`}>{deadline.label}</span>}
                   </div>
                   <div className="flex-none text-right">
                     <p className="text-xs font-bold text-navy">{money(invoice.outstandingCents)}</p>
