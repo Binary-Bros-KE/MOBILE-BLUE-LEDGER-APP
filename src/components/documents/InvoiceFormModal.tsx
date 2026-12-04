@@ -653,22 +653,6 @@ export function InvoiceFormModal({
             </div>
           )}
 
-          {deliveryOnForm && prefilled && (
-            <CheckoutDeliveryModal
-              inline
-              initialDraft={delivery ?? withCustomerContact(emptyDeliveryDraft(customerLabel))}
-              onChange={(change) => setDelivery((prev) => change(prev ?? withCustomerContact(emptyDeliveryDraft(customerLabel))))}
-              showLogistics={formNote}
-              detailsRequired
-              showOtherRiders={multipleRiders}
-              riders={riders}
-              onRiderCreated={(rider) => setRiders((prev) => [...prev, rider])}
-              onSave={setDelivery}
-              onRemove={null}
-              onClose={() => undefined}
-            />
-          )}
-
           {allowMainStoreStock && !orderRequest && (
             <p className="mt-2.5 text-[11px] font-semibold text-navy/50">
               Each product line can take its stock from this storefront or straight from the Main Store (this storefront&apos;s earmarked stock first, then unallocated) — use the line&apos;s &quot;Stock from&quot; select.
@@ -1020,6 +1004,24 @@ export function InvoiceFormModal({
                   onVerified={(code, record) => setMpesaVerifications((prev) => ({ ...prev, [mpesaCodeKey(code)]: record }))}
                 />
               )}
+            </div>
+          )}
+
+          {deliveryOnForm && prefilled && (
+            <div className="mt-4">
+            <CheckoutDeliveryModal
+              inline
+              initialDraft={delivery ?? withCustomerContact(emptyDeliveryDraft(customerLabel))}
+              onChange={(change) => setDelivery((prev) => change(prev ?? withCustomerContact(emptyDeliveryDraft(customerLabel))))}
+              showLogistics={formNote}
+              detailsRequired
+              showOtherRiders={multipleRiders}
+              riders={riders}
+              onRiderCreated={(rider) => setRiders((prev) => [...prev, rider])}
+              onSave={setDelivery}
+              onRemove={null}
+              onClose={() => undefined}
+            />
             </div>
           )}
 
