@@ -149,6 +149,9 @@ export function InvoiceFormModal({
   const formNote = requestMode && hasProfileFeature(businessProfiles, "formDeliveryNote");
   // Custom profile feature "multipleRiders": an order's delivery can name more than one rider.
   const multipleRiders = requestMode && hasProfileFeature(businessProfiles, "multipleRiders");
+  // Custom profile feature "orderDeliveryRequired": the delivery details are part of every order, so
+  // they sit on the form itself instead of behind the delivery button.
+  const deliveryOnForm = requestMode && hasProfileFeature(businessProfiles, "orderDeliveryRequired");
   const [stockSource, setStockSource] = useState<InvoiceStockSource>("storefront");
   const [requestId] = useState(() => crypto.randomUUID());
   const [storefronts, setStorefronts] = useState<MobileLocation[] | null>(null);
@@ -623,6 +626,7 @@ export function InvoiceFormModal({
                   className="mt-1 h-11 min-w-0 w-full max-w-full rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
                 />
               </label>
+              {!deliveryOnForm && (
               <button
                 type="button"
                 onClick={() => setDeliveryModalOpen(true)}
@@ -634,6 +638,7 @@ export function InvoiceFormModal({
                 <Truck className="size-4" aria-hidden="true" />
                 {delivery && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-blue" aria-hidden="true" />}
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => setServiceChargesModalOpen(true)}
@@ -646,6 +651,22 @@ export function InvoiceFormModal({
                 {serviceCharges.length > 0 && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-blue" aria-hidden="true" />}
               </button>
             </div>
+          )}
+
+          {deliveryOnForm && prefilled && (
+            <CheckoutDeliveryModal
+              inline
+              initialDraft={delivery ?? withCustomerContact(emptyDeliveryDraft(customerLabel))}
+              onChange={(change) => setDelivery((prev) => change(prev ?? withCustomerContact(emptyDeliveryDraft(customerLabel))))}
+              showLogistics={formNote}
+              detailsRequired
+              showOtherRiders={multipleRiders}
+              riders={riders}
+              onRiderCreated={(rider) => setRiders((prev) => [...prev, rider])}
+              onSave={setDelivery}
+              onRemove={null}
+              onClose={() => undefined}
+            />
           )}
 
           {allowMainStoreStock && !orderRequest && (
@@ -1064,6 +1085,20 @@ export function InvoiceFormModal({
           onSelect={(id) => {
             setCustomerId(id);
             setCustomerPickerOpen(false);
+            // Details already started on the form: fill the recipient and contact still blank.
+            const picked = customers.find((c) => c.id === id);
+            if (deliveryOnForm && picked) {
+              const phone = formNote ? realCustomerPhone(picked.phone) : "";
+              setDelivery((prev) =>
+                prev
+                  ? {
+                      ...prev,
+                      recipientName: prev.recipientName || picked.name,
+                      ...(phone && !prev.logistics?.customerPhone ? { logistics: { ...emptyLogistics, ...prev.logistics, customerPhone: phone } } : {}),
+                    }
+                  : prev,
+              );
+            }
           }}
           onCustomerCreated={(customer) => setCustomers((prev) => [...prev, customer])}
           onClose={() => setCustomerPickerOpen(false)}

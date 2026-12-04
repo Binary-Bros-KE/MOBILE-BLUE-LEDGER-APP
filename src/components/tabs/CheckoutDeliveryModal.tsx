@@ -59,7 +59,13 @@ export function CheckoutDeliveryModal({
   showLogistics = false,
   showOtherRiders = false,
   detailsRequired = false,
+  inline = false,
+  onChange,
 }: {
+  /** Drawn on the form itself instead of a pop-up (an order with custom profile "orderDeliveryRequired"):
+   * initialDraft is then the live value and every change goes to onChange; onSave/onRemove/onClose are unused. */
+  inline?: boolean;
+  onChange?: (change: (prev: DeliveryDraft) => DeliveryDraft) => void;
   /** Customer contact and delivery mode are required (custom profile "orderDeliveryRequired"). */
   detailsRequired?: boolean;
   /** Let more than one rider go out with it (custom profile feature "multipleRiders"). */
@@ -73,7 +79,12 @@ export function CheckoutDeliveryModal({
   onRemove: (() => void) | null;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState<DeliveryDraft>(initialDraft);
+  const [localDraft, setLocalDraft] = useState<DeliveryDraft>(initialDraft);
+  const draft = inline ? initialDraft : localDraft;
+  function setDraft(change: (prev: DeliveryDraft) => DeliveryDraft): void {
+    if (inline) onChange?.(change);
+    else setLocalDraft(change);
+  }
   const [riderModalOpen, setRiderModalOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -108,7 +119,7 @@ export function CheckoutDeliveryModal({
         Recipient Name <span className="text-red" aria-hidden="true">*</span>
       </span>
       <input
-        autoFocus
+        autoFocus={!inline}
         type="text"
         value={draft.recipientName}
         onChange={(e) => update({ recipientName: e.target.value })}
@@ -233,33 +244,7 @@ export function CheckoutDeliveryModal({
     </>
   );
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-deep/60 sm:items-center" onClick={onClose}>
-      <motion.div
-        initial={{ y: "100%" }}
-        animate={{ y: 0 }}
-        exit={{ y: "100%" }}
-        transition={{ duration: 0.28, ease: [0.4, 0, 0.2, 1] }}
-        onClick={(e) => e.stopPropagation()}
-        className="max-h-[88vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl"
-      >
-        <div className="mb-4 flex items-start justify-between">
-          <div>
-            <p className="flex items-center gap-1.5 font-display text-lg text-navy">
-              <Truck className="size-4 text-blue" aria-hidden="true" />
-              Delivery Details
-            </p>
-            <p className="text-xs text-navy/50">Fee is added to this sale&apos;s total.</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 flex-none place-items-center rounded-full text-navy/40 hover:bg-cream-dark hover:text-navy">
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSave} className="space-y-3">
-          {error && <p className="rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{error}</p>}
-
-          {showLogistics ? (
+  const body = showLogistics ? (
             <>
               <div className="space-y-2 rounded-lg border border-navy/10 p-3">
                 <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Customer details</p>
@@ -324,9 +309,11 @@ export function CheckoutDeliveryModal({
               {riderFields}
               {placeFields}
             </>
-          )}
+          );
 
-          <div className="grid grid-cols-2 gap-2">
+  const charges = (
+    <>
+      <div className="grid grid-cols-2 gap-2">
             <label className="block">
               <span className="text-[11px] font-semibold text-navy/50">Delivery Fee</span>
               <input
@@ -353,6 +340,63 @@ export function CheckoutDeliveryModal({
             </label>
           </div>
           <p className="text-[10px] font-semibold text-navy/40">Cost is internal-only — never shown on the receipt.</p>
+    </>
+  );
+
+  const riderModal = riderModalOpen && (
+    <QuickCreateRiderModal
+          onClose={() => setRiderModalOpen(false)}
+          onCreated={(rider) => {
+            onRiderCreated(rider);
+            update({ riderId: rider.id });
+            setRiderModalOpen(false);
+          }}
+        />
+  );
+
+  if (inline) {
+    return (
+      <div className="mb-2 space-y-3">
+        <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-navy/60 uppercase">
+          <Truck className="size-3.5 text-blue" aria-hidden="true" />
+          Delivery Details
+        </p>
+        {body}
+        {charges}
+        {riderModal}
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-deep/60 sm:items-center" onClick={onClose}>
+      <motion.div
+        initial={{ y: "100%" }}
+        animate={{ y: 0 }}
+        exit={{ y: "100%" }}
+        transition={{ duration: 0.28, ease: [0.4, 0, 0.2, 1] }}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[88vh] w-full max-w-sm overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl"
+      >
+        <div className="mb-4 flex items-start justify-between">
+          <div>
+            <p className="flex items-center gap-1.5 font-display text-lg text-navy">
+              <Truck className="size-4 text-blue" aria-hidden="true" />
+              Delivery Details
+            </p>
+            <p className="text-xs text-navy/50">Fee is added to this sale&apos;s total.</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 flex-none place-items-center rounded-full text-navy/40 hover:bg-cream-dark hover:text-navy">
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSave} className="space-y-3">
+          {error && <p className="rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{error}</p>}
+
+          {body}
+
+          {charges}
 
           <div className="flex items-center gap-2 pt-2">
             {onRemove && (
@@ -372,16 +416,7 @@ export function CheckoutDeliveryModal({
         </form>
       </motion.div>
 
-      {riderModalOpen && (
-        <QuickCreateRiderModal
-          onClose={() => setRiderModalOpen(false)}
-          onCreated={(rider) => {
-            onRiderCreated(rider);
-            update({ riderId: rider.id });
-            setRiderModalOpen(false);
-          }}
-        />
-      )}
+      {riderModal}
     </div>
   );
 }
