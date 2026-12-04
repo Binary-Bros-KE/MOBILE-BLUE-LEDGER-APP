@@ -4,6 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Trash2, Truck, X } from "lucide-react";
 import type { MobileRider } from "@/lib/types";
+import { profileDeliveryModes } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { QuickCreateRiderModal } from "../QuickCreateRiderModal";
 
 /** fee/cost are kept as the raw text the cashier typed (currency units, e.g. "250.00"), not cents —
@@ -38,6 +40,23 @@ export function realCustomerPhone(phone: string | null | undefined): string {
 export function logisticsInput(logistics: DeliveryLogisticsDraft | undefined): Partial<DeliveryLogisticsDraft> | undefined {
   const entries = Object.entries(logistics ?? {}).map(([key, value]) => [key, value.trim()] as const).filter(([, value]) => value !== "");
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/** Delivery Mode: a dropdown of the business's profile modes (custom profile "deliveryModes"), else
+ * typed freely. A mode saved before the list existed stays selectable. */
+export function DeliveryModeInput({ value, onChange, placeholder, className }: { value: string; onChange: (value: string) => void; placeholder: string; className: string }) {
+  const modes = profileDeliveryModes(useOrderApprovals().profiles);
+  if (modes.length === 0) return <input type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={className} />;
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={`${className} bg-white`}>
+      <option value="">Select…</option>
+      {[...modes, ...(value && !modes.includes(value) ? [value] : [])].map((mode) => (
+        <option key={mode} value={mode}>
+          {mode}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 export function emptyDeliveryDraft(recipientName: string): DeliveryDraft {
@@ -265,7 +284,7 @@ export function CheckoutDeliveryModal({
                 <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Logistic details</p>
                 <label className="block">
                   <span className="text-[11px] font-semibold text-navy/50">Delivery Mode{detailsRequired ? " *" : ""}</span>
-                  <input type="text" value={logistics.mode} onChange={(e) => updateLogistics({ mode: e.target.value })} placeholder="e.g. Company truck" className={inputClass} />
+                  <DeliveryModeInput value={logistics.mode} onChange={(mode) => updateLogistics({ mode })} placeholder="e.g. Company truck" className={inputClass} />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="block">

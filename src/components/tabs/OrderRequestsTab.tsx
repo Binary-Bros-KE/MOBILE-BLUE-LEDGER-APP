@@ -26,7 +26,7 @@ import { FilterChip } from "../FilterChip";
 import { InvoiceCard } from "../InvoiceCard";
 import { StatementButton } from "../StatementButton";
 import { ExcelExportButton } from "../ExcelExportButton";
-import { realCustomerPhone } from "./CheckoutDeliveryModal";
+import { DeliveryModeInput, realCustomerPhone } from "./CheckoutDeliveryModal";
 import { DeliveryProofsSection } from "./DeliveryProofsSection";
 import { OrderCommentsSection } from "./OrderCommentsSection";
 
@@ -1050,7 +1050,7 @@ function ReleaseSheet({
               <p className="text-[11px] font-extrabold tracking-wide text-navy/50 uppercase">Logistic details</p>
               <div className="grid grid-cols-2 gap-2">
                 <SheetField label="Delivery mode">
-                  <input value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value)} placeholder="e.g. Company lorry" className={sheetInputClass} />
+                  <DeliveryModeInput value={deliveryMode} onChange={setDeliveryMode} placeholder="e.g. Company lorry" className={sheetInputClass} />
                 </SheetField>
                 <SheetField label="Vehicle no.">
                   <input value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value.toUpperCase())} placeholder="e.g. KDA 456X" className={sheetInputClass} />
