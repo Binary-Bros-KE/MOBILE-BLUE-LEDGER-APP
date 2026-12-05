@@ -1,3 +1,4 @@
+import { clientDeviceHeaders } from "./client-device";
 import type { AfterSalesCase, AfterSalesLookups } from "./after-sales";
 import type { PaymentDateRange } from "./payment-date-filter";
 import { notificationLoginPath } from "./order-notification-link";
@@ -202,6 +203,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...clientDeviceHeaders(),
         ...init?.headers,
       },
     });

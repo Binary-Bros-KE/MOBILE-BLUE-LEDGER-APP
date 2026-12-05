@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Ban, CheckCircle2, ChevronRight, FileX2, Undo2 } from "lucide-react";
+import { Ban, CheckCircle2, ChevronRight, FileX2, PackageCheck, Receipt, Smartphone, Undo2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { InvoiceCancellationApprovalItem, RecentApprovalDecision } from "@/lib/types";
 import { ApprovalCard } from "../ApprovalCard";
@@ -9,6 +9,7 @@ import { ApprovalDecisionModal } from "../ApprovalDecisionModal";
 import { DocumentDetailModal } from "../DocumentDetailModal";
 import { SaleAdjustmentApprovals } from "../SaleAdjustmentApprovals";
 import { PendingExpenses } from "../expenses/PendingExpenses";
+import { formatCents } from "@/lib/money";
 
 /** Void and return requests (SaleAdjustmentApprovals) and every invoice-cancellation request still
  * awaiting a decision. Cancellations: tenant-wide (not location-filtered
@@ -81,10 +82,10 @@ export function ApprovalsTab() {
 
         {recent && recent.length > 0 && (
           <section className="mt-6">
-            <p className="mb-2 text-xs font-bold text-navy/50">Recent Decisions</p>
+            <p className="mb-2 text-xs font-bold text-navy/50">Decision History</p>
             <div className="space-y-2">
               {recent.map((entry) => (
-                <RecentDecisionRow key={`${entry.kind}-${entry.id}`} entry={entry} onOpen={() => setOpenSaleId(entry.saleId)} />
+                <RecentDecisionRow key={`${entry.kind}-${entry.id}`} entry={entry} onOpen={entry.saleId ? () => setOpenSaleId(entry.saleId) : null} />
               ))}
             </div>
           </section>
@@ -107,36 +108,67 @@ export function ApprovalsTab() {
   );
 }
 
-const KIND_LABEL: Record<RecentApprovalDecision["kind"], string> = { void: "Void", return: "Return", invoice_cancellation: "Cancellation" };
-const KIND_ICON = { void: Ban, return: Undo2, invoice_cancellation: FileX2 } as const;
+/** Each kind of decision has its own colour: the bar on the card's left and its type pill. */
+const KIND_STYLE: Record<RecentApprovalDecision["kind"], { label: string; color: string; background: string; Icon: typeof Ban }> = {
+  invoice_cancellation: { label: "Invoice Cancellation", color: "#b42318", background: "#fdecea", Icon: FileX2 },
+  void: { label: "Void", color: "#9f1d6b", background: "#fbe9f3", Icon: Ban },
+  return: { label: "Return", color: "#b45309", background: "#fdf2e2", Icon: Undo2 },
+  expense: { label: "Expense", color: "#6d3fc0", background: "#f1eafd", Icon: Receipt },
+  goods_received: { label: "Goods Received", color: "#0f766e", background: "#e3f5f2", Icon: PackageCheck },
+};
 
-/** One decided request — tap to open the receipt/invoice it was about (DESKTOP's eye button). */
-function RecentDecisionRow({ entry, onOpen }: { entry: RecentApprovalDecision; onOpen: () => void }) {
-  const Icon = KIND_ICON[entry.kind];
+/** One decided request. Voids, returns and cancellations open the receipt/invoice they were about. */
+function RecentDecisionRow({ entry, onOpen }: { entry: RecentApprovalDecision; onOpen: (() => void) | null }) {
+  const style = KIND_STYLE[entry.kind];
   const approved = entry.status === "approved";
-  return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-lg bg-white px-3 py-2.5 text-left shadow-sm active:bg-cream-dark">
-      <Icon className="size-4 flex-none text-navy/40" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-bold text-navy">
-          {KIND_LABEL[entry.kind]} · {entry.documentNumber ?? "—"}
-          {entry.creditNoteNumber ? ` · ${entry.creditNoteNumber}` : ""}
-        </p>
-        <p className="truncate text-[11px] text-navy/50">{entry.reason}</p>
-        <p className="truncate text-[11px] text-navy/40">
-          {entry.decidedByName ?? "—"}
-          {entry.decidedAt ? ` · ${new Date(entry.decidedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}
+  const when = entry.decidedAt
+    ? new Date(entry.decidedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
+    : null;
+  const body = (
+    <>
+      <span className="absolute inset-y-0 left-0 w-1.5 rounded-l-lg" style={{ background: style.color }} aria-hidden="true" />
+      <style.Icon className="size-4 flex-none" style={{ color: style.color }} aria-hidden="true" />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full px-2 py-0.5 text-[9px] font-extrabold tracking-wide uppercase" style={{ color: style.color, background: style.background }}>
+            {style.label}
+          </span>
+          <p className="min-w-0 truncate text-xs font-bold text-navy">
+            {entry.documentNumber ?? "—"}
+            {entry.creditNoteNumber ? ` · ${entry.creditNoteNumber}` : ""}
+          </p>
+        </div>
+        {entry.amountCents != null && <p className="text-xs font-bold text-navy">{formatCents(entry.amountCents, entry.currency ?? "KES")}</p>}
+        {entry.reason && <p className="line-clamp-2 text-[11px] text-navy/60">{entry.reason}</p>}
+        {entry.requestedByName && <p className="truncate text-[11px] text-navy/50">Requested by {entry.requestedByName}</p>}
+        <p className="truncate text-[11px] text-navy/50">
+          {approved ? "Approved" : "Rejected"} by {entry.decidedByName ?? "—"}
+          {when ? ` · ${when}` : ""}
           {entry.locationName ? ` · ${entry.locationName}` : ""}
         </p>
+        {entry.device && (
+          <p className="flex items-center gap-1 truncate text-[11px] text-navy/40">
+            <Smartphone className="size-3 flex-none" aria-hidden="true" />
+            {entry.device}
+          </p>
+        )}
       </div>
       <span
         className={`flex-none rounded-full border border-dashed px-2 py-0.5 text-[10px] font-extrabold tracking-wide uppercase ${
-          approved ? "border-green text-green" : "border-navy/30 text-navy/50"
+          approved ? "border-green text-green" : "border-red/60 text-red"
         }`}
       >
         {approved ? "Approved" : "Rejected"}
       </span>
-      <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />
+      {onOpen && <ChevronRight className="size-4 flex-none text-navy/30" aria-hidden="true" />}
+    </>
+  );
+  const className = "relative flex w-full items-start gap-3 overflow-hidden rounded-lg bg-white py-2.5 pr-3 pl-4 text-left shadow-sm";
+  return onOpen ? (
+    <button type="button" onClick={onOpen} className={`${className} active:bg-cream-dark`}>
+      {body}
     </button>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }

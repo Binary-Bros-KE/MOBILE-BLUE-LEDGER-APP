@@ -1646,9 +1646,10 @@ export type StockMovementRow = {
 
 /** Approvals tab "Recent Decisions" — one approved/rejected void, return or invoice cancellation. */
 export type RecentApprovalDecision = {
-  kind: "void" | "return" | "invoice_cancellation";
+  kind: "void" | "return" | "invoice_cancellation" | "expense" | "goods_received";
   id: string;
-  saleId: string;
+  /** The receipt or invoice it was about (voids, returns, cancellations); null for the others. */
+  saleId: string | null;
   documentNumber: string | null;
   locationName: string | null;
   reason: string;
@@ -1656,6 +1657,12 @@ export type RecentApprovalDecision = {
   decidedByName: string | null;
   decidedAt: string | null;
   creditNoteNumber: string | null;
+  /** Who asked (expenses, goods received). */
+  requestedByName?: string | null;
+  amountCents?: number | null;
+  currency?: string;
+  /** The phone or desktop the decision was made on, when known. */
+  device?: string | null;
 };
 
 /** Backs the Approvals tab — one invoice-cancellation request still awaiting a decision. */
