@@ -78,6 +78,7 @@ export function CheckoutDeliveryModal({
   showLogistics = false,
   showOtherRiders = false,
   hideRiders = false,
+  hideCost = false,
   detailsRequired = false,
   inline = false,
   onChange,
@@ -92,6 +93,8 @@ export function CheckoutDeliveryModal({
   showOtherRiders?: boolean;
   /** No riders here: they are picked at dispatch (custom profile feature "ridersAtDispatch"). */
   hideRiders?: boolean;
+  /** No delivery cost here: it is entered at dispatch (custom profile feature "deliveryCostAtDispatch"). */
+  hideCost?: boolean;
   /** Also collect the delivery note's Logistic Details (an order request with "formDeliveryNote"). */
   showLogistics?: boolean;
   initialDraft: DeliveryDraft;
@@ -337,7 +340,7 @@ export function CheckoutDeliveryModal({
 
   const charges = (
     <>
-      <div className="grid grid-cols-2 gap-2">
+      <div className={`grid gap-2 ${hideCost ? "grid-cols-1" : "grid-cols-2"}`}>
             <label className="block">
               <span className="text-[11px] font-semibold text-navy/50">Delivery Fee</span>
               <input
@@ -350,6 +353,7 @@ export function CheckoutDeliveryModal({
                 className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-right text-sm font-semibold text-navy focus:border-blue focus:outline-none"
               />
             </label>
+            {!hideCost && (
             <label className="block">
               <span className="text-[11px] font-semibold text-navy/50">Delivery Cost</span>
               <input
@@ -362,8 +366,11 @@ export function CheckoutDeliveryModal({
                 className="mt-1 w-full rounded-lg border border-navy/15 px-3 py-2 text-right text-sm font-semibold text-navy focus:border-blue focus:outline-none"
               />
             </label>
+            )}
           </div>
-          <p className="text-[10px] font-semibold text-navy/40">Cost is internal-only — never shown on the receipt.</p>
+          <p className="text-[10px] font-semibold text-navy/40">
+            {hideCost ? "The delivery cost (paid to the rider) is entered when the order is dispatched." : "Cost is internal-only — never shown on the receipt."}
+          </p>
     </>
   );
 

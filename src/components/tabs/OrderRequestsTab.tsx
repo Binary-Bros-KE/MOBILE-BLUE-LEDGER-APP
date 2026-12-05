@@ -916,6 +916,9 @@ function ReleaseSheet({
   const multipleRiders = hasProfileFeature(useOrderApprovals().profiles, "multipleRiders");
   // Custom profile feature "ridersAtDispatch": the rider is picked here, and one is required.
   const riderRequired = hasProfileFeature(useOrderApprovals().profiles, "ridersAtDispatch");
+  // Custom profile feature "deliveryCostAtDispatch": what the rider is paid, entered here.
+  const costAtDispatch = hasProfileFeature(useOrderApprovals().profiles, "deliveryCostAtDispatch");
+  const [deliveryCost, setDeliveryCost] = useState("");
   const [riders, setRiders] = useState<MobileRider[]>([]);
   const [riderId, setRiderId] = useState(order.delivery?.riderId ?? "");
   // Prefilled with the riders named when the order was placed.
@@ -1024,9 +1027,26 @@ function ReleaseSheet({
     </>
   );
   const notesField = (
+    <>
+    {costAtDispatch && (
+      <SheetField label="Delivery cost (paid to the rider)">
+        <input
+          type="number"
+          min={0}
+          step="0.01"
+          inputMode="decimal"
+          value={deliveryCost}
+          onChange={(e) => setDeliveryCost(e.target.value)}
+          placeholder="0.00"
+          className={sheetInputClass}
+        />
+        <p className="mt-1 text-[10px] font-semibold text-navy/40">Recorded as a Delivery Costs expense, waiting for approval. Leave empty if nothing is paid.</p>
+      </SheetField>
+    )}
     <SheetField label="Notes">
       <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className={`${sheetInputClass} h-auto py-2`} />
     </SheetField>
+    </>
   );
 
   return (
@@ -1098,9 +1118,12 @@ function ReleaseSheet({
           onClick={() => {
             if (!recipientName.trim() || !physicalAddress.trim()) return setError("Recipient and delivery address are required.");
             if (riderRequired && !riderId) return setError("Pick the rider taking this order.");
+            const costCents = deliveryCost.trim() ? Math.round(Number(deliveryCost) * 100) : 0;
+            if (!Number.isFinite(costCents) || costCents < 0) return setError("Enter a valid delivery cost.");
             setError(null);
             void onRelease({
               riderId: riderId || undefined,
+              ...(costAtDispatch && costCents > 0 ? { deliveryCostCents: costCents } : {}),
               // Only riders still picked and never the main one (it may have changed since).
               ...(multipleRiders && riderId ? { otherRiderIds: otherRiderIds.filter((id) => id !== riderId) } : {}),
               recipientName: recipientName.trim(),
