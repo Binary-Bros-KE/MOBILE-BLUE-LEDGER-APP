@@ -19,6 +19,13 @@ function shortDate(value: string): string {
   return date.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
 }
 
+/** "25/11/2026": a due date as the client writes it (a plain YYYY-MM-DD is never shifted by time zone). */
+function dueDateText(value: string): string {
+  const day = /^d{4}-d{2}-d{2}/.test(value) ? value.slice(0, 10) : new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi" }).format(new Date(value));
+  const [y, m, d] = day.split("-");
+  return `${d}/${m}/${y}`;
+}
+
 /**
  * What a customer owes — their unpaid invoices, oldest first — and, with sales.edit, Collect
  * Payment: one amount that SERVER applies across those invoices oldest first, each slice recorded as
@@ -190,7 +197,8 @@ export function CustomerDebtModal({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-navy">{invoice.invoiceNumber}</p>
                     <p className={`text-[11px] leading-snug ${overdue ? "font-semibold text-red" : "text-navy/50"}`}>
-                      {shortDate(invoice.issuedAt)}
+                      {/* With the payment deadline pill (Skylight), the line is the due date itself. */}
+                      {deadline && invoice.dueDate ? `Due Date: ${dueDateText(invoice.dueDate)}` : shortDate(invoice.issuedAt)}
                       {!deadline && invoice.dueDate ? ` · due ${shortDate(invoice.dueDate)}` : ""}
                       {!deadline && overdue ? " · overdue" : ""}
                     </p>
