@@ -149,6 +149,8 @@ export function InvoiceFormModal({
   const formNote = requestMode && hasProfileFeature(businessProfiles, "formDeliveryNote");
   // Custom profile feature "multipleRiders": an order's delivery can name more than one rider.
   const multipleRiders = requestMode && hasProfileFeature(businessProfiles, "multipleRiders");
+  // Custom profile feature "ridersAtDispatch": riders are picked by whoever dispatches the order.
+  const ridersLater = requestMode && hasProfileFeature(businessProfiles, "ridersAtDispatch");
   // Custom profile feature "orderDeliveryRequired": the delivery details are part of every order, so
   // they sit on the form itself instead of behind the delivery button.
   const deliveryOnForm = requestMode && hasProfileFeature(businessProfiles, "orderDeliveryRequired");
@@ -1016,6 +1018,7 @@ export function InvoiceFormModal({
               showLogistics={formNote}
               detailsRequired
               showOtherRiders={multipleRiders}
+              hideRiders={ridersLater}
               riders={riders}
               onRiderCreated={(rider) => setRiders((prev) => [...prev, rider])}
               onSave={setDelivery}
@@ -1113,6 +1116,7 @@ export function InvoiceFormModal({
           showLogistics={formNote}
           detailsRequired={requestMode && hasProfileFeature(businessProfiles, "orderDeliveryRequired")}
           showOtherRiders={multipleRiders}
+              hideRiders={ridersLater}
           riders={riders}
           onRiderCreated={(rider) => setRiders((prev) => [...prev, rider])}
           onSave={(draft) => {

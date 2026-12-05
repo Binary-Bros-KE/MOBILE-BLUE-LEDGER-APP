@@ -77,6 +77,7 @@ export function CheckoutDeliveryModal({
   onClose,
   showLogistics = false,
   showOtherRiders = false,
+  hideRiders = false,
   detailsRequired = false,
   inline = false,
   onChange,
@@ -89,6 +90,8 @@ export function CheckoutDeliveryModal({
   detailsRequired?: boolean;
   /** Let more than one rider go out with it (custom profile feature "multipleRiders"). */
   showOtherRiders?: boolean;
+  /** No riders here: they are picked at dispatch (custom profile feature "ridersAtDispatch"). */
+  hideRiders?: boolean;
   /** Also collect the delivery note's Logistic Details (an order request with "formDeliveryNote"). */
   showLogistics?: boolean;
   initialDraft: DeliveryDraft;
@@ -317,15 +320,17 @@ export function CheckoutDeliveryModal({
                   </label>
                 </div>
               </div>
-              <div className="space-y-2 rounded-lg border border-navy/10 p-3">
-                <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Riders</p>
-                {riderFields}
-              </div>
+              {!hideRiders && (
+                <div className="space-y-2 rounded-lg border border-navy/10 p-3">
+                  <p className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Riders</p>
+                  {riderFields}
+                </div>
+              )}
             </>
           ) : (
             <>
               {recipientField}
-              {riderFields}
+              {!hideRiders && riderFields}
               {placeFields}
             </>
           );

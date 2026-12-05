@@ -914,6 +914,8 @@ function ReleaseSheet({
   onRelease: (body: OrderReleaseRequest) => Promise<void>;
 }) {
   const multipleRiders = hasProfileFeature(useOrderApprovals().profiles, "multipleRiders");
+  // Custom profile feature "ridersAtDispatch": the rider is picked here, and one is required.
+  const riderRequired = hasProfileFeature(useOrderApprovals().profiles, "ridersAtDispatch");
   const [riders, setRiders] = useState<MobileRider[]>([]);
   const [riderId, setRiderId] = useState(order.delivery?.riderId ?? "");
   // Prefilled with the riders named when the order was placed.
@@ -971,9 +973,9 @@ function ReleaseSheet({
   );
   const riderFields = (
     <>
-    <SheetField label="Rider">
+    <SheetField label={riderRequired ? "Rider *" : "Rider"}>
       <select value={riderId} onChange={(e) => setRiderId(e.target.value)} className={sheetInputClass}>
-        <option value="">No rider</option>
+        <option value="">{riderRequired ? "Select a rider…" : "No rider"}</option>
         {riders.map((rider) => (
           <option key={rider.id} value={rider.id}>
             {rider.name}
@@ -1095,6 +1097,7 @@ function ReleaseSheet({
           disabled={busy}
           onClick={() => {
             if (!recipientName.trim() || !physicalAddress.trim()) return setError("Recipient and delivery address are required.");
+            if (riderRequired && !riderId) return setError("Pick the rider taking this order.");
             setError(null);
             void onRelease({
               riderId: riderId || undefined,
