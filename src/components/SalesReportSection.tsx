@@ -200,7 +200,8 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
   const error = current?.error ?? null;
 
   const money = (cents: number) => formatCents(cents, overview?.currency ?? "KES");
-  // Custom profile feature "simpleDashboard": only Total Revenue, Money In and Total Expenses.
+  // Custom profile feature "simpleDashboard": only Total Revenue, Money In, Total Expenses and Total
+  // Capital Invested.
   const simple = hasProfileFeature(useOrderApprovals().profiles, "simpleDashboard");
 
   return (
@@ -259,16 +260,14 @@ export function SalesReportSection({ locationId }: { locationId?: string }) {
                 deltaPercent={overview.netProfitChangePercent}
               />
             )}
-            {!simple && (
-              <OverviewCard
-                tone="blue"
-                label="Total Capital Invested"
-                valueCents={overview.purchasesPaidCents}
-                currency={overview.currency}
-                formula="Purchases (goods + shipping) paid to suppliers this period — not counted in Total Expenses"
-                deltaPercent={null}
-              />
-            )}
+            <OverviewCard
+              tone="blue"
+              label="Total Capital Invested"
+              valueCents={overview.purchasesPaidCents}
+              currency={overview.currency}
+              formula="Purchases (goods + shipping) paid to suppliers this period — not counted in Total Expenses"
+              deltaPercent={null}
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
