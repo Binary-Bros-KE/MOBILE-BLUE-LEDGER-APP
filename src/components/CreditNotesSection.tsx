@@ -1,6 +1,5 @@
 "use client";
 
-import { useOrderApprovals } from "@/lib/order-approvals";
 import { useEffect, useState } from "react";
 import { FileMinus2, Loader2, Share2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -26,8 +25,6 @@ export function CreditNotesSection({
   /** How many there are: an invoice with any can't be edited any more. */
   onLoaded?: (count: number) => void;
 }) {
-  // Custom profile "superAdminExports": only a Super Admin shares a credit note.
-  const { mayExport } = useOrderApprovals();
   const [items, setItems] = useState<MobileCreditNoteListItem[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +83,6 @@ export function CreditNotesSection({
               </p>
             </div>
             {item.status === "approved" ? (
-              mayExport && (
               <button
                 type="button"
                 onClick={() => void share(item)}
@@ -96,7 +92,6 @@ export function CreditNotesSection({
                 {busyId === item.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <Share2 className="size-3.5" aria-hidden="true" />}
                 Share
               </button>
-              )
             ) : (
               <span className="flex-none rounded-full border border-dashed border-gold px-2 py-0.5 text-[10px] font-extrabold tracking-wide text-gold-text uppercase">
                 Pending

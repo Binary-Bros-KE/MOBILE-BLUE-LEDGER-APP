@@ -5,6 +5,7 @@ import { FileBarChart, Search } from "lucide-react";
 import { api } from "@/lib/api";
 import type { MobileCustomer } from "@/lib/types";
 import { StatementDetailModal } from "./StatementDetailModal";
+import { useOrderApprovals } from "@/lib/order-approvals";
 
 /** "Statement" — pick a customer, see every invoice they haven't fully paid off yet. Lives on the
  * Invoices tab (and, for a business running Customer Order Requests, on the Orders tab that
@@ -14,6 +15,8 @@ export function StatementButton({ className = "" }: { className?: string } = {})
   const [customers, setCustomers] = useState<MobileCustomer[] | null>(null);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerId, setCustomerId] = useState<string | null>(null);
+  // Custom profile "superAdminExports": only a Super Admin generates or sees a statement.
+  const { mayExport } = useOrderApprovals();
 
   function openPicker(): void {
     setCustomerSearch("");
@@ -32,6 +35,7 @@ export function StatementButton({ className = "" }: { className?: string } = {})
     return customers.filter((c) => `${c.name} ${c.companyName ?? ""} ${c.phone}`.toLowerCase().includes(term)).slice(0, 30);
   }, [customers, customerSearch]);
 
+  if (!mayExport) return null;
   return (
     <>
       <button
