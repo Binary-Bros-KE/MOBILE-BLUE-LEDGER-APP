@@ -181,6 +181,8 @@ export function StatementDetailModal({ customerId, onClose }: { customerId: stri
             )}
             {notice && <p className="mt-3 text-center text-xs text-navy/50">{notice}</p>}
 
+            {/* Custom profile "superAdminExports": only a Super Admin downloads, shares or exports it. */}
+            {mayExport && (
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -211,6 +213,7 @@ export function StatementDetailModal({ customerId, onClose }: { customerId: stri
               </button>
               )}
             </div>
+            )}
           </>
         )}
       </motion.div>

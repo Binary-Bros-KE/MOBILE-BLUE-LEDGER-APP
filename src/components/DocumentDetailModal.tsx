@@ -109,7 +109,7 @@ export function DocumentDetailModal({
 }) {
   usePaymentDay();
   // Customer Order Requests: someone who must place a request can't Convert to Invoice.
-  const { directInvoicing, enabled: orderApprovals, profiles, recordsPayments } = useOrderApprovals();
+  const { directInvoicing, enabled: orderApprovals, profiles, recordsPayments, mayExport } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
   // Custom profile feature "plainOrderDocuments": every invoice and quotation is plain, never offered.
   const plainOrderDocument = hasProfileFeature(profiles, "plainOrderDocuments");
@@ -742,6 +742,8 @@ export function DocumentDetailModal({
               </div>
             )}
 
+            {/* Custom profile "superAdminExports": only a Super Admin downloads or shares a document. */}
+            {mayExport && (
             <div className={`${canPrintReceipts() ? "mt-2" : "mt-4"} grid grid-cols-2 gap-2`}>
               <button
                 type="button"
@@ -761,6 +763,7 @@ export function DocumentDetailModal({
                 Share
               </button>
             </div>
+            )}
 
             {doc.hasDeliveryNote && (
               <button

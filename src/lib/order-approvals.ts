@@ -19,7 +19,7 @@ export type OrderApprovalsState = {
    * payment on an existing invoice (Record Payment, Collect Payment). SERVER refuses the rest. */
   recordsPayments: boolean;
   /** Custom profile feature "superAdminExports": false unless a Super Admin, who alone exports files
-   * (Excel and CSV). SERVER refuses the Excel exports for the rest. */
+   * (Excel, CSV) and downloads or shares documents (delivery notes excepted). SERVER refuses the rest. */
   mayExport: boolean;
 };
 
