@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileSpreadsheet, Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { shareExcelFile } from "@/lib/csv-export";
+import { useOrderApprovals } from "@/lib/order-approvals";
 
 function today(): string {
   const now = new Date();
@@ -22,6 +23,7 @@ export function ExcelExportButton({ className = "" }: { className?: string }) {
   const [day, setDay] = useState(today());
   const [busy, setBusy] = useState<"invoices" | "debtors" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { mayExport } = useOrderApprovals();
 
   async function run(kind: "invoices" | "debtors"): Promise<void> {
     setBusy(kind);
@@ -37,6 +39,8 @@ export function ExcelExportButton({ className = "" }: { className?: string }) {
   }
 
   const input = "h-10 w-full rounded-lg border border-navy/15 bg-white px-3 text-sm text-navy focus:border-blue focus:outline-none";
+  if (!mayExport) return null;
+
   return (
     <>
       <button

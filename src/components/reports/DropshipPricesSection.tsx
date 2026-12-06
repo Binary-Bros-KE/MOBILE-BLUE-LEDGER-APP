@@ -8,6 +8,7 @@ import { formatCents } from "@/lib/money";
 import { timezoneOffsetMinutes } from "@/lib/period";
 import type { DropshipPriceReport, DropshipPriceReportRow } from "@/lib/types";
 import { FilterChip } from "../FilterChip";
+import { useOrderApprovals } from "@/lib/order-approvals";
 
 type Direction = "all" | "raised" | "lowered";
 type Outcome = "all" | "updated" | "kept";
@@ -53,6 +54,7 @@ function when(iso: string): string {
  * Supplier Prices report.
  */
 export function DropshipPricesSection({ range }: { range: { startDate: string; endDate: string } }) {
+  const { mayExport } = useOrderApprovals();
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [direction, setDirection] = useState<Direction>("all");
@@ -176,7 +178,7 @@ export function DropshipPricesSection({ range }: { range: { startDate: string; e
             )}
           </section>
 
-          {report.rows.length > 0 && (
+          {report.rows.length > 0 && mayExport && (
             <button
               type="button"
               onClick={() =>

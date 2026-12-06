@@ -329,6 +329,9 @@ function Tile({ label, value }: { label: string; value: string }) {
 }
 
 function ExportButton({ onClick }: { onClick: () => void }) {
+  // Custom profile feature "superAdminExports": only a Super Admin exports.
+  const { mayExport } = useOrderApprovals();
+  if (!mayExport) return null;
   return (
     <button type="button" onClick={onClick} className="flex w-full items-center justify-center gap-2 rounded-lg border border-navy/20 bg-white py-3 text-sm font-bold text-navy">
       <Download className="size-4" aria-hidden="true" />

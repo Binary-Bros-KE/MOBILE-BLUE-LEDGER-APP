@@ -18,15 +18,19 @@ export type OrderApprovalsState = {
   /** Custom profile feature "superAdminPayments": false unless a Super Admin, who alone records a
    * payment on an existing invoice (Record Payment, Collect Payment). SERVER refuses the rest. */
   recordsPayments: boolean;
+  /** Custom profile feature "superAdminExports": false unless a Super Admin, who alone exports files
+   * (Excel and CSV). SERVER refuses the Excel exports for the rest. */
+  mayExport: boolean;
 };
 
-let state: OrderApprovalsState = { profiles: [], enabled: false, canApprove: false, directInvoicing: true, recordsPayments: true };
+let state: OrderApprovalsState = { profiles: [], enabled: false, canApprove: false, directInvoicing: true, recordsPayments: true, mayExport: true };
 const listeners = new Set<() => void>();
 
 export function setOrderApprovalsState(profiles: string[], canApprove: boolean, isSuperAdmin: boolean): void {
   const enabled = hasProfileFeature(profiles, "orderApprovals");
   const recordsPayments = isSuperAdmin || !hasProfileFeature(profiles, "superAdminPayments");
-  const next: OrderApprovalsState = { profiles, enabled, canApprove, directInvoicing: !enabled || canApprove, recordsPayments };
+  const mayExport = isSuperAdmin || !hasProfileFeature(profiles, "superAdminExports");
+  const next: OrderApprovalsState = { profiles, enabled, canApprove, directInvoicing: !enabled || canApprove, recordsPayments, mayExport };
   if (JSON.stringify(next) === JSON.stringify(state)) return;
   state = next;
   listeners.forEach((listener) => listener());

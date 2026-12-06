@@ -9,6 +9,7 @@ import { formatCents } from "@/lib/money";
 import type { SharedStatement } from "@/lib/types";
 import { Row } from "./DocumentDetailModal";
 import { ShareSheet } from "./ShareSheet";
+import { useOrderApprovals } from "@/lib/order-approvals";
 
 const STATUS_TONE: Record<string, string> = {
   overdue: "border-red text-red",
@@ -31,6 +32,7 @@ export function StatementDetailModal({ customerId, onClose }: { customerId: stri
   const [downloading, setDownloading] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const { mayExport } = useOrderApprovals();
 
   /** Every line of the customer's account with the running balance, their region, location and
    * salesperson on top (SERVER customer-export-service.ts). */
@@ -197,6 +199,7 @@ export function StatementDetailModal({ customerId, onClose }: { customerId: stri
                 <Share2 className="size-4" aria-hidden="true" />
                 Share
               </button>
+              {mayExport && (
               <button
                 type="button"
                 onClick={() => void handleExcel()}
@@ -206,6 +209,7 @@ export function StatementDetailModal({ customerId, onClose }: { customerId: stri
                 {exporting ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <FileSpreadsheet className="size-4" aria-hidden="true" />}
                 Excel (full statement)
               </button>
+              )}
             </div>
           </>
         )}
