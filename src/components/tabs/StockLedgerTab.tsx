@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -23,6 +24,8 @@ const PRODUCT_MATCH_LIMIT = 8;
  * "Track a product" narrows the feed to one product's own history (fetched server-side, so it isn't
  * limited to whatever made the latest 200) with its units in / out / net for the selection. */
 export function StockLedgerTab() {
+  // Custom profile "superAdminPurchaseLedger": no Purchase filter for anyone but a Super Admin.
+  const { seesPurchaseMoves } = useOrderApprovals();
   const [locations, setLocations] = useState<MobileLocation[] | null>(null);
   const [movements, setMovements] = useState<StockMovementRowType[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -154,7 +157,7 @@ export function StockLedgerTab() {
         )}
         <div className="flex gap-1.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <FilterChip label="All Types" active={typeFilter === ALL_FILTER} onClick={() => setTypeFilter(ALL_FILTER)} />
-          {TYPE_OPTIONS.map((type) => (
+          {TYPE_OPTIONS.filter((type) => seesPurchaseMoves || type !== "purchase").map((type) => (
             <FilterChip key={type} label={STOCK_MOVEMENT_TYPE_LABELS[type]} active={typeFilter === type} onClick={() => setTypeFilter(type)} />
           ))}
         </div>

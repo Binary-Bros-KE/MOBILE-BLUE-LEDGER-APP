@@ -21,16 +21,20 @@ export type OrderApprovalsState = {
   /** Custom profile feature "superAdminExports": false unless a Super Admin, who alone exports files
    * (Excel, CSV) and sees customer statements. Individual documents stay open. SERVER refuses the rest. */
   mayExport: boolean;
+  /** Custom profile feature "superAdminPurchaseLedger": false unless a Super Admin, who alone sees
+   * purchase movements in the Stock Ledger (SERVER leaves them out for everyone else). */
+  seesPurchaseMoves: boolean;
 };
 
-let state: OrderApprovalsState = { profiles: [], enabled: false, canApprove: false, directInvoicing: true, recordsPayments: true, mayExport: true };
+let state: OrderApprovalsState = { profiles: [], enabled: false, canApprove: false, directInvoicing: true, recordsPayments: true, mayExport: true, seesPurchaseMoves: true };
 const listeners = new Set<() => void>();
 
 export function setOrderApprovalsState(profiles: string[], canApprove: boolean, isSuperAdmin: boolean): void {
   const enabled = hasProfileFeature(profiles, "orderApprovals");
   const recordsPayments = isSuperAdmin || !hasProfileFeature(profiles, "superAdminPayments");
   const mayExport = isSuperAdmin || !hasProfileFeature(profiles, "superAdminExports");
-  const next: OrderApprovalsState = { profiles, enabled, canApprove, directInvoicing: !enabled || canApprove, recordsPayments, mayExport };
+  const seesPurchaseMoves = isSuperAdmin || !hasProfileFeature(profiles, "superAdminPurchaseLedger");
+  const next: OrderApprovalsState = { profiles, enabled, canApprove, directInvoicing: !enabled || canApprove, recordsPayments, mayExport, seesPurchaseMoves };
   if (JSON.stringify(next) === JSON.stringify(state)) return;
   state = next;
   listeners.forEach((listener) => listener());
