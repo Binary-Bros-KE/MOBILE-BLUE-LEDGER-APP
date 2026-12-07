@@ -1,6 +1,7 @@
 "use client";
 
 
+import { invoiceNotesLabel } from "@/lib/custom-profiles";
 import { presentDocumentPrices } from "@/lib/document-prices";
 import { paymentDeadline } from "@/lib/payment-deadline";
 import { usePaymentDay } from "@/lib/use-payment-day";
@@ -676,7 +677,7 @@ export function DocumentDetailModal({
               {doc.notes && (
                 <>
                   <div className="my-3 border-t border-dashed border-navy/15" />
-                  <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wide text-navy/50">Notes</p>
+                  <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wide text-navy/50">{kind === "sale" ? invoiceNotesLabel(profiles) : "Notes"}</p>
                   <p className="whitespace-pre-line text-xs text-navy">{doc.notes}</p>
                 </>
               )}

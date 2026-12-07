@@ -4,7 +4,7 @@ import { presentLinePrice } from "@/lib/document-prices";
 
 import { useEffect, useState } from "react";
 import { useOrderApprovals } from "@/lib/order-approvals";
-import { hasProfileFeature } from "@/lib/custom-profiles";
+import { hasProfileFeature, invoiceNotesLabel } from "@/lib/custom-profiles";
 import { motion } from "framer-motion";
 import { ChevronRight, Eye, Loader2, Wrench, Truck, UserRound, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -759,11 +759,12 @@ export function InvoiceFormModal({
           />
 
           <label className="mt-3 block">
-            <span className="text-[11px] font-semibold text-navy/50">Notes</span>
+            {/* Custom profile "paymentInfoNotes": these notes are the order's Payment Information. */}
+            <span className="text-[11px] font-semibold text-navy/50">{invoiceNotesLabel(businessProfiles)}</span>
             <textarea
               value={invoiceNotes}
               onChange={(e) => setInvoiceNotes(e.target.value)}
-              placeholder="Optional notes for this invoice"
+              placeholder={hasProfileFeature(businessProfiles, "paymentInfoNotes") ? "e.g. M-Pesa to till 123456, cheque on delivery…" : "Optional notes for this invoice"}
               rows={2}
               className="mt-1 w-full rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
             />

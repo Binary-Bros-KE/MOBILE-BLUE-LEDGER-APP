@@ -1,5 +1,7 @@
 "use client";
 
+import { useOrderApprovals } from "@/lib/order-approvals";
+import { invoiceNotesLabel } from "@/lib/custom-profiles";
 import { CheckCircle2, Clock3, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatCents } from "@/lib/money";
@@ -39,6 +41,7 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
 
 /** A readable customer-facing review of the current draft, before the order is placed. */
 export function OrderPreviewSheet({ order, currency, onClose }: { order: OrderPreviewData; currency: string; onClose: () => void }) {
+  const { profiles } = useOrderApprovals();
   const today = new Date().toLocaleDateString("en-GB");
   const money = (cents: number) => formatCents(cents, currency);
   const PaymentIcon = order.paymentRecorded ? CheckCircle2 : Clock3;
@@ -105,7 +108,7 @@ export function OrderPreviewSheet({ order, currency, onClose }: { order: OrderPr
           {order.serviceChargeCents > 0 && <div className="flex justify-between gap-3 text-navy/60"><span>Service charges</span><span className="text-right">{money(order.serviceChargeCents)}</span></div>}
           <div className="flex items-baseline justify-between gap-3 border-t border-navy/20 pt-3"><span className="text-base font-bold">Total</span><span className="min-w-0 text-right font-display text-2xl break-words [overflow-wrap:anywhere]">{money(order.totalCents)}</span></div>
         </div>
-        {order.notes && <section className="mt-5 rounded-xl border border-navy/15 p-4"><h3 className="mb-2 text-sm font-bold text-navy/60">Notes</h3><p className="whitespace-pre-wrap break-words" data-no-relabel>{order.notes}</p></section>}
+        {order.notes && <section className="mt-5 rounded-xl border border-navy/15 p-4"><h3 className="mb-2 text-sm font-bold text-navy/60">{invoiceNotesLabel(profiles)}</h3><p className="whitespace-pre-wrap break-words" data-no-relabel>{order.notes}</p></section>}
         <p className="mt-5 text-center text-sm text-navy/50">Please confirm these details are correct.</p>
       </div>
     </div>

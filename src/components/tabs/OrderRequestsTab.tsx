@@ -15,7 +15,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, ClipboardList, Clock, FileTex
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import type { TenantTaxConfig } from "@/lib/tax";
-import { hasProfileFeature } from "@/lib/custom-profiles";
+import { hasProfileFeature, invoiceNotesLabel } from "@/lib/custom-profiles";
 import { useOrderApprovals } from "@/lib/order-approvals";
 import type { InvoiceListItem, MobileRider, OrderReleaseRequest, OrderRequestDetail, OrderRequestListItem, OrderRequestStatus } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
@@ -477,6 +477,8 @@ function OrderRequestSheet({
   onEdit: (id: string) => void;
   onChanged: () => void;
 }) {
+  // Custom profile "paymentInfoNotes": the order's notes are its Payment Information.
+  const notesLabel = invoiceNotesLabel(useOrderApprovals().profiles);
   const [order, setOrder] = useState<OrderRequestDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -656,9 +658,12 @@ function OrderRequestSheet({
           </div>
 
           {order.invoiceNotes && (
-            <p className="rounded-lg bg-cream-dark/60 p-3 text-xs text-navy/70" data-no-relabel>
-              {order.invoiceNotes}
-            </p>
+            <div className="rounded-lg bg-cream-dark/60 p-3 text-xs">
+              <p className="mb-1 text-[10px] font-extrabold tracking-wide text-navy/50 uppercase">{notesLabel}</p>
+              <p className="whitespace-pre-line text-navy/70" data-no-relabel>
+                {order.invoiceNotes}
+              </p>
+            </div>
           )}
 
           <details className="group rounded-lg border border-navy/10">
