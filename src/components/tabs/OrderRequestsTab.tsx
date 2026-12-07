@@ -638,6 +638,17 @@ function OrderRequestSheet({
                 <span className="font-bold text-navy">{money(deliveryFeeCents)}</span>
               </div>
             )}
+            {/* How much is going out: products ordered and pieces in all. */}
+            <div className="space-y-1 border-t border-dashed border-navy/15 pt-2 text-sm">
+              <div className="flex justify-between">
+                <span className="text-navy/60">Total products</span>
+                <span className="font-bold text-navy">{order.lines.length}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-navy/60">Total pieces</span>
+                <span className="font-bold text-navy">{order.lines.reduce((sum, line) => sum + displayLine(presentLinePrice(line)).quantity, 0).toLocaleString()}</span>
+              </div>
+            </div>
             <div className="flex justify-between border-t border-dashed border-navy/15 pt-2">
               <span className="text-sm font-semibold text-navy/60">Total</span>
               <span className="font-display text-lg text-navy">{money(order.totalCents)}</span>
