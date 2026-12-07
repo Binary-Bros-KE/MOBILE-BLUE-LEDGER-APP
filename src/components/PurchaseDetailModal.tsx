@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDual } from "@/lib/currency";
 import { useCallback, useEffect, useState } from "react";
 import { displayPriceCents, formatQuantity, priceUnitSuffix } from "@/lib/product-units";
 import { motion } from "framer-motion";
@@ -97,7 +98,8 @@ export function PurchaseDetailModal({
   const canReceive = canReceiveGoods && (doc?.status === "ordered" || doc?.status === "partially_received");
   const canPay = canEdit && doc !== null && doc.status !== "cancelled" && doc.balanceDueCents > 0;
 
-  const money = (cents: number) => (doc ? formatCents(cents, doc.currency) : "-");
+  // A USD supplier's purchase: "$100.00 | Ksh 13,000.00" at its own rate (lib/currency.ts).
+  const money = (cents: number) => (doc ? (doc.exchangeRate ? formatDual(cents, doc.exchangeRate, doc.currency) : formatCents(cents, doc.currency)) : "-");
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-deep/60 sm:items-center" onClick={onClose}>

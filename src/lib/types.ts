@@ -576,6 +576,8 @@ export type MobileCustomerDetail = {
 
 export type MobileSupplierDetail = {
   supplierType: SupplierType;
+  /** "USD": purchases, payments and balances show dollars next to shillings (lib/currency.ts). */
+  currency: "KES" | "USD";
   id: string;
   supplierCode: string;
   businessName: string;
@@ -1266,12 +1268,15 @@ export type MobileSupplier = {
   businessName: string;
   phone1: string;
   supplierType: SupplierType;
+  currency?: "KES" | "USD";
 };
 
 /** Suppliers tab list item. balanceCents is signed: positive = we owe them. */
 export type MobileSupplierWithBalance = MobileSupplier & {
   supplierCode: string;
   balanceCents: number;
+  /** A USD supplier's balance in dollars, each purchase at its own rate; null otherwise. */
+  balanceUsd?: number | null;
 };
 
 export type MobileSupplierBalanceEntry = {
@@ -1284,6 +1289,8 @@ export type MobileSupplierBalanceEntry = {
   reference: string | null;
   performedByName: string | null;
   createdAt: string;
+  /** Shillings per 1 USD (USD suppliers). */
+  exchangeRate?: number | null;
 };
 
 export type CreateSupplierInput = {
@@ -1463,6 +1470,9 @@ export type PurchaseListItem = {
   receivedAt: string | null;
   createdAt: string;
   currency: string;
+  supplierCurrency?: "KES" | "USD";
+  /** Shillings per 1 USD this purchase was recorded at (USD suppliers). */
+  exchangeRate?: number | null;
   /** The requisition this purchase was approved from ("from REQ-…"), null for a direct purchase. */
   requisitionNumber: string | null;
 };
@@ -1499,6 +1509,7 @@ export type PurchaseItemLine = {
 export type PurchasePaymentLine = {
   paymentMethodName: string;
   amountCents: number;
+  exchangeRate?: number | null;
   reference: string | null;
   paidByName: string;
   paidAt: string;
@@ -1539,6 +1550,9 @@ export type PurchaseDetail = {
   amountPaidCents: number;
   payments: PurchasePaymentLine[];
   currency: string;
+  supplierCurrency?: "KES" | "USD";
+  /** Shillings per 1 USD this purchase was recorded at (USD suppliers). */
+  exchangeRate?: number | null;
 };
 
 export type CreatePurchaseLine = {
@@ -1563,6 +1577,8 @@ export type CreatePurchaseInput = {
   intent: "draft" | "ordered";
   /** Create & Receive: SERVER orders it and receives every line in the same step. */
   receiveNow?: boolean;
+  /** A USD supplier's rate for this purchase (shillings per $1); omitted = today's. */
+  exchangeRate?: number;
 };
 
 export type PurchasePaymentInput = {

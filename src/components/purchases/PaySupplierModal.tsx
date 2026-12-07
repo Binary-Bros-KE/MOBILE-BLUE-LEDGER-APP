@@ -1,5 +1,6 @@
 "use client";
 
+import { UsdAmountInput } from "../UsdAmountInput";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -71,6 +72,12 @@ export function PaySupplierModal({ purchase, onClose, onSaved }: { purchase: Pur
         </SheetField>
         <SheetField label="Amount">
           <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={sheetInputClass} />
+          {purchase.exchangeRate && (
+            <>
+              <UsdAmountInput kesText={amount} onKesChange={setAmount} rate={purchase.exchangeRate} className="mt-1" ariaLabel="Payment in US dollars" />
+              <p className="mt-1 text-[11px] text-navy/50">At this purchase&apos;s rate, 1 USD = Ksh {purchase.exchangeRate}</p>
+            </>
+          )}
         </SheetField>
         <SheetField label={method?.requiresReference ? "Reference" : "Reference (optional)"}>
           <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="e.g. M-Pesa code" className={sheetInputClass} />

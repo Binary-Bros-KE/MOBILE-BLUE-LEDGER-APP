@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUsd, usdOf } from "@/lib/currency";
 import { Store, Truck } from "lucide-react";
 import { formatCents } from "@/lib/money";
 import { SUPPLIER_TYPE_LABEL, type PurchaseListItem } from "@/lib/types";
@@ -47,7 +48,10 @@ export function PurchaseCard({
             {purchase.purchaseNumber}
             {purchase.requisitionNumber && <span className="ml-1.5 text-[11px] font-semibold text-navy/40">from {purchase.requisitionNumber}</span>}
           </p>
-          <p className="flex-none font-display text-sm text-navy">{formatCents(purchase.grandTotalCents, purchase.currency)}</p>
+          <p className="flex-none text-right font-display text-sm text-navy">
+            {formatCents(purchase.grandTotalCents, purchase.currency)}
+            {purchase.exchangeRate ? <span className="block text-[10px] text-navy/50">{formatUsd(usdOf(purchase.grandTotalCents, purchase.exchangeRate) ?? 0)}</span> : null}
+          </p>
         </div>
         <p className="truncate text-xs text-navy/50">
           {purchase.supplierName}

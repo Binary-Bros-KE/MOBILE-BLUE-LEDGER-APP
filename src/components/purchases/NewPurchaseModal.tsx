@@ -1,5 +1,7 @@
 "use client";
 
+import { formatDual } from "@/lib/currency";
+import { UsdAmountInput } from "../UsdAmountInput";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { UnitSwitch } from "../UnitSwitch";
 import { allowsDecimals, amountToBase, baseToAmount, type ProductUnitConfig, unitChoices, unitFactor } from "@/lib/product-units";
@@ -128,6 +130,17 @@ export function NewPurchaseModal({
   const [creatingSupplier, setCreatingSupplier] = useState(false);
   const [saving, setSaving] = useState<"draft" | "ordered" | "received" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A USD supplier's purchase (lib/currency.ts): the rate it's recorded at, today's by default.
+  const [exchangeRate, setExchangeRate] = useState(editing?.exchangeRate ? String(editing.exchangeRate) : "");
+  useEffect(() => {
+    if (editing?.exchangeRate) return;
+    api
+      .getExchangeRate()
+      .then((quote) => {
+        if (quote) setExchangeRate((current) => current || String(quote.rate));
+      })
+      .catch(() => undefined);
+  }, [editing?.exchangeRate]);
   const purchaseId = useRef(`purchase_${crypto.randomUUID()}`);
 
   useEffect(() => {
@@ -166,6 +179,8 @@ export function NewPurchaseModal({
     return products.filter((p) => p.trackStock && !inCart.has(p.id) && `${p.name} ${p.sku}`.toLowerCase().includes(term)).slice(0, 6);
   }, [products, search, lines]);
 
+  const usdSupplier = suppliers?.find((s) => s.id === supplierId)?.currency === "USD";
+  const rate = usdSupplier && Number(exchangeRate) > 0 ? Number(exchangeRate) : null;
   const totalCents = lines.reduce((sum, l) => sum + Math.round((priceTextToCents(l.unitCost) ?? 0) * (Number.parseFloat(l.quantity) || 0)), 0);
 
   function addLine(product: ProductListItem): void {
@@ -240,6 +255,7 @@ export function NewPurchaseModal({
         locationId,
         shippingCostCents: priceTextToCents(shippingFee) ?? 0,
         shippingExpenseCents: priceTextToCents(shippingCost) ?? 0,
+        ...(rate ? { exchangeRate: rate } : {}),
         notes: notes.trim() || null,
         items,
         intent: intent === "draft" ? ("draft" as const) : ("ordered" as const),
@@ -291,6 +307,14 @@ export function NewPurchaseModal({
                     ))}
                   </select>
                 </SheetField>
+                {usdSupplier && (
+                  <div className="mt-2">
+                    <SheetField label="Exchange rate (Ksh per $1)">
+                      <input inputMode="decimal" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} placeholder="e.g. 130.20" className={sheetInputClass} />
+                    </SheetField>
+                    <p className="mt-1 text-[11px] text-navy/50">This supplier trades in US dollars: type costs in either box, the other fills in.</p>
+                  </div>
+                )}
               </div>
               <button
                 type="button"
@@ -389,6 +413,15 @@ export function NewPurchaseModal({
                       onChange={(e) => updateLine(line.productId, costChange(line, e.target.value))}
                       className={sheetInputClass}
                     />
+                    {rate && (
+                      <UsdAmountInput
+                        kesText={line.unitCost}
+                        onKesChange={(kes) => updateLine(line.productId, costChange(line, kes))}
+                        rate={rate}
+                        className="mt-1"
+                        ariaLabel="Unit cost in US dollars"
+                      />
+                    )}
                   </SheetField>
                   {!localOnly && (
                     <SheetField label={line.unitCode ? `Sell/${line.unitCode}` : "Sell price"}>
@@ -428,6 +461,7 @@ export function NewPurchaseModal({
                       placeholder="0"
                       className={sheetInputClass}
                     />
+                    {rate && <UsdAmountInput kesText={shippingFee} onKesChange={setShippingFee} rate={rate} className="mt-1" ariaLabel="Shipping fee in US dollars" />}
                   </SheetField>
                   {!localOnly && (
                     <SheetField label="Shipping cost (our expense)">
@@ -438,6 +472,7 @@ export function NewPurchaseModal({
                         placeholder="0"
                         className={sheetInputClass}
                       />
+                      {rate && <UsdAmountInput kesText={shippingCost} onKesChange={setShippingCost} rate={rate} className="mt-1" ariaLabel="Shipping cost in US dollars" />}
                     </SheetField>
                   )}
                 </div>
@@ -449,7 +484,7 @@ export function NewPurchaseModal({
 
             <div className="flex items-center justify-between border-t border-dashed border-navy/15 pt-3 text-sm">
               <span className="text-navy/60">Items total (before tax)</span>
-              <span className="font-display text-navy">{formatCents(totalCents, currency)}</span>
+              <span className="font-display text-navy">{rate ? formatDual(totalCents, rate, currency) : formatCents(totalCents, currency)}</span>
             </div>
 
             <div className={`grid gap-2 ${localOnly ? "grid-cols-1" : "grid-cols-2"}`}>

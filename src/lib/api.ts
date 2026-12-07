@@ -441,7 +441,9 @@ export const api = {
   listSupplierBalances: () => request<MobileSupplierWithBalance[]>("/mobile/suppliers/balances"),
   listSupplierBalanceEntries: (supplierId: string) => request<MobileSupplierBalanceEntry[]>(`/mobile/suppliers/${supplierId}/balance-entries`),
   /** `id` minted client-side, resent unchanged on retry. amountCents signed (negative = reduce). */
-  adjustSupplierBalance: (supplierId: string, body: { id: string; amountCents: number; notes: string | null }) =>
+  /** Today's USD → KES rate (SERVER lib/exchange-rates.ts); null when none is known yet. */
+  getExchangeRate: () => request<{ currency: "USD"; rate: number; rateDate: string } | null>("/mobile/exchange-rate"),
+  adjustSupplierBalance: (supplierId: string, body: { id: string; amountCents: number; notes: string | null; exchangeRate?: number }) =>
     request<{ id: string; balanceCents: number }>(`/mobile/suppliers/${supplierId}/balance-adjustments`, { method: "POST", body: JSON.stringify(body) }),
   createSupplier: (body: CreateSupplierInput) =>
     request<MobileSupplier>("/mobile/suppliers", { method: "POST", body: JSON.stringify(body) }),

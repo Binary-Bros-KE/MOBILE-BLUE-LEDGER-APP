@@ -1,5 +1,7 @@
 "use client";
 
+import { formatUsd, usdOf } from "@/lib/currency";
+import { UsdAmountInput } from "../UsdAmountInput";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Pencil, SlidersHorizontal } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -51,6 +53,19 @@ export function SupplierBalanceModal({
   const [error, setError] = useState<string | null>(null);
   const entryId = useRef(`supplier_balance_${crypto.randomUUID()}`);
   const money = (cents: number) => formatCents(cents, currency);
+  // A USD supplier (lib/currency.ts): an adjustment keeps the rate it's recorded at.
+  const usdSupplier = supplier.currency === "USD";
+  const [exchangeRate, setExchangeRate] = useState("");
+  useEffect(() => {
+    if (!usdSupplier) return;
+    api
+      .getExchangeRate()
+      .then((quote) => {
+        if (quote) setExchangeRate((current) => current || String(quote.rate));
+      })
+      .catch(() => undefined);
+  }, [usdSupplier]);
+  const rate = usdSupplier && Number(exchangeRate) > 0 ? Number(exchangeRate) : null;
 
   const loadEntries = useCallback(() => {
     api
@@ -73,6 +88,7 @@ export function SupplierBalanceModal({
         id: entryId.current,
         amountCents: direction === "less" ? -cents : cents,
         notes: notes.trim(),
+        ...(rate ? { exchangeRate: rate } : {}),
       });
       setBalanceCents(result.balanceCents);
       entryId.current = `supplier_balance_${crypto.randomUUID()}`;
@@ -99,7 +115,12 @@ export function SupplierBalanceModal({
         )}
         <div className="flex items-center justify-between rounded-lg bg-cream-dark/60 px-3 py-2.5">
           <span className="text-xs font-semibold text-navy/60">{balanceCents >= 0 ? "We owe them" : "They owe us"}</span>
-          <span className={`font-display text-lg ${balanceCents > 0 ? "text-red" : "text-navy"}`}>{money(Math.abs(balanceCents))}</span>
+          <span className={`text-right font-display text-lg ${balanceCents > 0 ? "text-red" : "text-navy"}`}>
+            {money(Math.abs(balanceCents))}
+            {supplier.balanceUsd != null && balanceCents === supplier.balanceCents && (
+              <span className="block text-xs text-navy/50">{formatUsd(Math.abs(supplier.balanceUsd))}</span>
+            )}
+          </span>
         </div>
         <SheetError message={error} />
 
@@ -135,7 +156,13 @@ export function SupplierBalanceModal({
             </div>
             <SheetField label="Amount">
               <input autoFocus inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={sheetInputClass} />
+              {rate && <UsdAmountInput kesText={amount} onKesChange={setAmount} rate={rate} className="mt-1" ariaLabel="Amount in US dollars" />}
             </SheetField>
+            {usdSupplier && (
+              <SheetField label="Exchange rate (Ksh per $1)">
+                <input inputMode="decimal" value={exchangeRate} onChange={(e) => setExchangeRate(e.target.value)} placeholder="e.g. 130.20" className={sheetInputClass} />
+              </SheetField>
+            )}
             <SheetField label="Note">
               <input
                 value={notes}
@@ -182,6 +209,7 @@ export function SupplierBalanceModal({
                 <p className={`flex-none font-bold ${entry.amountCents < 0 ? "text-green" : "text-navy"}`}>
                   {entry.amountCents < 0 ? "−" : "+"}
                   {money(Math.abs(entry.amountCents))}
+                  {entry.exchangeRate ? <span className="block text-right text-[10px] text-navy/50">{formatUsd(usdOf(Math.abs(entry.amountCents), entry.exchangeRate) ?? 0)}</span> : null}
                 </p>
               </div>
             ))}

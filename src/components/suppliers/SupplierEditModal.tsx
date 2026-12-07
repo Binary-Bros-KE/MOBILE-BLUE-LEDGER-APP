@@ -51,6 +51,7 @@ export function SupplierEditModal({
           town: d.town ?? "",
           physicalAddress: d.physicalAddress ?? "",
           supplierType: d.supplierType,
+          currency: d.currency ?? "KES",
           paymentOption: d.paymentOption,
           mpesaName: d.mpesaName ?? "",
           mpesaNumber: d.mpesaNumber ?? "",
@@ -82,6 +83,7 @@ export function SupplierEditModal({
         town: text("town"),
         physicalAddress: text("physicalAddress"),
         supplierType: form.supplierType as MobileSupplierDetail["supplierType"],
+        currency: form.currency === "USD" ? "USD" : "KES",
         paymentOption: form.paymentOption as MobileSupplierDetail["paymentOption"],
         mpesaName: text("mpesaName"),
         mpesaNumber: text("mpesaNumber"),
@@ -116,6 +118,15 @@ export function SupplierEditModal({
                 <option value="local">Local</option>
                 <option value="international">International</option>
               </select>
+            </SheetField>
+          )}
+          {canChooseType && (
+            <SheetField label="Trade currency">
+              <select value={form.currency} onChange={(e) => set("currency", e.target.value)} className={sheetInputClass}>
+                <option value="KES">Kenyan Shillings (KES)</option>
+                <option value="USD">US Dollars (USD)</option>
+              </select>
+              <p className="mt-1 text-[11px] text-navy/50">USD: purchases, payments and balances show dollars next to shillings, at each purchase&apos;s own rate.</p>
             </SheetField>
           )}
           <SheetField label="Contact person">

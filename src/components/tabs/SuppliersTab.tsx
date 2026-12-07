@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUsd } from "@/lib/currency";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Phone, Plus, Search, Truck } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -123,6 +124,7 @@ export function SuppliersTab({
                 {supplier.balanceCents !== 0 ? (
                   <span className={`flex-none font-display text-sm ${supplier.balanceCents > 0 ? "text-red" : "text-green"}`}>
                     {formatCents(Math.abs(supplier.balanceCents), currency)}
+                    {supplier.balanceUsd != null && <span className="block text-right text-[10px] text-navy/50">{formatUsd(Math.abs(supplier.balanceUsd))}</span>}
                   </span>
                 ) : (
                   <span className="flex-none rounded-full border border-dashed border-navy/25 px-2 py-0.5 text-[10px] font-bold text-navy/60">
