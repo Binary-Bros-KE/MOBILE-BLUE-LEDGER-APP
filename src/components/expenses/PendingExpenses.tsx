@@ -1,5 +1,6 @@
 "use client";
 
+import { ExpenseDetailModal } from "../ExpenseDetailModal";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -13,7 +14,7 @@ import type { ExpenseListItem } from "@/lib/types";
  * (this tab already needs Approvals → View; SERVER requires Approvals → Approve to decide). They count
  * in no total until approved; a decision changes only an expense still waiting.
  */
-export function PendingExpenses() {
+export function PendingExpenses({ onDecided }: { onDecided?: () => void } = {}) {
   const { profiles } = useOrderApprovals();
   const enabled = hasProfileFeature(profiles, "expenseApprovals");
   const [pending, setPending] = useState<ExpenseListItem[] | null>(null);
@@ -21,6 +22,8 @@ export function PendingExpenses() {
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // Tapping a card opens its details (Approve / Reject are there too).
+  const [openExpense, setOpenExpense] = useState<ExpenseListItem | null>(null);
 
   const load = useCallback(() => {
     api
@@ -49,6 +52,7 @@ export function PendingExpenses() {
     } finally {
       setBusyId(null);
       load();
+      onDecided?.();
     }
   }
 
@@ -59,7 +63,7 @@ export function PendingExpenses() {
       <div className="space-y-2">
         {pending.map((expense) => (
           <div key={expense.id} className="rounded-lg border-l-4 border-l-orange-500 bg-white p-3.5 shadow-sm">
-            <div className="flex items-start justify-between gap-2">
+            <button type="button" onClick={() => setOpenExpense(expense)} className="flex w-full items-start justify-between gap-2 text-left">
               <div className="min-w-0">
                 <p className="font-bold text-navy">
                   {expense.expenseNumber} · {expense.categoryName}
@@ -75,7 +79,7 @@ export function PendingExpenses() {
                 )}
               </div>
               <p className="flex-none font-display text-sm text-navy">{formatCents(expense.amountCents, expense.currency)}</p>
-            </div>
+            </button>
             {rejectingId === expense.id ? (
               <div className="mt-2.5 space-y-2">
                 <textarea
@@ -127,6 +131,18 @@ export function PendingExpenses() {
           </div>
         ))}
       </div>
+      {openExpense && (
+        <ExpenseDetailModal
+          expense={openExpense}
+          onClose={() => setOpenExpense(null)}
+          canDecide
+          onDecided={() => {
+            setOpenExpense(null);
+            load();
+            onDecided?.();
+          }}
+        />
+      )}
     </div>
   );
 }

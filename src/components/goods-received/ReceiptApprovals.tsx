@@ -30,30 +30,7 @@ export function ReceiptApprovals({
   onChanged: (message: string) => void;
 }) {
   const [open, setOpen] = useState<GoodsReceiptRequest | null>(null);
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   if (requests.length === 0) return null;
-
-  async function act(kind: "approve" | "reject"): Promise<void> {
-    if (!open) return;
-    if (kind === "reject" && !reason.trim()) return setError("Give a reason for rejecting it.");
-    setBusy(true);
-    setError(null);
-    try {
-      const done = kind === "approve" ? await api.approveGoodsReceiptRequest(open.id) : await api.rejectGoodsReceiptRequest(open.id, reason.trim());
-      setOpen(null);
-      setRejecting(false);
-      setReason("");
-      onChanged(kind === "approve" ? `${done.requestNumber} approved — stock added at ${done.locationName}.` : `${done.requestNumber} rejected.`);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not save your decision.");
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <div className="space-y-2">
@@ -62,11 +39,7 @@ export function ReceiptApprovals({
         <button
           key={request.id}
           type="button"
-          onClick={() => {
-            setError(null);
-            setRejecting(false);
-            setOpen(request);
-          }}
+          onClick={() => setOpen(request)}
           className="block w-full rounded-lg bg-white p-4 text-left shadow-sm"
         >
           <div className="flex items-start justify-between gap-2">
@@ -90,67 +63,109 @@ export function ReceiptApprovals({
       ))}
 
       {open && (
-        <BottomSheet title={open.requestNumber} subtitle={`${STATUS_LABEL[open.status]} · by ${open.requestedByName}`} onClose={() => setOpen(null)}>
-          <div className="space-y-3">
-            <p className="text-sm font-bold text-navy">
-              {open.fromLocationName ? `${open.fromLocationName} → ` : "Into "}
-              {open.locationName}
-            </p>
-            <div className="divide-y divide-navy/10 rounded-lg border border-navy/15">
-              {open.items.map((item) => (
-                <div key={item.productId} className="flex items-start justify-between gap-2 px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-navy">{item.productName}</p>
-                    <p className="text-[10px] text-navy/40">{item.sku}</p>
-                  </div>
-                  <span className="flex-none text-sm font-extrabold text-navy">+{item.quantity}</span>
-                </div>
-              ))}
-            </div>
-            {open.notes && (
-              <div className="rounded-lg bg-cream-dark px-3 py-2">
-                <p className="text-[10px] font-bold uppercase text-navy/40">Notes</p>
-                <p className="text-sm text-navy">{open.notes}</p>
-              </div>
-            )}
-            {open.decidedByName && (
-              <p className="text-[11px] text-navy/60">
-                {STATUS_LABEL[open.status]} by {open.decidedByName}
-                {open.decidedAt ? ` · ${dateText(open.decidedAt)}` : ""}
-                {open.rejectReason ? ` · ${open.rejectReason}` : ""}
-              </p>
-            )}
-            {rejecting && (
-              <SheetField label="Reason for rejecting">
-                <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className={sheetInputClass} placeholder="e.g. Wrong quantity counted" />
-              </SheetField>
-            )}
-            <SheetError message={error} />
-            {open.actions.approve && (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => (rejecting ? void act("reject") : setRejecting(true))}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-red/40 bg-white py-3 text-sm font-bold text-red disabled:opacity-50"
-                >
-                  <X className="size-4" aria-hidden="true" />
-                  {rejecting ? "Confirm reject" : "Reject"}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || rejecting}
-                  onClick={() => void act("approve")}
-                  className="flex items-center justify-center gap-1.5 rounded-lg bg-green py-3 text-sm font-bold text-white disabled:opacity-50"
-                >
-                  {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
-                  Approve
-                </button>
-              </div>
-            )}
-          </div>
-        </BottomSheet>
+        <GoodsReceiptRequestSheet
+          request={open}
+          onClose={() => setOpen(null)}
+          onChanged={(message) => {
+            setOpen(null);
+            onChanged(message);
+          }}
+        />
       )}
     </div>
+  );
+}
+
+/** One request's details, with Approve / Reject when this person may decide it. Also opened from the
+ * Approvals tab's Decision History. */
+export function GoodsReceiptRequestSheet({
+  request,
+  onClose,
+  onChanged,
+}: {
+  request: GoodsReceiptRequest;
+  onClose: () => void;
+  onChanged: (message: string) => void;
+}) {
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function act(kind: "approve" | "reject"): Promise<void> {
+    if (kind === "reject" && !reason.trim()) return setError("Give a reason for rejecting it.");
+    setBusy(true);
+    setError(null);
+    try {
+      const done = kind === "approve" ? await api.approveGoodsReceiptRequest(request.id) : await api.rejectGoodsReceiptRequest(request.id, reason.trim());
+      onChanged(kind === "approve" ? `${done.requestNumber} approved — stock added at ${done.locationName}.` : `${done.requestNumber} rejected.`);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not save your decision.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <BottomSheet title={request.requestNumber} subtitle={`${STATUS_LABEL[request.status]} · by ${request.requestedByName}`} onClose={onClose}>
+      <div className="space-y-3">
+        <p className="text-sm font-bold text-navy">
+          {request.fromLocationName ? `${request.fromLocationName} → ` : "Into "}
+          {request.locationName}
+        </p>
+        <div className="divide-y divide-navy/10 rounded-lg border border-navy/15">
+          {request.items.map((item) => (
+            <div key={item.productId} className="flex items-start justify-between gap-2 px-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-navy">{item.productName}</p>
+                <p className="text-[10px] text-navy/40">{item.sku}</p>
+              </div>
+              <span className="flex-none text-sm font-extrabold text-navy">+{item.quantity}</span>
+            </div>
+          ))}
+        </div>
+        {request.notes && (
+          <div className="rounded-lg bg-cream-dark px-3 py-2">
+            <p className="text-[10px] font-bold uppercase text-navy/40">Notes</p>
+            <p className="text-sm text-navy">{request.notes}</p>
+          </div>
+        )}
+        {request.decidedByName && (
+          <p className="text-[11px] text-navy/60">
+            {STATUS_LABEL[request.status]} by {request.decidedByName}
+            {request.decidedAt ? ` · ${dateText(request.decidedAt)}` : ""}
+            {request.rejectReason ? ` · ${request.rejectReason}` : ""}
+          </p>
+        )}
+        {rejecting && (
+          <SheetField label="Reason for rejecting">
+            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} className={sheetInputClass} placeholder="e.g. Wrong quantity counted" />
+          </SheetField>
+        )}
+        <SheetError message={error} />
+        {request.actions.approve && (
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => (rejecting ? void act("reject") : setRejecting(true))}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-red/40 bg-white py-3 text-sm font-bold text-red disabled:opacity-50"
+            >
+              <X className="size-4" aria-hidden="true" />
+              {rejecting ? "Confirm reject" : "Reject"}
+            </button>
+            <button
+              type="button"
+              disabled={busy || rejecting}
+              onClick={() => void act("approve")}
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-green py-3 text-sm font-bold text-white disabled:opacity-50"
+            >
+              {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Check className="size-4" aria-hidden="true" />}
+              Approve
+            </button>
+          </div>
+        )}
+      </div>
+    </BottomSheet>
   );
 }

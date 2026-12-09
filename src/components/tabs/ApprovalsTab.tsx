@@ -1,9 +1,11 @@
 "use client";
 
+import { GoodsReceiptRequestSheet } from "../goods-received/ReceiptApprovals";
+import { ExpenseDetailModal } from "../ExpenseDetailModal";
 import { useEffect, useState } from "react";
 import { Ban, CheckCircle2, ChevronRight, FileX2, PackageCheck, Receipt, Smartphone, Undo2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import type { InvoiceCancellationApprovalItem, RecentApprovalDecision } from "@/lib/types";
+import type { ExpenseListItem, GoodsReceiptRequest, InvoiceCancellationApprovalItem, RecentApprovalDecision } from "@/lib/types";
 import { ApprovalCard } from "../ApprovalCard";
 import { ApprovalDecisionModal } from "../ApprovalDecisionModal";
 import { DocumentDetailModal } from "../DocumentDetailModal";
@@ -21,6 +23,23 @@ export function ApprovalsTab() {
   const [selected, setSelected] = useState<InvoiceCancellationApprovalItem | null>(null);
   const [recent, setRecent] = useState<RecentApprovalDecision[] | null>(null);
   const [openSaleId, setOpenSaleId] = useState<string | null>(null);
+  // Decision History: an expense or Goods Received request opens its own details here.
+  const [openExpense, setOpenExpense] = useState<ExpenseListItem | null>(null);
+  const [openReceipt, setOpenReceipt] = useState<GoodsReceiptRequest | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
+
+  function openDecision(entry: RecentApprovalDecision): (() => void) | null {
+    if (entry.saleId) {
+      const saleId = entry.saleId;
+      return () => setOpenSaleId(saleId);
+    }
+    if (entry.kind !== "expense" && entry.kind !== "goods_received") return null;
+    return () => {
+      setOpenError(null);
+      const loading = entry.kind === "expense" ? api.getExpense(entry.id).then(setOpenExpense) : api.getGoodsReceiptRequest(entry.id).then(setOpenReceipt);
+      loading.catch((err) => setOpenError(err instanceof ApiError ? err.message : "Could not open it."));
+    };
+  }
 
   function loadRecent(): void {
     api
@@ -51,7 +70,7 @@ export function ApprovalsTab() {
       </div>
 
       <div className="px-4 py-4">
-        <PendingExpenses />
+        <PendingExpenses onDecided={loadRecent} />
         <SaleAdjustmentApprovals onDecided={loadRecent} />
         {items && items.length > 0 && <p className="mb-2 text-xs font-bold text-navy/50">Invoice Cancellations</p>}
         {error && <div className="rounded border border-red/30 bg-red/10 px-4 py-3 text-sm font-semibold text-red">{error}</div>}
@@ -83,9 +102,10 @@ export function ApprovalsTab() {
         {recent && recent.length > 0 && (
           <section className="mt-6">
             <p className="mb-2 text-xs font-bold text-navy/50">Decision History</p>
+            {openError && <p className="mb-2 rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{openError}</p>}
             <div className="space-y-2">
               {recent.map((entry) => (
-                <RecentDecisionRow key={`${entry.kind}-${entry.id}`} entry={entry} onOpen={entry.saleId ? () => setOpenSaleId(entry.saleId) : null} />
+                <RecentDecisionRow key={`${entry.kind}-${entry.id}`} entry={entry} onOpen={openDecision(entry)} />
               ))}
             </div>
           </section>
@@ -93,6 +113,17 @@ export function ApprovalsTab() {
       </div>
 
       {openSaleId && <DocumentDetailModal saleId={openSaleId} onClose={() => setOpenSaleId(null)} />}
+      {openExpense && <ExpenseDetailModal expense={openExpense} onClose={() => setOpenExpense(null)} />}
+      {openReceipt && (
+        <GoodsReceiptRequestSheet
+          request={openReceipt}
+          onClose={() => setOpenReceipt(null)}
+          onChanged={() => {
+            setOpenReceipt(null);
+            loadRecent();
+          }}
+        />
+      )}
 
       {selected && (
         <ApprovalDecisionModal
@@ -117,7 +148,8 @@ const KIND_STYLE: Record<RecentApprovalDecision["kind"], { label: string; color:
   goods_received: { label: "Goods Received", color: "#0f766e", background: "#e3f5f2", Icon: PackageCheck },
 };
 
-/** One decided request. Voids, returns and cancellations open the receipt/invoice they were about. */
+/** One decided request. Voids, returns and cancellations open the receipt/invoice they were about;
+ * expenses and Goods Received requests open their own details. */
 function RecentDecisionRow({ entry, onOpen }: { entry: RecentApprovalDecision; onOpen: (() => void) | null }) {
   const style = KIND_STYLE[entry.kind];
   const approved = entry.status === "approved";

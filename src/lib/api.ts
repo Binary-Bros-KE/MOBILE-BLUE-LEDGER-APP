@@ -507,6 +507,7 @@ export const api = {
     request<GoodsReceiptRequest>("/mobile/goods-receipt-requests", { method: "POST", body: JSON.stringify(body) }),
   listGoodsReceiptRequests: (status?: GoodsReceiptRequestStatus) =>
     request<GoodsReceiptRequest[]>(`/mobile/goods-receipt-requests${status ? `?status=${status}` : ""}`),
+  getGoodsReceiptRequest: (id: string) => request<GoodsReceiptRequest>(`/mobile/goods-receipt-requests/${encodeURIComponent(id)}`),
   approveGoodsReceiptRequest: (id: string) =>
     request<GoodsReceiptRequest>(`/mobile/goods-receipt-requests/${encodeURIComponent(id)}/approve`, { method: "POST", body: "{}" }),
   rejectGoodsReceiptRequest: (id: string, reason: string) =>
@@ -611,6 +612,7 @@ export const api = {
   rejectExpense: (id: string, reason: string) =>
     request<DocumentIdResult>(`/mobile/expenses/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
   archiveExpense: (id: string) => request<DocumentIdResult>(`/mobile/expenses/${id}/archive`, { method: "POST" }),
+  getExpense: (id: string) => request<ExpenseListItem>(`/mobile/expenses/${encodeURIComponent(id)}`),
   listExpenses: (locationId?: string) =>
     request<ExpenseListItem[]>(`/mobile/expenses${locationId ? `?locationId=${encodeURIComponent(locationId)}` : ""}`),
   listStockMovements: (locationId?: string, productId?: string) => {
