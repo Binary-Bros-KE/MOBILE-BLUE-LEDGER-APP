@@ -114,7 +114,16 @@ export function SupplierEditModal({
           </SheetField>
           {canChooseType && (
             <SheetField label="Type">
-              <select value={form.supplierType} onChange={(e) => set("supplierType", e.target.value)} className={sheetInputClass}>
+              <select
+                value={form.supplierType}
+                onChange={(e) => {
+                  // International suppliers trade in dollars by default (still changeable below);
+                  // any supplier, local too, can be switched to USD.
+                  set("supplierType", e.target.value);
+                  if (e.target.value === "international") set("currency", "USD");
+                }}
+                className={sheetInputClass}
+              >
                 <option value="local">Local</option>
                 <option value="international">International</option>
               </select>
