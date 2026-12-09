@@ -128,6 +128,9 @@ export function DocumentDetailModal({
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  // Record Payment asks once more before saving: the amount starts at the full balance, and a payment
+  // can only be undone by cancelling the whole invoice.
+  const [confirmPayment, setConfirmPayment] = useState(false);
   const [convertSaleOpen, setConvertSaleOpen] = useState(false);
   const [convertInvoiceOpen, setConvertInvoiceOpen] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -305,6 +308,11 @@ export function DocumentDetailModal({
       return;
     }
     if (mpesaStrictUnmet(paymentMethods?.find((m) => m.id === paymentMethodId)?.code, paymentReference)) return;
+    if (!confirmPayment) {
+      setActionError(null);
+      setConfirmPayment(true);
+      return;
+    }
     await runAction("payment", async () => {
       await api.recordInvoicePayment(saleId, {
         paymentMethodId,
@@ -794,6 +802,7 @@ export function DocumentDetailModal({
                       ensurePaymentMethods();
                       setPaymentAmount(((doc.balanceDueCents as number) / 100).toFixed(2));
                       setActionError(null);
+                      setConfirmPayment(false);
                       setPaymentModalOpen(true);
                     }}
                     className="w-full rounded-lg border border-blue/30 bg-blue/5 py-2.5 text-xs font-bold text-blue"
@@ -1079,7 +1088,10 @@ export function DocumentDetailModal({
             <div className="space-y-2.5">
               <select
                 value={paymentMethodId}
-                onChange={(e) => setPaymentMethodId(e.target.value)}
+                onChange={(e) => {
+                  setPaymentMethodId(e.target.value);
+                  setConfirmPayment(false);
+                }}
                 className="h-10 w-full rounded-lg border border-navy/15 bg-white px-2.5 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
               >
                 <option value="">Select a payment method…</option>
@@ -1094,7 +1106,10 @@ export function DocumentDetailModal({
                 min={0}
                 step="0.01"
                 value={paymentAmount}
-                onChange={(e) => setPaymentAmount(e.target.value)}
+                onChange={(e) => {
+                  setPaymentAmount(e.target.value);
+                  setConfirmPayment(false);
+                }}
                 placeholder="Amount"
                 className="h-10 w-full rounded-lg border border-navy/15 px-2.5 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
               />
@@ -1112,15 +1127,43 @@ export function DocumentDetailModal({
                 setPaymentReference,
               )}
               {actionError && <p className="rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{actionError}</p>}
-              <button
-                type="button"
-                onClick={() => void handleRecordPayment()}
-                disabled={busyAction === "payment"}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white disabled:opacity-50"
-              >
-                {busyAction === "payment" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-                {busyAction === "payment" ? "Recording…" : "Record Payment"}
-              </button>
+              {confirmPayment && (() => {
+                const amountCents = Math.round(Number(paymentAmount) * 100);
+                const balanceAfterCents = Math.max(0, (doc.balanceDueCents ?? 0) - amountCents);
+                return (
+                  <div className="rounded-lg border border-blue/30 bg-blue/5 px-3 py-2.5 text-xs font-semibold text-navy">
+                    <p className="font-bold">Record this payment?</p>
+                    <p className="mt-1">
+                      {money(amountCents)} from {doc.customerName ?? "the customer"} by{" "}
+                      {paymentMethods?.find((m) => m.id === paymentMethodId)?.name ?? "the selected method"}.
+                    </p>
+                    <p className="mt-0.5">
+                      Balance after: {money(balanceAfterCents)}
+                      {balanceAfterCents === 0 ? " (fully paid)" : ""}
+                    </p>
+                  </div>
+                );
+              })()}
+              <div className="flex gap-2">
+                {confirmPayment && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmPayment(false)}
+                    className="flex-1 rounded-lg border border-navy/15 bg-white py-3 text-sm font-bold text-navy"
+                  >
+                    Go Back
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleRecordPayment()}
+                  disabled={busyAction === "payment"}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue py-3 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {busyAction === "payment" && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                  {busyAction === "payment" ? "Recording…" : confirmPayment ? "Yes, Record It" : "Record Payment"}
+                </button>
+              </div>
             </div>
           </motion.div>
         </div>
