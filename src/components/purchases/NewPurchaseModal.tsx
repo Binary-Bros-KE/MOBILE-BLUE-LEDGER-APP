@@ -1,5 +1,6 @@
 "use client";
 
+import { DualText } from "@/components/DualText";
 import { formatDual } from "@/lib/currency";
 import { UsdAmountInput } from "../UsdAmountInput";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -484,7 +485,7 @@ export function NewPurchaseModal({
 
             <div className="flex items-center justify-between border-t border-dashed border-navy/15 pt-3 text-sm">
               <span className="text-navy/60">Items total (before tax)</span>
-              <span className="font-display text-navy">{rate ? formatDual(totalCents, rate, currency) : formatCents(totalCents, currency)}</span>
+              <span className="font-display text-navy">{rate ? <DualText text={formatDual(totalCents, rate, currency)} /> : formatCents(totalCents, currency)}</span>
             </div>
 
             <div className={`grid gap-2 ${localOnly ? "grid-cols-1" : "grid-cols-2"}`}>

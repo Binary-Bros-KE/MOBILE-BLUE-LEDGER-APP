@@ -1,5 +1,6 @@
 "use client";
 
+import { DualText } from "@/components/DualText";
 import { formatDual } from "@/lib/currency";
 import { useCallback, useEffect, useState } from "react";
 import { displayPriceCents, formatQuantity, priceUnitSuffix } from "@/lib/product-units";
@@ -197,7 +198,9 @@ export function PurchaseDetailModal({
                         : `${item.receivedQuantity}/${item.orderedQuantity} received · ${money(item.unitCostCents)} each`}
                     </p>
                   </div>
-                  <p className="flex-none font-bold text-navy">{money(item.lineTotalCents)}</p>
+                  <p className="flex-none font-bold text-navy">
+                    <DualText text={money(item.lineTotalCents)} />
+                  </p>
                 </div>
               ))}
             </div>
@@ -253,7 +256,9 @@ export function PurchaseDetailModal({
                           {payment.reference ? ` · ${payment.reference}` : ""}
                         </p>
                       </div>
-                      <p className="flex-none font-bold text-navy">{money(payment.amountCents)}</p>
+                      <p className="flex-none font-bold text-navy">
+                        <DualText text={money(payment.amountCents)} />
+                      </p>
                     </div>
                   ))}
                 </div>

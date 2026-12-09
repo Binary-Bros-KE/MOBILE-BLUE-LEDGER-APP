@@ -119,12 +119,12 @@ export function SuppliersTab({
                     <Phone className="size-3 flex-none" aria-hidden="true" />
                     {supplier.phone1}
                   </p>
-                  {seesInternational && <p className="text-[10px] font-bold tracking-wide text-navy/40 uppercase">{SUPPLIER_TYPE_LABEL[supplier.supplierType]}</p>}
+                  {seesInternational && <span className="mt-1 inline-block rounded-full border border-dashed border-blue/60 bg-blue/5 px-2 py-0.5 text-[10px] font-bold tracking-wide text-blue uppercase">{SUPPLIER_TYPE_LABEL[supplier.supplierType]}</span>}
                 </div>
                 {supplier.balanceCents !== 0 ? (
                   <span className={`flex-none font-display text-sm ${supplier.balanceCents > 0 ? "text-red" : "text-green"}`}>
                     {formatCents(Math.abs(supplier.balanceCents), currency)}
-                    {supplier.balanceUsd != null && <span className="block text-right text-[10px] text-navy/50">{formatUsd(Math.abs(supplier.balanceUsd))}</span>}
+                    {supplier.balanceUsd != null && <span className="block text-right font-sans text-xs font-extrabold text-blue">{formatUsd(Math.abs(supplier.balanceUsd))}</span>}
                   </span>
                 ) : (
                   <span className="flex-none rounded-full border border-dashed border-navy/25 px-2 py-0.5 text-[10px] font-bold text-navy/60">

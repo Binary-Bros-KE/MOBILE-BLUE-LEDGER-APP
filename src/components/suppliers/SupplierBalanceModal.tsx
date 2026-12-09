@@ -118,7 +118,7 @@ export function SupplierBalanceModal({
           <span className={`text-right font-display text-lg ${balanceCents > 0 ? "text-red" : "text-navy"}`}>
             {money(Math.abs(balanceCents))}
             {supplier.balanceUsd != null && balanceCents === supplier.balanceCents && (
-              <span className="block text-xs text-navy/50">{formatUsd(Math.abs(supplier.balanceUsd))}</span>
+              <span className="block font-sans text-sm font-extrabold text-blue">{formatUsd(Math.abs(supplier.balanceUsd))}</span>
             )}
           </span>
         </div>
@@ -209,7 +209,7 @@ export function SupplierBalanceModal({
                 <p className={`flex-none font-bold ${entry.amountCents < 0 ? "text-green" : "text-navy"}`}>
                   {entry.amountCents < 0 ? "−" : "+"}
                   {money(Math.abs(entry.amountCents))}
-                  {entry.exchangeRate ? <span className="block text-right text-[10px] text-navy/50">{formatUsd(usdOf(Math.abs(entry.amountCents), entry.exchangeRate) ?? 0)}</span> : null}
+                  {entry.exchangeRate ? <span className="block text-right text-[11px] font-extrabold text-blue">{formatUsd(usdOf(Math.abs(entry.amountCents), entry.exchangeRate) ?? 0)}</span> : null}
                 </p>
               </div>
             ))}

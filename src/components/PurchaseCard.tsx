@@ -50,12 +50,12 @@ export function PurchaseCard({
           </p>
           <p className="flex-none text-right font-display text-sm text-navy">
             {formatCents(purchase.grandTotalCents, purchase.currency)}
-            {purchase.exchangeRate ? <span className="block text-[10px] text-navy/50">{formatUsd(usdOf(purchase.grandTotalCents, purchase.exchangeRate) ?? 0)}</span> : null}
+            {purchase.exchangeRate ? <span className="block font-sans text-[11px] font-extrabold text-blue">{formatUsd(usdOf(purchase.grandTotalCents, purchase.exchangeRate) ?? 0)}</span> : null}
           </p>
         </div>
-        <p className="truncate text-xs text-navy/50">
-          {purchase.supplierName}
-          {!hideSupplierType && purchase.supplierType ? ` · ${SUPPLIER_TYPE_LABEL[purchase.supplierType]}` : ""}
+        <p className="flex min-w-0 items-center gap-1.5 text-xs text-navy/50">
+          <span className="truncate">{purchase.supplierName}</span>
+          {!hideSupplierType && purchase.supplierType ? <span className="flex-none rounded-full border border-dashed border-blue/60 bg-blue/5 px-2 py-0.5 text-[10px] font-bold tracking-wide text-blue uppercase">{SUPPLIER_TYPE_LABEL[purchase.supplierType]}</span> : null}
         </p>
         <p className="mt-0.5 flex items-center gap-1 truncate text-xs font-bold text-blue">
           <Store className="size-3.5 flex-none" aria-hidden="true" />

@@ -1,6 +1,7 @@
 "use client";
 
 
+import { DualText } from "@/components/DualText";
 import { invoiceNotesLabel } from "@/lib/custom-profiles";
 import { presentDocumentPrices } from "@/lib/document-prices";
 import { paymentDeadline } from "@/lib/payment-deadline";
@@ -1431,7 +1432,9 @@ export function Row({ label, value, strong, className }: { label: string; value:
   return (
     <div className={`flex items-center justify-between gap-3 ${className ?? ""}`}>
       <span className={strong ? "font-bold text-navy" : "text-navy/50"}>{label}</span>
-      <span className={strong ? "font-bold text-navy" : "font-semibold text-navy"}>{value}</span>
+      <span className={strong ? "font-bold text-navy" : "font-semibold text-navy"}>
+        <DualText text={value} />
+      </span>
     </div>
   );
 }
