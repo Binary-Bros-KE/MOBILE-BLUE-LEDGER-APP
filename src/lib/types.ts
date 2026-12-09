@@ -2210,6 +2210,9 @@ export type OrderRequestContent = Omit<
   deliveryDate?: string;
 };
 
+/** SERVER lib/credit-limit.ts: custom profile "creditLimitEnforced". used = unpaid invoices + pending pay-later orders. */
+export type CustomerCreditStanding = { enforced: boolean; limitCents: number | null; usedCents: number; availableCents: number | null };
+
 export type OrderRequestDetail = OrderRequestListItem & {
   dueDate: string;
   /** Photos of the signed delivery note, and whether delivered/completed need one (absent from an older server). */

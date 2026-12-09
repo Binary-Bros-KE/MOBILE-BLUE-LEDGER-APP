@@ -125,6 +125,7 @@ import type {
   OrderRequestDetail,
   OrderRequestListItem,
   OrderRequestStatus,
+  CustomerCreditStanding,
 } from "./types";
 import { timezoneOffsetMinutes } from "./period";
 
@@ -355,8 +356,11 @@ export const api = {
     const query = new URLSearchParams({ ...(status ? { status } : {}), ...paymentRange });
     return request<OrderRequestListItem[]>("/mobile/order-requests" + (query.size ? "?" + query.toString() : ""));
   },
-  getOrderCustomerBalance: (customerId: string) =>
-    request<{ owesCents: number }>(`/mobile/order-requests/customer-balance?customerId=${encodeURIComponent(customerId)}`),
+  // credit: custom profile "creditLimitEnforced" (SERVER lib/credit-limit.ts); orderRequestId = the order being edited.
+  getOrderCustomerBalance: (customerId: string, orderRequestId?: string | null) =>
+    request<{ owesCents: number; credit?: CustomerCreditStanding }>(
+      `/mobile/order-requests/customer-balance?customerId=${encodeURIComponent(customerId)}${orderRequestId ? `&orderRequestId=${encodeURIComponent(orderRequestId)}` : ""}`,
+    ),
   getOrderRequestAttention: () => request<OrderRequestAttention>("/mobile/order-requests/attention"),
   getOrderRequest: (id: string) => request<OrderRequestDetail>(`/mobile/order-requests/${encodeURIComponent(id)}`),
   createOrderRequest: (body: OrderRequestContent & { id: string; approveNow?: boolean }) =>

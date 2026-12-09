@@ -26,6 +26,7 @@ import type {
   PaymentMethodOption,
   ProductListItem,
   ServiceChargeDraft,
+  CustomerCreditStanding,
 } from "@/lib/types";
 import { CheckboxField } from "../CheckboxField";
 import { MpesaVerifyControl, mpesaCodeKey, mpesaVerificationActive, mpesaVerificationStrict, useMpesaVerificationState } from "../mpesa/MpesaVerification";
@@ -177,7 +178,9 @@ export function InvoiceFormModal({
   // When the goods are planned to reach the customer.
   const [deliveryDate, setDeliveryDate] = useState("");
   // "B/C before delivery": what the chosen customer owes right now (looked up per customer).
-  const [owing, setOwing] = useState<{ customerId: string; owesCents: number } | null>(null);
+  const [owing, setOwing] = useState<{ customerId: string; owesCents: number; credit: CustomerCreditStanding | null } | null>(null);
+  // The edited order's total when it was opened: an edit that doesn't raise it passes the credit limit.
+  const [originalTotalCents, setOriginalTotalCents] = useState<number | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -201,15 +204,15 @@ export function InvoiceFormModal({
     if (!requestMode || !customerId) return;
     let cancelled = false;
     api
-      .getOrderCustomerBalance(customerId)
+      .getOrderCustomerBalance(customerId, editId)
       .then((result) => {
-        if (!cancelled) setOwing({ customerId, owesCents: result.owesCents });
+        if (!cancelled) setOwing({ customerId, owesCents: result.owesCents, credit: result.credit ?? null });
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [requestMode, customerId]);
+  }, [requestMode, customerId, editId]);
 
   useEffect(() => {
     if (!requestMode || branchId) return;
@@ -229,6 +232,7 @@ export function InvoiceFormModal({
       .getOrderRequest(editId)
       .then((detail) => {
         const p = detail.payload;
+        setOriginalTotalCents(detail.totalCents);
         setCustomerId(p.customerId);
         setTransactionType(p.transactionType);
         setDueDate(p.dueDate);
@@ -304,6 +308,18 @@ export function InvoiceFormModal({
   const deliveryFeeCents = delivery?.fee.trim() ? Math.round(Number(delivery.fee) * 100) : 0;
   const serviceChargeFeeCents = sumServiceChargeDraftFeeCents(serviceCharges);
   const grandTotalCents = totals.itemsGrandTotalCents + deliveryFeeCents + serviceChargeFeeCents;
+
+  // Custom profile "creditLimitEnforced": what this order puts on credit, and whether that goes past the
+  // customer's limit (SERVER refuses it too; checking here keeps the form as it is).
+  const creditCents = requestMode && !paidLocked && payMode !== "cash_before_delivery" ? grandTotalCents : 0;
+  const credit = owing?.customerId === customerId ? owing.credit : null;
+  const overCreditLimit =
+    credit !== null &&
+    credit.enforced &&
+    credit.limitCents !== null &&
+    creditCents > 0 &&
+    credit.usedCents + creditCents > credit.limitCents &&
+    !(editId && originalTotalCents !== null && creditCents <= originalTotalCents);
 
   /** The delivery note's customer contact starts as the customer's own phone (changeable). */
   function withCustomerContact(draft: DeliveryDraft): DeliveryDraft {
@@ -418,6 +434,12 @@ export function InvoiceFormModal({
           return;
         }
       }
+    }
+    if (overCreditLimit && credit && credit.limitCents !== null) {
+      setSubmitError(
+        `Credit limit reached: this customer's limit is ${formatCents(credit.limitCents, currency)} and they already owe ${formatCents(credit.usedCents, currency)} (available ${formatCents(credit.availableCents ?? 0, currency)}). This order would add ${formatCents(creditCents, currency)}. Reduce the order or take payment before delivery.`,
+      );
+      return;
     }
     if (!editId && !orderRequest && collectInitialPayment) {
       if (!paymentMethodId) {
@@ -816,6 +838,24 @@ export function InvoiceFormModal({
                   {formatCents(owing.owesCents + grandTotalCents - (paidLocked ? paidLocked.amountCents : payMode === "cash_before_delivery" ? grandTotalCents : 0), currency)}
                 </p>
               </div>
+            </div>
+          )}
+
+          {credit?.enforced && credit.limitCents !== null && (
+            <div className={`mb-2 rounded-lg p-3 text-xs ${overCreditLimit ? "bg-red/10 text-red" : "bg-cream-dark/60 text-navy"}`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold opacity-70">Credit limit</span>
+                <span className="font-bold">{formatCents(credit.limitCents, currency)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold opacity-70">Available credit</span>
+                <span className="font-bold">{formatCents(credit.availableCents ?? 0, currency)}</span>
+              </div>
+              {overCreditLimit && (
+                <p className="mt-1 font-bold">
+                  This order goes {formatCents(credit.usedCents + creditCents - credit.limitCents, currency)} over the limit. Reduce it or take payment before delivery.
+                </p>
+              )}
             </div>
           )}
 
