@@ -552,6 +552,8 @@ export type MobileCustomer = {
   physicalAddress?: string | null;
   /** A custom profile's sales region (lib/custom-profiles.ts salesRegions). */
   salesRegion?: string | null;
+  /** Default payment terms (custom profile "customerPaymentTerms"): 0 = cash before delivery, else days; null = per order. */
+  paymentTermsDays?: number | null;
 };
 
 export type MobileCustomerDetail = {
@@ -566,6 +568,7 @@ export type MobileCustomerDetail = {
   kraPin: string | null;
   physicalAddress: string | null;
   creditLimitCents: number | null;
+  paymentTermsDays?: number | null;
   notes: string | null;
   status: string;
   /** Who handles this customer: whoever created it first, then the others (absent from an older server). */
@@ -606,6 +609,9 @@ export type MobileCustomerWithBalance = MobileCustomer & {
   unpaidInvoiceCount: number;
   /** First names of the salespeople handling them (custom profile feature "ownRecordsOnly"; absent from an older server). */
   salesPeople?: string[];
+  /** null = no credit limit; available = the limit less unpaid invoices and pending pay-later orders (absent from an older server). */
+  creditLimitCents?: number | null;
+  creditAvailableCents?: number | null;
 };
 
 export type MobileOutstandingInvoice = {

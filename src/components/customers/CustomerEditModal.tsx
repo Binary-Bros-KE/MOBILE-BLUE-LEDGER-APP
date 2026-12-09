@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, X } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
-import { profileSalesRegions } from "@/lib/custom-profiles";
+import { CUSTOMER_PAYMENT_TERMS, customerPaymentTermsLabel, hasProfileFeature, profileSalesRegions } from "@/lib/custom-profiles";
 import { useOrderApprovals } from "@/lib/order-approvals";
 import { centsToPriceText, priceTextToCents } from "@/lib/money";
 import type { MobileCustomerDetail } from "@/lib/types";
@@ -21,7 +21,10 @@ const CUSTOMER_TYPES = [
  * fields and the same "phone must be unique" rule (SERVER enforces it). A credit limit is what the
  * dashboard's "over credit limit" warning checks against; blank = no limit. */
 export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId: string; onClose: () => void; onSaved: () => void }) {
-  const regions = profileSalesRegions(useOrderApprovals().profiles);
+  const { profiles } = useOrderApprovals();
+  const regions = profileSalesRegions(profiles);
+  // Custom profile "customerPaymentTerms": the boss picks the customer's terms; orders then always use them.
+  const termsOn = hasProfileFeature(profiles, "customerPaymentTerms");
   const [detail, setDetail] = useState<MobileCustomerDetail | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [active, setActive] = useState(true);
@@ -47,6 +50,7 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
           kraPin: d.kraPin ?? "",
           physicalAddress: d.physicalAddress ?? "",
           creditLimit: centsToPriceText(d.creditLimitCents),
+          paymentTermsDays: d.paymentTermsDays == null ? "" : String(d.paymentTermsDays),
           notes: d.notes ?? "",
         });
       })
@@ -74,6 +78,7 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
         notes: text("notes"),
         status: active ? "active" : "inactive",
         ...(detail?.assignableSalesPeople ? { salesPersonIds } : {}),
+        ...(termsOn && detail?.assignableSalesPeople ? { paymentTermsDays: form.paymentTermsDays ? Number(form.paymentTermsDays) : null } : {}),
       });
       onSaved();
     } catch (err) {
@@ -169,10 +174,33 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
             <SheetField label="Credit limit">
               <input inputMode="decimal" value={form.creditLimit} onChange={(e) => set("creditLimit", e.target.value)} placeholder="No limit" className={sheetInputClass} />
             </SheetField>
+            {termsOn ? (
+              <SheetField label="Credit days">
+                <select
+                  value={form.paymentTermsDays}
+                  onChange={(e) => set("paymentTermsDays", e.target.value)}
+                  disabled={!detail.assignableSalesPeople}
+                  className={`${sheetInputClass} disabled:opacity-60`}
+                >
+                  <option value="">Chosen on each order</option>
+                  {CUSTOMER_PAYMENT_TERMS.map((days) => (
+                    <option key={days} value={String(days)}>
+                      {days === 0 ? "Cash" : customerPaymentTermsLabel(days)}
+                    </option>
+                  ))}
+                </select>
+              </SheetField>
+            ) : (
+              <SheetField label="KRA PIN">
+                <input value={form.kraPin} onChange={(e) => set("kraPin", e.target.value.toUpperCase())} className={sheetInputClass} />
+              </SheetField>
+            )}
+          </div>
+          {termsOn && (
             <SheetField label="KRA PIN">
               <input value={form.kraPin} onChange={(e) => set("kraPin", e.target.value.toUpperCase())} className={sheetInputClass} />
             </SheetField>
-          </div>
+          )}
           <SheetField label="Email">
             <input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} className={sheetInputClass} />
           </SheetField>

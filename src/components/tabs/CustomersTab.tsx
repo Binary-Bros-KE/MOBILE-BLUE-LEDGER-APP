@@ -130,6 +130,20 @@ export function CustomersTab({
                     </p>
                     <span className="max-w-full rounded-full border border-dashed border-navy/25 px-2 py-0.5 text-[10px] font-bold text-navy/60 [overflow-wrap:anywhere]" data-no-relabel>{customer.customerCode}</span>
                   </div>
+                  {customer.creditLimitCents != null && customer.creditAvailableCents != null && (
+                    // What the salespeople can still sell them on credit (the client: they didn't know how to check).
+                    <div
+                      className={`flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg px-2.5 py-1.5 ${
+                        customer.creditAvailableCents > 0 ? "bg-blue/5" : "bg-red/10"
+                      }`}
+                    >
+                      <span className="text-[11px] font-bold tracking-wide text-navy/60 uppercase">Credit left</span>
+                      <span className={`font-display text-sm ${customer.creditAvailableCents > 0 ? "text-blue" : "text-red"}`}>
+                        {formatCents(customer.creditAvailableCents, currency)}
+                        <span className="ml-1 font-sans text-[11px] text-navy/50">of {formatCents(customer.creditLimitCents, currency)}</span>
+                      </span>
+                    </div>
+                  )}
                   {customer.balanceDueCents > 0 && (
                     <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                       <span className="max-w-full font-display text-sm text-red [overflow-wrap:anywhere]">{formatCents(customer.balanceDueCents, currency)}</span>

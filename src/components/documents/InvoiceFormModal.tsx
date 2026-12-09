@@ -214,6 +214,30 @@ export function InvoiceFormModal({
     };
   }, [requestMode, customerId, editId]);
 
+  // Custom profile "customerPaymentTerms": a customer with default terms is always ordered on them;
+  // nobody changes them here (SERVER refuses anything else). An older pay-later order of a cash
+  // customer stays as it is on edit (payment can't be taken on an edit).
+  const customerTermsDays =
+    requestMode && !paidLocked && hasProfileFeature(businessProfiles, "customerPaymentTerms")
+      ? (customers.find((c) => c.id === customerId)?.paymentTermsDays ?? null)
+      : null;
+  const lockedTerms = customerTermsDays !== null && !(editId && customerTermsDays === 0) ? customerTermsDays : null;
+
+  // Applied while rendering (not in an effect), once each time the locked terms change.
+  const [appliedTerms, setAppliedTerms] = useState<number | null>(null);
+  if (lockedTerms !== appliedTerms) {
+    setAppliedTerms(lockedTerms);
+    if (lockedTerms === 0) setPayMode("cash_before_delivery");
+    else if (lockedTerms !== null) {
+      setPayMode("pay_later");
+      if ([7, 14, 21, 30].includes(lockedTerms)) setPayDays(lockedTerms);
+      else {
+        setPayDays("custom");
+        setCustomDays(String(lockedTerms));
+      }
+    }
+  }
+
   useEffect(() => {
     if (!requestMode || branchId) return;
     api
@@ -869,7 +893,12 @@ export function InvoiceFormModal({
                 </p>
               ) : (
                 <>
-                  <div className="mt-1 grid grid-cols-2 gap-1 rounded-lg bg-cream-dark p-1">
+                  {lockedTerms !== null && (
+                    <p className="mt-1 rounded-lg bg-blue/5 px-3 py-2 text-xs font-bold text-blue">
+                      {lockedTerms === 0 ? "Cash before delivery" : `Pay within ${lockedTerms} days`} · this customer&apos;s terms
+                    </p>
+                  )}
+                  <div className={`mt-1 grid grid-cols-2 gap-1 rounded-lg bg-cream-dark p-1 ${lockedTerms !== null ? "hidden" : ""}`}>
                     {(
                       [
                         ["cash_before_delivery", "Cash before delivery"],
@@ -896,7 +925,7 @@ export function InvoiceFormModal({
                   </div>
                   {payMode === "pay_later" ? (
                     <div className="mt-2">
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className={`flex flex-wrap gap-1.5 ${lockedTerms !== null ? "hidden" : ""}`}>
                         {[7, 14, 21, 30].map((days) => (
                           <button
                             key={days}
@@ -915,7 +944,7 @@ export function InvoiceFormModal({
                           Custom
                         </button>
                       </div>
-                      {payDays === "custom" && (
+                      {payDays === "custom" && lockedTerms === null && (
                         <input
                           type="number"
                           min={1}
