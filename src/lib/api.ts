@@ -608,7 +608,8 @@ export const api = {
   createExpense: (body: ExpenseInput & { id: string }) =>
     request<{ id: string; expenseNumber: string }>("/mobile/expenses", { method: "POST", body: JSON.stringify(body) }),
   updateExpense: (id: string, body: ExpenseInput) => request<DocumentIdResult>(`/mobile/expenses/${id}`, { method: "PUT", body: JSON.stringify(body) }),
-  approveExpense: (id: string) => request<DocumentIdResult>(`/mobile/expenses/${id}/approve`, { method: "POST", body: "{}" }),
+  approveExpense: (id: string, paymentMessage?: string) =>
+    request<DocumentIdResult>(`/mobile/expenses/${id}/approve`, { method: "POST", body: JSON.stringify(paymentMessage ? { paymentMessage } : {}) }),
   rejectExpense: (id: string, reason: string) =>
     request<DocumentIdResult>(`/mobile/expenses/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
   archiveExpense: (id: string) => request<DocumentIdResult>(`/mobile/expenses/${id}/archive`, { method: "POST" }),

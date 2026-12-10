@@ -29,6 +29,7 @@ export function ExpenseFormModal({
   workingStorefrontId,
   viewerName,
   canCreateCategory,
+  canApprove = false,
   onClose,
   onSaved,
 }: {
@@ -42,6 +43,8 @@ export function ExpenseFormModal({
   /** The signed-in employee's name. */
   viewerName: string;
   canCreateCategory: boolean;
+  /** Approvals → Approve: may also write the payment message (custom profile "expenseAdvanceFields"). */
+  canApprove?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -68,6 +71,11 @@ export function ExpenseFormModal({
   // Custom profile feature "expenseServiceProvider": who was paid ("Kenya Bus Service", "Uber", the shop).
   const needsProvider = hasProfileFeature(useOrderApprovals().profiles, "expenseServiceProvider");
   const [serviceProvider, setServiceProvider] = useState(expense?.serviceProvider ?? "");
+  // Custom profile feature "expenseAdvanceFields": salary advances, optional on every expense.
+  const advanceFields = hasProfileFeature(useOrderApprovals().profiles, "expenseAdvanceFields");
+  const [borrowedBefore, setBorrowedBefore] = useState(expense?.borrowedBeforeCents != null ? centsToPriceText(expense.borrowedBeforeCents) : "");
+  const [amountAfter, setAmountAfter] = useState(expense?.amountAfterCents != null ? centsToPriceText(expense.amountAfterCents) : "");
+  const [paymentMessage, setPaymentMessage] = useState(expense?.paymentMessage ?? "");
   const [newCategoryName, setNewCategoryName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +124,13 @@ export function ExpenseFormModal({
       reference: reference.trim() || null,
       description: description.trim() || null,
       serviceProvider: serviceProvider.trim() || null,
+      ...(advanceFields
+        ? {
+            borrowedBeforeCents: borrowedBefore.trim() ? priceTextToCents(borrowedBefore) : null,
+            amountAfterCents: amountAfter.trim() ? priceTextToCents(amountAfter) : null,
+            ...(canApprove ? { paymentMessage: paymentMessage.trim() || null } : {}),
+          }
+        : {}),
     };
     setSaving(true);
     setError(null);
@@ -246,6 +261,29 @@ export function ExpenseFormModal({
           <SheetField label="Description (optional)">
             <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className={sheetInputClass} />
           </SheetField>
+
+          {advanceFields && (
+            <div className="grid grid-cols-2 gap-3">
+              <SheetField label="Borrowed before (optional)">
+                <input inputMode="decimal" value={borrowedBefore} onChange={(e) => setBorrowedBefore(e.target.value)} placeholder="0" className={sheetInputClass} />
+              </SheetField>
+              <SheetField label="Amount after (optional)">
+                <input inputMode="decimal" value={amountAfter} onChange={(e) => setAmountAfter(e.target.value)} placeholder="0" className={sheetInputClass} />
+              </SheetField>
+            </div>
+          )}
+          {advanceFields && canApprove && (
+            <SheetField label="Payment message (optional)">
+              <textarea
+                value={paymentMessage}
+                onChange={(e) => setPaymentMessage(e.target.value)}
+                rows={3}
+                maxLength={2000}
+                placeholder="Paste the payment confirmation, e.g. the M-Pesa message"
+                className={sheetInputClass}
+              />
+            </SheetField>
+          )}
 
           <button
             type="submit"

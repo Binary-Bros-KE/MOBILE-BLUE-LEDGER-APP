@@ -1607,6 +1607,10 @@ export type ExpenseListItem = {
   description: string | null;
   /** Who was paid (absent from an older server). */
   serviceProvider?: string | null;
+  /** Custom profile feature "expenseAdvanceFields" (absent from an older server). */
+  borrowedBeforeCents?: number | null;
+  amountAfterCents?: number | null;
+  paymentMessage?: string | null;
   status: string;
   currency: string;
   /** Raw ids — pre-fill the Edit Expense sheet. */
@@ -1634,6 +1638,10 @@ export type ExpenseInput = {
   description: string | null;
   /** Who was paid; required with custom profile feature "expenseServiceProvider". */
   serviceProvider?: string | null;
+  /** Custom profile feature "expenseAdvanceFields": optional; paymentMessage is kept only from an approver. */
+  borrowedBeforeCents?: number | null;
+  amountAfterCents?: number | null;
+  paymentMessage?: string | null;
 };
 
 export type StockMovementType =

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Archive, CheckCircle2, Loader2, Pencil, X, XCircle } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import { formatCents } from "@/lib/money";
 import type { ExpenseListItem } from "@/lib/types";
 import { Row } from "./DocumentDetailModal";
@@ -41,6 +43,9 @@ export function ExpenseDetailModal({
   const [reason, setReason] = useState("");
   const [deciding, setDeciding] = useState(false);
   const waiting = canDecide && expense.status === "active" && expense.approvalStatus === "pending";
+  // Custom profile feature "expenseAdvanceFields": the approver can attach the payment message.
+  const advanceFields = hasProfileFeature(useOrderApprovals().profiles, "expenseAdvanceFields");
+  const [paymentMessage, setPaymentMessage] = useState("");
 
   async function decide(approve: boolean): Promise<void> {
     if (!approve && !reason.trim()) {
@@ -50,7 +55,7 @@ export function ExpenseDetailModal({
     setDeciding(true);
     setActionError(null);
     try {
-      if (approve) await api.approveExpense(expense.id);
+      if (approve) await api.approveExpense(expense.id, paymentMessage.trim() || undefined);
       else await api.rejectExpense(expense.id, reason.trim());
       onDecided?.();
     } catch (err) {
@@ -107,7 +112,17 @@ export function ExpenseDetailModal({
             {expense.serviceProvider && <Row label="Service Provider" value={expense.serviceProvider} />}
             <Row label="Payment Method" value={expense.paymentMethodName ?? "-"} />
             {expense.reference && <Row label="Reference" value={expense.reference} />}
+            {expense.borrowedBeforeCents != null && <Row label="Borrowed Before" value={money(expense.borrowedBeforeCents)} />}
+            {expense.amountAfterCents != null && <Row label="Amount After" value={money(expense.amountAfterCents)} />}
           </div>
+
+          {expense.paymentMessage && (
+            <>
+              <div className="my-3 border-t border-dashed border-navy/15" />
+              <p className="text-[11px] font-bold text-navy/50">Payment message</p>
+              <p className="mt-0.5 whitespace-pre-wrap text-xs text-navy/70">{expense.paymentMessage}</p>
+            </>
+          )}
 
           {expense.description && (
             <>
@@ -122,6 +137,16 @@ export function ExpenseDetailModal({
 
         {waiting && (
           <div className="mt-3 space-y-2">
+            {advanceFields && !rejecting && (
+              <textarea
+                value={paymentMessage}
+                onChange={(e) => setPaymentMessage(e.target.value)}
+                rows={3}
+                maxLength={2000}
+                placeholder="Payment message (optional), e.g. the M-Pesa confirmation"
+                className="w-full rounded-lg border border-navy/15 px-3 py-2.5 text-sm text-navy focus:border-blue focus:outline-none"
+              />
+            )}
             {rejecting && (
               <input
                 type="text"

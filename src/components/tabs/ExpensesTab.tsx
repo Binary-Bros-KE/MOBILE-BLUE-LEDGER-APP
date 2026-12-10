@@ -160,6 +160,7 @@ export function ExpensesTab({
           viewerName={viewerName}
           workingStorefrontId={storefronts.some((l) => l.id === viewerBranchId) ? viewerBranchId : null}
           canCreateCategory={canCreateCategory}
+          canApprove={canApproveExpenses}
           onClose={() => setForm(null)}
           onSaved={() => {
             setForm(null);

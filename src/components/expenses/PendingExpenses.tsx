@@ -120,7 +120,7 @@ export function PendingExpenses({ onDecided }: { onDecided?: () => void } = {}) 
                 <button
                   type="button"
                   disabled={busyId !== null}
-                  onClick={() => void decide(expense, true)}
+                  onClick={() => (hasProfileFeature(profiles, "expenseAdvanceFields") ? setOpenExpense(expense) : void decide(expense, true))}
                   className="flex items-center justify-center gap-1.5 rounded-lg bg-green py-2 text-xs font-bold text-white disabled:opacity-50"
                 >
                   {busyId === expense.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> : <CheckCircle2 className="size-3.5" aria-hidden="true" />}
