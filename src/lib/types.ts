@@ -1,3 +1,4 @@
+import type { PurchaseCreditNote } from "@/lib/purchase-credit";
 import type { ProductUnitConfig } from "./product-units";
 export type MobilePeriod = "today" | "week" | "month";
 
@@ -1559,6 +1560,8 @@ export type PurchaseDetail = {
   supplierCurrency?: "KES" | "USD";
   /** Shillings per 1 USD this purchase was recorded at (USD suppliers). */
   exchangeRate?: number | null;
+  /** Products (or part of them) taken off this purchase after the fact (absent from an older server). */
+  creditNotes?: PurchaseCreditNote[];
 };
 
 export type CreatePurchaseLine = {

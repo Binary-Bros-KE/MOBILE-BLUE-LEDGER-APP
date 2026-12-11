@@ -599,6 +599,9 @@ export const api = {
   /** Same body as createPurchase — SERVER creates the purchase and approves the requisition together. */
   approveRequisition: (id: string, body: CreatePurchaseInput) =>
     request<{ id: string; purchaseId: string }>(`/mobile/requisitions/${id}/approve`, { method: "POST", body: JSON.stringify(body) }),
+  /** A purchase credit note: some or all of one product off the purchase. */
+  creditPurchaseLine: (id: string, body: { purchaseItemId: string; quantity: number; reason: string }) =>
+    request<DocumentIdResult>(`/mobile/purchases/${id}/credit-notes`, { method: "POST", body: JSON.stringify(body) }),
   recordPurchasePayment: (id: string, body: PurchasePaymentInput) =>
     request<DocumentIdResult>(`/mobile/purchases/${id}/payments`, { method: "POST", body: JSON.stringify(body) }),
   listExpenseCategories: () => request<MobileExpenseCategory[]>("/mobile/expense-categories"),

@@ -1,5 +1,6 @@
 "use client";
 
+import { PurchaseCreditSheet } from "./purchases/PurchaseCreditSheet";
 import { DualText } from "@/components/DualText";
 import { formatDual } from "@/lib/currency";
 import { useCallback, useEffect, useState } from "react";
@@ -9,7 +10,7 @@ import { Ban, Loader2, PackageCheck, Pencil, Send, Wallet, X } from "lucide-reac
 import { api, ApiError } from "@/lib/api";
 import { formatCents } from "@/lib/money";
 import { taxBreakdownLabel } from "@/lib/tax";
-import type { PurchaseDetail } from "@/lib/types";
+import type { PurchaseDetail, PurchaseItemLine } from "@/lib/types";
 import { Row } from "./DocumentDetailModal";
 import { PaySupplierModal } from "./purchases/PaySupplierModal";
 import { ReceiveGoodsModal } from "./purchases/ReceiveGoodsModal";
@@ -55,6 +56,8 @@ export function PurchaseDetailModal({
   const [doc, setDoc] = useState<PurchaseDetail | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"receive" | "pay" | null>(null);
+  // Purchase credit note: take some or all of one product off the purchase.
+  const [creditItem, setCreditItem] = useState<PurchaseItemLine | null>(null);
   const [busy, setBusy] = useState<"order" | "cancel" | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -192,6 +195,11 @@ export function PurchaseDetailModal({
                 <div key={index} className="flex items-start justify-between gap-2 text-xs">
                   <div className="min-w-0">
                     <p className="truncate font-bold text-navy">{item.productName}</p>
+                    {canEdit && doc.status !== "draft" && doc.status !== "cancelled" && (
+                      <button type="button" onClick={() => setCreditItem(item)} className="text-[11px] font-extrabold text-red">
+                        Credit note
+                      </button>
+                    )}
                     <p className="text-navy/40">
                       {item.unitConfig
                         ? `${formatQuantity(item.receivedQuantity, item.unitOfMeasure ?? null, item.unitConfig)} of ${formatQuantity(item.orderedQuantity, item.unitOfMeasure ?? null, item.unitConfig)} received · ${money(displayPriceCents(item.unitCostCents, item.unitConfig))}${priceUnitSuffix(item.unitConfig)}`
@@ -204,6 +212,28 @@ export function PurchaseDetailModal({
                 </div>
               ))}
             </div>
+
+            {(doc.creditNotes ?? []).length > 0 && (
+              <>
+                <div className="my-3 border-t border-dashed border-navy/15" />
+                <p className="mb-1.5 text-[10px] font-extrabold uppercase tracking-wide text-navy/50">Credit Notes</p>
+                <div className="space-y-2">
+                  {(doc.creditNotes ?? []).map((note) => (
+                    <div key={note.id} className="rounded-lg border-l-4 border-l-red bg-white px-2.5 py-1.5 text-xs">
+                      <p className="font-bold text-navy">
+                        {note.number} · {note.quantity} x {note.productName} · <DualText text={money(note.lineValueCents)} />
+                      </p>
+                      <p className="text-navy/50">
+                        {new Date(note.createdAt).toLocaleDateString()} · {note.createdByName}
+                        {note.receivedQuantity > 0 ? ` · ${note.receivedQuantity} out of stock` : ""}
+                        {note.balanceReductionCents > 0 ? ` · owed down ${money(note.balanceReductionCents)}` : ""}
+                      </p>
+                      <p className="text-navy/70">{note.reason}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
 
             {doc.notes && (
               <>
@@ -274,6 +304,18 @@ export function PurchaseDetailModal({
       <div onClick={(e) => e.stopPropagation()}>
         {sheet === "receive" && doc && <ReceiveGoodsModal purchase={doc} onClose={() => setSheet(null)} onSaved={afterChange} />}
         {sheet === "pay" && doc && <PaySupplierModal purchase={doc} onClose={() => setSheet(null)} onSaved={afterChange} />}
+        {creditItem && doc && (
+          <PurchaseCreditSheet
+            purchase={doc}
+            item={creditItem}
+            money={money}
+            onClose={() => setCreditItem(null)}
+            onSaved={() => {
+              setCreditItem(null);
+              afterChange();
+            }}
+          />
+        )}
       </div>
     </div>
   );
