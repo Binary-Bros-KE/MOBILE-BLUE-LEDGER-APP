@@ -6,7 +6,7 @@ import { ChevronRight, PauseCircle, Plus, Wrench, ScanLine, Search, ShoppingCart
 import { api, ApiError, isOfflineError } from "@/lib/api";
 import { useOrderApprovals } from "@/lib/order-approvals";
 import { effectiveUnitPriceCents, lineAmountInSaleUnit, linePriceInSaleUnitCents, linePriceOverrideCents, naturalUnitPriceCents, serviceChargeDraftsToInputs, sumServiceChargeDraftFeeCents } from "@/lib/cart-totals";
-import { formatCents, unitCostToTotalCents } from "@/lib/money";
+import { centsToPriceText, formatCents, unitCostToTotalCents } from "@/lib/money";
 import { computeLineTax, resolveProductTaxConfig, type TenantTaxConfig } from "@/lib/tax";
 import type { CheckoutCartLine, CheckoutRequest, MobileCustomer, MobileLocation, MobileRider, MobileSupplier, PaymentMethodOption, ProductListItem, ServiceChargeDraft } from "@/lib/types";
 import { findPickByCode } from "@/lib/barcode";
@@ -716,10 +716,10 @@ export function CheckoutTab({
                       <input
                         type="number"
                         min={0}
-                        step="0.01"
+                        step="0.0001"
                         value={line.priceOverride}
                         onChange={(e) => updatePriceOverride(line.lineId, e.target.value)}
-                        placeholder={(linePriceInSaleUnitCents(line, naturalPriceCents) / 100).toFixed(2)}
+                        placeholder={centsToPriceText(linePriceInSaleUnitCents(line, naturalPriceCents))}
                         className={`w-full min-w-0 rounded-md border px-1.5 py-1 text-right text-xs font-semibold focus:outline-none ${
                           priceBelowMinimum ? "border-red text-red" : "border-navy/15 text-navy focus:border-blue"
                         }`}

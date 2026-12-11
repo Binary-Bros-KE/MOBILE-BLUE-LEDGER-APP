@@ -30,12 +30,13 @@ export function effectiveUnitPriceCents(line: CheckoutCartLine): number {
 /** The typed price per base unit, or undefined. It's typed per the unit the line is sold in. */
 export function linePriceOverrideCents(line: CheckoutCartLine): number | undefined {
   if (!line.priceOverride.trim()) return undefined;
-  return Math.round(Number(line.priceOverride) * 100) / unitFactor(line.unitConfig ?? null, line.unitCode);
+  // Up to 4 decimals (KES 0.2213), like every price.
+  return Math.round(Number(line.priceOverride) * 10_000) / 100 / unitFactor(line.unitConfig ?? null, line.unitCode);
 }
 
 /** A per-base price as shown on this line: per kg when it's sold by the kg. */
 export function linePriceInSaleUnitCents(line: CheckoutCartLine, basePriceCents: number): number {
-  return Math.round(basePriceCents * unitFactor(line.unitConfig ?? null, line.unitCode));
+  return Math.round(basePriceCents * unitFactor(line.unitConfig ?? null, line.unitCode) * 100) / 100;
 }
 
 /** How much of the sale unit this line is: 1.5 for 1500 g sold by the kg. */

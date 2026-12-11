@@ -7,7 +7,7 @@ import { ChevronDown, Loader2, Plus, ScanLine } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { hasProfileFeature } from "@/lib/custom-profiles";
 import { useOrderApprovals } from "@/lib/order-approvals";
-import { centsToPriceText, priceTextToCents, priceTextToExactCents } from "@/lib/money";
+import { centsToPriceText, priceTextToExactCents } from "@/lib/money";
 import { initialPriceFollowing, markPointPriceChange, type PriceFollowing } from "@/lib/mark-point-form";
 import type { MobileCategory, ProductInput, ProductTaxTypeValue } from "@/lib/types";
 import { BarcodeScannerSheet, cameraScanSupported } from "../BarcodeScannerSheet";
@@ -251,7 +251,7 @@ export function ProductFormModal({
       const factor = Number.parseInt(row.factor, 10);
       if (!row.code.trim()) return "Give each pack size a name.";
       if (!factor || factor < 2) return `Enter how many are in one ${row.code.trim()} (at least 2).`;
-      units.push({ code: row.code.trim(), factor, priceCents: row.price.trim() ? priceTextToCents(row.price) : null });
+      units.push({ code: row.code.trim(), factor, priceCents: row.price.trim() ? priceTextToExactCents(row.price) : null });
     }
     const defaultSaleUnit = units.some((u) => u.code === packDefaultUnit) ? packDefaultUnit : null;
     return { kind: "pack", priceUnit: null, defaultSaleUnit, units };

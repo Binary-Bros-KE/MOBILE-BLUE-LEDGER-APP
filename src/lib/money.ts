@@ -18,13 +18,16 @@ export function totalCentsToUnitCostText(totalCents: number | null, quantity: nu
   return (Math.round(totalCents / quantity) / 100).toFixed(2);
 }
 
+/** Whole amounts read without decimals ("KES 1,250"); anything else shows its cents, and a unit price
+ * its extra decimals (up to 4: KES 0.2213 a gram). */
 export function formatCents(cents: number, currency: string): string {
-  const value = cents / 100;
+  const value = Math.round(cents * 100) / 10_000;
+  const digits = Number.isInteger(value) ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 4 };
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
+    return new Intl.NumberFormat("en-US", { style: "currency", currency, ...digits }).format(value);
   } catch {
     // Intl throws on an unrecognized currency code — fall back to a plain prefix rather than crash.
-    return `${currency} ${value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+    return `${currency} ${value.toLocaleString("en-US", digits)}`;
   }
 }
 
@@ -43,7 +46,9 @@ export function priceTextToExactCents(text: string): number | null {
   return Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed * 1_000_000) / 10_000 : null;
 }
 
+/** A price back into its form field: "1250", "1250.50", or up to 4 decimals ("0.2213"). */
 export function centsToPriceText(cents: number | null): string {
   if (cents === null) return "";
-  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+  const value = Math.round(cents * 100) / 10_000;
+  return Number.isInteger(value) ? String(value) : value.toFixed(4).replace(/0{1,2}$/, "");
 }

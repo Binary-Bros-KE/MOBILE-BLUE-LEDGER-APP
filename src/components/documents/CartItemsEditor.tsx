@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { displayPriceCents, formatQuantity, priceUnitSuffix } from "@/lib/product-units";
 import { Plus, Search, Store, Trash2 } from "lucide-react";
-import { formatCents, unitCostToTotalCents } from "@/lib/money";
+import { centsToPriceText, formatCents, unitCostToTotalCents } from "@/lib/money";
 import { computeCartLineTaxResults, effectiveUnitPriceCents, lineAmountInSaleUnit, linePriceInSaleUnitCents, naturalUnitPriceCents } from "@/lib/cart-totals";
 import type { TenantTaxConfig } from "@/lib/tax";
 import type { CheckoutCartLine, MobileSupplier, ProductListItem } from "@/lib/types";
@@ -166,10 +166,10 @@ export function CartItemsEditor({
                       <input
                         type="number"
                         min={0}
-                        step="0.01"
+                        step="0.0001"
                         value={line.priceOverride}
                         onChange={(e) => updateLine(line.lineId, { priceOverride: e.target.value })}
-                        placeholder={(linePriceInSaleUnitCents(line, naturalPriceCents) / 100).toFixed(2)}
+                        placeholder={centsToPriceText(linePriceInSaleUnitCents(line, naturalPriceCents))}
                         className={`w-full min-w-0 rounded-md border px-1.5 py-1 text-right text-xs font-semibold focus:outline-none ${
                           priceBelowMinimum ? "border-red text-red" : "border-navy/15 text-navy focus:border-blue"
                         }`}

@@ -182,7 +182,7 @@ export function NewPurchaseModal({
 
   const usdSupplier = suppliers?.find((s) => s.id === supplierId)?.currency === "USD";
   const rate = usdSupplier && Number(exchangeRate) > 0 ? Number(exchangeRate) : null;
-  const totalCents = lines.reduce((sum, l) => sum + Math.round((priceTextToCents(l.unitCost) ?? 0) * (Number.parseFloat(l.quantity) || 0)), 0);
+  const totalCents = lines.reduce((sum, l) => sum + Math.round((priceTextToExactCents(l.unitCost) ?? 0) * (Number.parseFloat(l.quantity) || 0)), 0);
 
   function addLine(product: ProductListItem): void {
     const code = product.unitConfig?.defaultSaleUnit ?? null;
@@ -216,7 +216,7 @@ export function NewPurchaseModal({
   /** Strict Mark Point: a new cost fills the selling price until someone types one (SERVER does the
    * same for a line saved without one — mobile-purchases-service.ts). Both are per the line's unit. */
   function costChange(line: Line, unitCost: string): Partial<Line> {
-    const costCents = priceTextToCents(unitCost) ?? 0;
+    const costCents = priceTextToExactCents(unitCost) ?? 0;
     if (strictMarkPoint === null || line.sellingTyped || costCents <= 0) return { unitCost };
     return { unitCost, sellingPrice: centsToPriceText(sellingFromBuying(costCents, strictMarkPoint)) };
   }
