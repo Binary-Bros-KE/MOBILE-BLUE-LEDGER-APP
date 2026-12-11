@@ -52,8 +52,12 @@ export function DeliveryNoteModal({
   canManageDelivery,
   onClose,
   onDeliveredChange,
+  previewOrderId,
 }: {
   saleId: string;
+  /** A Customer Order Request still waiting for approval: shows what its delivery note will look like
+   * (nothing issued yet, so no print, share or delivered switch). saleId is ignored. */
+  previewOrderId?: string;
   kind: "sale" | "quotation";
   canManageDelivery: boolean;
   onClose: () => void;
@@ -77,8 +81,9 @@ export function DeliveryNoteModal({
 
   useEffect(() => {
     let cancelled = false;
-    const fetchNote =
-      kind === "quotation"
+    const fetchNote = previewOrderId
+      ? api.previewOrderDeliveryNote(previewOrderId)
+      : kind === "quotation"
         ? api.getQuotationDeliveryNote(saleId)
         : api.getSaleDeliveryNote(saleId);
     fetchNote
@@ -96,7 +101,7 @@ export function DeliveryNoteModal({
     return () => {
       cancelled = true;
     };
-  }, [saleId, kind]);
+  }, [saleId, kind, previewOrderId]);
 
   /** The same thermal printer the receipts use (PrinterSetupSheet), chosen once per phone. */
   async function printWith(
@@ -233,10 +238,10 @@ export function DeliveryNoteModal({
                 ) : (
                   <Clock className="size-3" aria-hidden="true" />
                 )}
-                {note.isDelivered ? "Delivered" : "Pending Delivery"}
+                {previewOrderId ? "Preview · issued when approved" : note.isDelivered ? "Delivered" : "Pending Delivery"}
               </span>
 
-              {canManageDelivery && (
+              {canManageDelivery && !previewOrderId && (
                 <button
                   type="button"
                   onClick={() => void handleToggleDelivered()}
@@ -372,6 +377,7 @@ export function DeliveryNoteModal({
                 </p>
               )}
 
+              {!previewOrderId && (<>
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"
@@ -424,6 +430,7 @@ export function DeliveryNoteModal({
                   Share
                 </button>
               </div>
+              </>)}
             </div>
           )}
         </div>

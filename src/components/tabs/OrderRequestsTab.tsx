@@ -190,7 +190,8 @@ export function OrderRequestsTab({
   // The order's invoice/delivery note, opened from its sheet (which closes meanwhile and reopens after).
   const [documentOf, setDocumentOf] = useState<{ orderId: string | null; saleId: string } | null>(null);
 
-  const [deliveryNoteOf, setDeliveryNoteOf] = useState<{ orderId: string; saleId: string } | null>(null);
+  // preview: an order still waiting for approval, whose delivery note isn't issued yet.
+  const [deliveryNoteOf, setDeliveryNoteOf] = useState<{ orderId: string; saleId: string; preview?: boolean } | null>(null);
   const [deliveryNoteError, setDeliveryNoteError] = useState<{ orderId: string; message: string } | null>(null);
   const openingDeliveryNote = Boolean(openOrderId && openDeliveryNote);
 
@@ -393,6 +394,7 @@ export function OrderRequestsTab({
         <DeliveryNoteModal
           key={deliveryNoteOf.orderId}
           saleId={deliveryNoteOf.saleId}
+          {...(deliveryNoteOf.preview ? { previewOrderId: deliveryNoteOf.orderId } : {})}
           kind="sale"
           canManageDelivery={canManageDelivery}
           onDeliveredChange={changed}
@@ -415,6 +417,10 @@ export function OrderRequestsTab({
           onOpenDeliveryNote={(saleId) => {
             closeOrder();
             setDeliveryNoteOf({ orderId: shownId, saleId });
+          }}
+          onPreviewDeliveryNote={() => {
+            closeOrder();
+            setDeliveryNoteOf({ orderId: shownId, saleId: "", preview: true });
           }}
           onEdit={(id) => {
             closeOrder();
@@ -466,6 +472,7 @@ function OrderRequestSheet({
   onClose,
   onOpenDocument,
   onOpenDeliveryNote,
+  onPreviewDeliveryNote,
   onEdit,
   onChanged,
 }: {
@@ -474,6 +481,8 @@ function OrderRequestSheet({
   onClose: () => void;
   onOpenDocument: (saleId: string) => void;
   onOpenDeliveryNote: (saleId: string) => void;
+  /** A pending order: see its delivery note before approving it. */
+  onPreviewDeliveryNote: () => void;
   onEdit: (id: string) => void;
   onChanged: () => void;
 }) {
@@ -713,6 +722,12 @@ function OrderRequestSheet({
                   Approve
                 </button>
               ))}
+            {order.status === "pending" && order.delivery && (
+              <button type="button" onClick={onPreviewDeliveryNote} className={secondaryButton}>
+                <Truck className="size-4" aria-hidden="true" />
+                View delivery note
+              </button>
+            )}
             {order.actions.edit && (
               <button type="button" onClick={() => onEdit(order.id)} className={secondaryButton}>
                 {order.actions.approve ? "Edit before approving" : "Edit request"}

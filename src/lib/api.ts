@@ -608,6 +608,8 @@ export const api = {
   createExpense: (body: ExpenseInput & { id: string }) =>
     request<{ id: string; expenseNumber: string }>("/mobile/expenses", { method: "POST", body: JSON.stringify(body) }),
   updateExpense: (id: string, body: ExpenseInput) => request<DocumentIdResult>(`/mobile/expenses/${id}`, { method: "PUT", body: JSON.stringify(body) }),
+  /** The delivery note of an order still waiting for approval (numbered "To be issued"). */
+  previewOrderDeliveryNote: (id: string) => request<MobileDeliveryNote>(`/mobile/order-requests/${id}/delivery-note-preview`),
   approveExpense: (id: string, paymentMessage?: string) =>
     request<DocumentIdResult>(`/mobile/expenses/${id}/approve`, { method: "POST", body: JSON.stringify(paymentMessage ? { paymentMessage } : {}) }),
   rejectExpense: (id: string, reason: string) =>
