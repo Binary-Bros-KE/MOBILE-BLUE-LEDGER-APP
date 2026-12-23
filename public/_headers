@@ -1,0 +1,9 @@
+# Static host headers (Cloudflare Pages and Netlify both read this file).
+# The service worker must never be cached, or phones keep running an old app after a deploy.
+/sw.js
+  Cache-Control: no-cache
+/manifest.json
+  Cache-Control: no-cache
+# Build files have content hashes in their names, so they can be cached for good.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
