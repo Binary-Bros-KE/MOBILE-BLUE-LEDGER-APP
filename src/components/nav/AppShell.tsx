@@ -46,6 +46,10 @@ import { StockLedgerTab } from "../tabs/StockLedgerTab";
 import { SuppliersTab } from "../tabs/SuppliersTab";
 import { TransactionsTab } from "../tabs/TransactionsTab";
 import { WorkingHoursTab } from "../tabs/WorkingHoursTab";
+import { ShiftsTab } from "../tabs/ShiftsTab";
+import { ShiftClockCard } from "../shifts/ShiftClockCard";
+import { ShiftGate } from "../shifts/ShiftGate";
+import { useShift } from "@/lib/use-shift";
 import { BOTTOM_NAV_HEIGHT_PX, BottomNav } from "./BottomNav";
 import { navGroups, visibleNavGroups, type TabKey } from "./navigation";
 import { Sidebar } from "./Sidebar";
@@ -81,7 +85,13 @@ function customerHistoryFromUrl(url: string): string | null {
 
 /** Tabs a notification can open with ?tab=…: an expense to approve (mobile-expenses-service.ts),
  * stock moved (stock-transfer-notification-service.ts). */
-const LINKED_TABS = new Set<TabKey>(["approvals", "goodsReceived"]);
+const LINKED_TABS = new Set<TabKey>(["approvals", "goodsReceived", "shifts"]);
+
+/** A shift notification's link (`/?tab=shifts&shift=<id>`, SERVER shift-service.ts) → the shift. */
+function shiftFromUrl(url: string): string | null {
+  const params = new URL(url, "http://x").searchParams;
+  return params.get("tab") === "shifts" ? params.get("shift") || null : null;
+}
 
 function linkedTab(url: string): TabKey | null {
   const tab = new URL(url, "http://x").searchParams.get("tab");
@@ -136,6 +146,10 @@ export function AppShell() {
     null,
   );
   const [session, setSession] = useState<MobileSessionInfo | null>(null);
+  const [openShiftId, setOpenShiftId] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : shiftFromUrl(window.location.href),
+  );
+  const clearOpenShift = useCallback(() => setOpenShiftId(null), []);
 
   // Offline, the last known session keeps the menu and permissions working (OfflineStatusBar makes it
   // obvious the phone is offline); SERVER re-checks everything once requests go through again.
@@ -179,6 +193,9 @@ export function AppShell() {
     session?.customProfiles,
     "orderApprovals",
   );
+  // Shifts (custom profile "shiftTracking"): everyone but a Super Admin starts one before using the app.
+  const shiftTracking = hasProfileFeature(session?.customProfiles, "shiftTracking");
+  const shift = useShift(shiftTracking && !(session?.isSuperAdmin ?? false));
   // Goods Received notes wait for a Super Admin's approval; stock changes by hand are theirs only.
   const receiptApprovals = hasProfileFeature(session?.customProfiles, "receiptApprovals");
   useEffect(() => {
@@ -247,6 +264,7 @@ export function AppShell() {
       }
       const linked = linkedTab(data.url);
       if (linked) {
+        setOpenShiftId(shiftFromUrl(data.url));
         setActiveTabState(linked);
         localStorage.setItem(ACTIVE_TAB_STORAGE_KEY, linked);
         return;
@@ -275,6 +293,7 @@ export function AppShell() {
     session?.onlineStore ?? false,
     session?.postersEnabled ?? false,
     orderApprovals,
+    shiftTracking,
   );
   // Super Admin passes every check by definition — see visibleNavGroups.
   const can = (module: string, action: string): boolean =>
@@ -314,6 +333,22 @@ export function AppShell() {
   function handleSignOut() {
     logout();
     router.replace("/login");
+  }
+
+  // Until today's shift is started nothing else opens (SERVER answers SHIFT_REQUIRED meanwhile).
+  if (shiftTracking && !shift.loaded) {
+    return <div className="min-h-screen bg-navy" />;
+  }
+  if (shift.gated && shift.state) {
+    return (
+      <ShiftGate
+        state={shift.state}
+        employeeName={session?.employeeName ?? ""}
+        onChanged={shift.setState}
+        onRefresh={shift.reload}
+        onSignOut={handleSignOut}
+      />
+    );
   }
 
   return (
@@ -375,6 +410,9 @@ export function AppShell() {
           exit={{ opacity: 0, x: -12 }}
           transition={{ duration: 0.2 }}
         >
+          {activeTab === "dashboard" && shift.onShift && (
+            <ShiftClockCard shift={shift.onShift} onChanged={shift.setState} />
+          )}
           {activeTab === "dashboard" && (
             <DashboardTab session={session} onNavigate={setActiveTab} />
           )}
@@ -614,6 +652,13 @@ export function AppShell() {
           )}
           {activeTab === "approvals" && <ApprovalsTab />}
           {activeTab === "workingHours" && <WorkingHoursTab />}
+          {activeTab === "shifts" && (
+            <ShiftsTab
+              isSuperAdmin={session?.isSuperAdmin ?? false}
+              openShiftId={openShiftId}
+              onOpened={clearOpenShift}
+            />
+          )}
           {activeTab === "onlineOrders" && (
             <OnlineOrdersTab currency={session?.currency ?? "KES"} />
           )}

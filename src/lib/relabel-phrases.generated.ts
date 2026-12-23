@@ -37,6 +37,7 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "INVOICE",
     "Into Main Store",
     "Invoice",
+    "Invoice Cancellation",
     "Invoice Cancellations",
     "Invoice Value",
     "Invoice cancelled",
@@ -80,8 +81,10 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     "View",
     "View Delivery Note",
     "View all",
+    "View delivery note",
     "View order",
     "View photo",
+    "View shift summary",
     "View your business performance from anywhere.",
     "Why should this invoice be cancelled?",
     "and the invoice was cancelled",
@@ -138,6 +141,14 @@ export const SOFTWARE_PHRASES: SoftwarePhrases = {
     [
       "/mobile/invoices/",
       "/request-cancel"
+    ],
+    [
+      "Expenses recorded (",
+      ")"
+    ],
+    [
+      "Invoices issued (",
+      ")"
     ]
   ]
 };

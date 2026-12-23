@@ -2389,3 +2389,55 @@ export type OrderComment = {
   createdAt: string;
 };
 export type Colleague = { id: string; name: string; roleName: string | null };
+
+/** Shifts (custom profile "shiftTracking", SERVER services/shift-service.ts). */
+export type ShiftItem = {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  /** The business day, YYYY-MM-DD. */
+  shiftDate: string;
+  startedAt: string;
+  endedAt: string | null;
+  startDevice: string | null;
+  endDevice: string | null;
+  /** An earlier day’s shift ended late: when that happened (endedAt is when they say they left). */
+  closedLateAt: string | null;
+  reopenedAt: string | null;
+  reopenedByName: string | null;
+  minutes: number;
+};
+
+export type ShiftSummary = {
+  from: string;
+  to: string;
+  minutes: number;
+  currency: string;
+  salesCount: number;
+  voidedCount: number;
+  totalCollectedCents: number;
+  byMethod: MobileCashUp["byMethod"];
+  refundsCents: number;
+  invoicesCount: number;
+  invoicesValueCents: number;
+  expensesCount: number;
+  expensesCents: number;
+};
+
+export type MyShiftState = {
+  enabled: boolean;
+  /** This employee must be on shift to use the app (not a Super Admin). */
+  required: boolean;
+  today: string;
+  serverNow: string;
+  current: ShiftItem | null;
+  /** An earlier day’s shift never ended: it must be ended first. */
+  unclosed: ShiftItem | null;
+};
+
+export type ShiftList = {
+  today: string;
+  items: ShiftItem[];
+  /** Super Admins only. */
+  notStartedToday: Array<{ employeeId: string; employeeName: string }> | null;
+};

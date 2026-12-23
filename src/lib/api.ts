@@ -35,6 +35,10 @@ import type {
   MpesaVerifyResult,
   MobileBusinessProfile,
   MobileCashUp,
+  MyShiftState,
+  ShiftItem,
+  ShiftList,
+  ShiftSummary,
   OnlineOrder,
   OnlineOrderList,
   MobileCategory,
@@ -184,6 +188,10 @@ function handleUnauthorized(): void {
  * requireOwnerAppAccess) — unlike handleUnauthorized, the session itself is still valid and
  * temporarily blocked, not expired, so the token is deliberately NOT cleared here. The /locked page
  * self-polls and redirects back once it's no longer locked. */
+/** A 403 with this code: this employee must start today's shift first (SERVER custom profile
+ * "shiftTracking"). AppShell listens and shows the Start Shift screen. */
+export const SHIFT_REQUIRED_EVENT = "bl:shift-required";
+
 function handleWorkingHoursLocked(): void {
   if (typeof window === "undefined") return;
   if (window.location.pathname !== "/locked" && window.location.pathname !== "/login") {
@@ -223,6 +231,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (res.status === 403 && body?.code === "WORKING_HOURS_LOCKED") {
     handleWorkingHoursLocked();
     throw new ApiError(403, body?.error ?? "This system is locked outside working hours", body.code);
+  }
+
+  if (res.status === 403 && body?.code === "SHIFT_REQUIRED" && typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SHIFT_REQUIRED_EVENT));
   }
 
   if (!res.ok) {
@@ -643,6 +655,17 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ entity, entityId, includePreview }),
     }),
+  getMyShift: () => request<MyShiftState>("/mobile/shifts/me"),
+  startShift: () => request<MyShiftState>("/mobile/shifts/start", { method: "POST", body: "{}" }),
+  endShift: (shiftId: string, finishedAt?: string) =>
+    request<{ state: MyShiftState; shift: ShiftItem; summary: ShiftSummary }>("/mobile/shifts/end", {
+      method: "POST",
+      body: JSON.stringify({ shiftId, ...(finishedAt ? { finishedAt } : {}) }),
+    }),
+  listShifts: (q: { from?: string; to?: string; employeeId?: string } = {}) =>
+    request<ShiftList>(`/mobile/shifts?${new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => Boolean(e[1]))).toString()}`),
+  getShift: (id: string) => request<{ shift: ShiftItem; summary: ShiftSummary }>(`/mobile/shifts/${encodeURIComponent(id)}`),
+  reopenShift: (id: string) => request<ShiftItem>(`/mobile/shifts/${encodeURIComponent(id)}/reopen`, { method: "POST", body: "{}" }),
   listWorkingHours: () => request<WorkingHoursListItem[]>("/mobile/working-hours"),
   getWorkingHours: (locationId: string) => request<WorkingHoursConfig | null>(`/mobile/working-hours/${locationId}`),
   saveWorkingHours: (locationId: string, body: WorkingHoursUpsertInput) =>

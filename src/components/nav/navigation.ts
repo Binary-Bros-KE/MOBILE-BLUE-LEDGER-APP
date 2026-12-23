@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   Store,
+  Timer,
   Truck,
   Tv,
   UserRound,
@@ -51,6 +52,7 @@ export type TabKey =
   | "subscriptions"
   | "approvals"
   | "workingHours"
+  | "shifts"
   | "settings"
   | "payments"
   | "onlineOrders"
@@ -81,6 +83,8 @@ export type NavItem = {
   requiresOrderApprovals?: boolean;
   /** Hidden for such a business: every sale goes through an order request (SERVER refuses checkout). */
   hiddenWithOrderApprovals?: boolean;
+  /** Only for a business with shifts (custom profile "shiftTracking"); everyone sees their own. */
+  requiresShifts?: boolean;
 };
 
 export type NavGroup = { title: string; items: NavItem[] };
@@ -226,6 +230,13 @@ export const navGroups: NavGroup[] = [
         ready: true,
         superAdminOnly: true,
       },
+      {
+        key: "shifts",
+        label: "Shifts",
+        icon: Timer,
+        ready: true,
+        requiresShifts: true,
+      },
     ],
   },
   {
@@ -366,6 +377,7 @@ export function visibleNavGroups(
   onlineStore = false,
   postersEnabled = false,
   orderApprovals = false,
+  shiftTracking = false,
 ): NavGroup[] {
   const perms = permissions ?? {};
   return navGroups
@@ -376,6 +388,7 @@ export function visibleNavGroups(
         if (item.requiresPosters && !postersEnabled) return false;
         if (item.requiresOrderApprovals && !orderApprovals) return false;
         if (item.hiddenWithOrderApprovals && orderApprovals) return false;
+        if (item.requiresShifts) return shiftTracking;
         if (item.superAdminOnly) return isSuperAdmin;
         // A Super Admin has every permission by definition — never limited by the role's stored JSON
         // (same rule as SERVER's requireMobilePermission and DESKTOP's auth-service).
