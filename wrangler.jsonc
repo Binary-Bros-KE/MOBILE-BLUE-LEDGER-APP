@@ -1,0 +1,13 @@
+// Cloudflare Workers static assets: `npx wrangler deploy` (the Workers build's deploy step) uploads
+// the static export in out/ — no server code, nothing billed per request. Without this file wrangler
+// guesses "Next.js server app" and tries to convert it with OpenNext, which fails for a static export.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mobile-blue-ledger-app",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
