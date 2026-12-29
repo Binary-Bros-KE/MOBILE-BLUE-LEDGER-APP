@@ -5,6 +5,8 @@ import { UnitSwitch } from "../UnitSwitch";
 import { allowsDecimals, amountToBase, baseToAmount, formatQuantity, unitChoices } from "@/lib/product-units";
 import { ArrowDown, Loader2, Search, Trash2 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { hasProfileFeature } from "@/lib/custom-profiles";
+import { useOrderApprovals } from "@/lib/order-approvals";
 import type { ProductListItem } from "@/lib/types";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
 import { MAIN_STORE_TYPE, type ProductManageOptions, stockLocations } from "./manage-options";
@@ -16,7 +18,9 @@ type Line = { productId: string; name: string; quantity: string; unitCode?: stri
  * as DESKTOP records a transfer (a "transfer out" at the source and a "transfer in" at the
  * destination per product), so both stock ledgers show it. A branch-scoped employee can only send
  * from their own storefront or the Main Store (SERVER enforces the same). The transfer id is minted
- * once per sheet, so a retry can't move the stock twice.
+ * once per sheet, so a retry can't move the stock twice. With the custom profile feature
+ * "mainStoreOutViaRequests" the Main Store isn't a source: its stock goes out through a stock request
+ * or Goods Received (SERVER refuses it too); sending stock back to it still works.
  */
 export function StockTransferModal({
   products,
@@ -29,7 +33,8 @@ export function StockTransferModal({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const sources = stockLocations(options);
+  const mainStoreOutViaRequests = hasProfileFeature(useOrderApprovals().profiles, "mainStoreOutViaRequests");
+  const sources = stockLocations(options).filter((l) => !mainStoreOutViaRequests || l.locationType !== MAIN_STORE_TYPE);
   const destinations = options.locations;
   const [fromId, setFromId] = useState(options.branchScope ?? (sources.length === 1 ? sources[0]!.id : ""));
   const [toId, setToId] = useState("");
