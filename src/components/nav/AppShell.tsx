@@ -381,7 +381,6 @@ export function AppShell() {
       <OfflineStatusBar currency={session?.currency ?? "KES"} />
       <BillingNotice
         billing={session?.billing}
-        currency={session?.currency ?? "KES"}
         onOpenPayments={
           session?.isSuperAdmin ? () => setActiveTab("payments") : undefined
         }

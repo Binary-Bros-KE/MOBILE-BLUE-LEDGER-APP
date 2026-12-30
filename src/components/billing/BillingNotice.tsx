@@ -2,13 +2,12 @@
 
 import { AlertTriangle } from "lucide-react";
 import { computeBalanceReminder, computeGraceStatus, paymentDueReminderText, type BillingStatus } from "@/lib/billing-warnings";
-import { formatCents } from "@/lib/money";
 
 /**
  * The overdue / payment-due warning DESKTOP shows at login, for everyone signed in to the phone
  * (from /mobile/me's billing status). A Super Admin can tap through to Payments.
  */
-export function BillingNotice({ billing, currency, onOpenPayments }: { billing: BillingStatus | null | undefined; currency: string; onOpenPayments?: () => void }) {
+export function BillingNotice({ billing, onOpenPayments }: { billing: BillingStatus | null | undefined; onOpenPayments?: () => void }) {
   const grace = computeGraceStatus(billing);
   const reminder = grace.state === "current" ? computeBalanceReminder(billing) : null;
   if (grace.state === "current" && !reminder) return null;
@@ -18,7 +17,7 @@ export function BillingNotice({ billing, currency, onOpenPayments }: { billing: 
       ? `Your Blue Ledger payment is overdue — ${grace.daysRemaining} day${grace.daysRemaining === 1 ? "" : "s"} left before ${grace.hardLock ? "the system locks" : "cloud sync stops"}.`
       : grace.state === "expired"
         ? `Your Blue Ledger payment is overdue — ${grace.hardLock ? "the system is locked" : "cloud sync has stopped"} until it's paid.`
-        : paymentDueReminderText(reminder!, (cents) => formatCents(cents, currency));
+        : paymentDueReminderText(reminder!, billing?.subscriptionType === "monthly");
 
   return (
     <button

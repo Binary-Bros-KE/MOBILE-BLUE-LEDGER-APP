@@ -5,7 +5,7 @@ import { AlertTriangle, Loader2, PiggyBank, Plus } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { ApiError } from "@/lib/api";
 import { billing, owedPeriods, type BillingPayment, type PaymentSchedule, type Wallet } from "@/lib/billing";
-import { computeBalanceReminder, paymentDueReminderText } from "@/lib/billing-warnings";
+import { computeBalanceReminder, paymentDueReminderDetail } from "@/lib/billing-warnings";
 import { formatCents } from "@/lib/money";
 import { PayFlowSheet } from "../billing/PayFlowSheet";
 
@@ -118,7 +118,7 @@ export function PaymentsTab({
           {reminder && owed.length === 0 && (
             <div className="flex items-start gap-2 rounded-lg border border-gold/40 bg-gold/10 px-3.5 py-3 text-xs font-semibold text-navy">
               <AlertTriangle className="mt-0.5 size-4 flex-none text-gold-text" aria-hidden="true" />
-              <span>{paymentDueReminderText(reminder, (cents) => formatCents(cents, currency))}</span>
+              <span>{paymentDueReminderDetail(reminder, (cents) => formatCents(cents, currency))}</span>
             </div>
           )}
 

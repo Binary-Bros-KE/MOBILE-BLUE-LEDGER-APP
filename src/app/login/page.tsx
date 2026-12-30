@@ -9,7 +9,6 @@ import { notificationReturnPath } from "@/lib/order-notification-link";
 import { useAuth } from "@/lib/auth-context";
 import { billing, owedPeriods, type PaymentSchedule, type Wallet } from "@/lib/billing";
 import { computeBalanceReminder, paymentDueReminderText } from "@/lib/billing-warnings";
-import { formatCents } from "@/lib/money";
 import { PayFlowSheet } from "@/components/billing/PayFlowSheet";
 
 export default function LoginPage() {
@@ -115,10 +114,13 @@ export default function LoginPage() {
                     ? `You have ${owed.length} overdue payment${owed.length === 1 ? "" : "s"} (${owed.map((e) => e.label).join(", ")}). Please settle ${owed.length === 1 ? "it" : "them"} to avoid any inconvenience.`
                     : lockedForPayment
                       ? "This business is locked until its Blue Ledger payment is made."
-                      : paymentDueReminderText(reminder!, (cents) => formatCents(cents, wallet!.currency))}
+                      : paymentDueReminderText(reminder!, wallet!.billingCycle === "MONTHLY")}
                 </span>
               </p>
-              {schedule && schedule.pricePerPeriodCents !== null && (
+              {/* Anyone can be at this screen, so amounts (in the pay sheets) only open when the
+                  business is locked and can't sign in to its Payments tab; otherwise a Super Admin
+                  pays from Payments after signing in. */}
+              {lockedForPayment && schedule && schedule.pricePerPeriodCents !== null && (
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button type="button" onClick={() => setPayFlow("pay")} className="rounded bg-blue py-2 text-xs font-bold text-white">
                     Pay Now
