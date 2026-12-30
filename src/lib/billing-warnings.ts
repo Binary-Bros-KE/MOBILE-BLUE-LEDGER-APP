@@ -32,15 +32,24 @@ export function computeGraceStatus(billing: BillingStatus | null | undefined, no
 
 export type BalanceReminder = { dueDate: string; daysUntilDue: number; balanceCents: number; priceCents: number; shortByCents: number };
 
-/** Only for a business that has topped up (balance above zero) — see DESKTOP's balance-reminder.ts. */
+/** A payment due within BALANCE_REMINDER_DAYS that the prepaid balance doesn't cover — see DESKTOP's
+ * balance-reminder.ts. No balance = reminded of the whole payment. */
 export function computeBalanceReminder(billing: BillingStatus | null | undefined, now: Date = new Date()): BalanceReminder | null {
   if (!billing || billing.licenseStatus === "trial" || !billing.nextDueDate) return null;
-  const balance = billing.walletBalanceCents;
+  const balance = Math.max(billing.walletBalanceCents ?? 0, 0);
   const price = billing.pricePerPeriodCents;
-  if (balance === null || balance <= 0 || !price || price <= 0 || balance >= price) return null;
+  if (!price || price <= 0 || balance >= price) return null;
   const msUntilDue = new Date(billing.nextDueDate).getTime() - now.getTime();
   if (msUntilDue <= 0) return null;
   const daysUntilDue = Math.ceil(msUntilDue / MS_PER_DAY);
   if (daysUntilDue > BALANCE_REMINDER_DAYS) return null;
   return { dueDate: billing.nextDueDate, daysUntilDue, balanceCents: balance, priceCents: price, shortByCents: price - balance };
+}
+
+/** The reminder's sentence; `money` formats cents with the currency. */
+export function paymentDueReminderText(reminder: BalanceReminder, money: (cents: number) => string): string {
+  const when = `in ${reminder.daysUntilDue} day${reminder.daysUntilDue === 1 ? "" : "s"}`;
+  return reminder.balanceCents > 0
+    ? `Your balance won't cover the ${money(reminder.priceCents)} payment due ${when}. Top up at least ${money(reminder.shortByCents)}.`
+    : `Your Blue Ledger payment of ${money(reminder.priceCents)} is due ${when}. Please pay to avoid any inconvenience.`;
 }

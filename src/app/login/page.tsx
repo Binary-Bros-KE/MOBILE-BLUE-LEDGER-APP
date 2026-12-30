@@ -8,7 +8,7 @@ import { ApiError, LICENSE_KEY_STORAGE_KEY } from "@/lib/api";
 import { notificationReturnPath } from "@/lib/order-notification-link";
 import { useAuth } from "@/lib/auth-context";
 import { billing, owedPeriods, type PaymentSchedule, type Wallet } from "@/lib/billing";
-import { computeBalanceReminder } from "@/lib/billing-warnings";
+import { computeBalanceReminder, paymentDueReminderText } from "@/lib/billing-warnings";
 import { formatCents } from "@/lib/money";
 import { PayFlowSheet } from "@/components/billing/PayFlowSheet";
 
@@ -115,7 +115,7 @@ export default function LoginPage() {
                     ? `You have ${owed.length} overdue payment${owed.length === 1 ? "" : "s"} (${owed.map((e) => e.label).join(", ")}). Please settle ${owed.length === 1 ? "it" : "them"} to avoid any inconvenience.`
                     : lockedForPayment
                       ? "This business is locked until its Blue Ledger payment is made."
-                      : `Your balance won't cover the payment due in ${reminder!.daysUntilDue} day${reminder!.daysUntilDue === 1 ? "" : "s"} — top up at least ${formatCents(reminder!.shortByCents, wallet!.currency)}.`}
+                      : paymentDueReminderText(reminder!, (cents) => formatCents(cents, wallet!.currency))}
                 </span>
               </p>
               {schedule && schedule.pricePerPeriodCents !== null && (
