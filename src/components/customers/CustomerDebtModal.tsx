@@ -100,7 +100,8 @@ export function CustomerDebtModal({
       .getCustomerDebt(customer.id)
       .then((d) => {
         setDebt(d);
-        setAmount(centsToPriceText(d.totalDueCents));
+        // A withholding customer pays the cash part only; the 2% they keep is recorded with it.
+        setAmount(centsToPriceText(d.totalDueCents - (d.withholdingDueCents ?? 0)));
       })
       .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load what this customer owes."));
   }
@@ -125,7 +126,8 @@ export function CustomerDebtModal({
     const amountCents = priceTextToCents(amount);
     if (!methodId) return setError("Choose how they paid.");
     if (!amountCents || amountCents <= 0) return setError("Enter an amount.");
-    if (amountCents > debt.totalDueCents) return setError(`That's more than the ${money(debt.totalDueCents)} they owe.`);
+    const cashDueCents = debt.totalDueCents - (debt.withholdingDueCents ?? 0);
+    if (amountCents > cashDueCents) return setError(`That's more than the ${money(cashDueCents)} they owe in cash.`);
     if (method?.requiresReference && !reference.trim()) return setError(`${method.name} needs a reference.`);
 
     setSaving(true);
@@ -227,6 +229,12 @@ export function CustomerDebtModal({
 
           {collecting && (
             <form onSubmit={handleCollect} className="space-y-3 border-t border-dashed border-navy/15 pt-3">
+              {(debt.withholdingDueCents ?? 0) > 0 && (
+                <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-[11px] font-semibold text-navy">
+                  This customer withholds VAT: {money(debt.withholdingDueCents ?? 0)} (2%) is recorded with the invoices this pays, so the cash due is{" "}
+                  {money(debt.totalDueCents - (debt.withholdingDueCents ?? 0))}.
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <SheetField label="Amount received">
                   <input autoFocus inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={sheetInputClass} />

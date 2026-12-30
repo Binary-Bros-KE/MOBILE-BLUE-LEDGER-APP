@@ -14,6 +14,7 @@ import { useOrderApprovals } from "@/lib/order-approvals";
 import { hasProfileFeature } from "@/lib/custom-profiles";
 import { groupItemsBySections } from "@/lib/document-sections";
 import { formatCents } from "@/lib/money";
+import { WITHHOLDING_VAT_METHOD_NAME } from "@/lib/withholding-vat";
 import { taxBreakdownLabel } from "@/lib/tax";
 import type { InvoiceStockSource, MobileCustomer, MpesaVerifications, PaymentMethodOption, QuotationStatusValue, QuotationStockCheckItem, SharedDocument } from "@/lib/types";
 import { CheckboxField } from "./CheckboxField";
@@ -113,6 +114,8 @@ export function DocumentDetailModal({
   // Customer Order Requests: someone who must place a request can't Convert to Invoice.
   const { directInvoicing, enabled: orderApprovals, profiles, recordsPayments } = useOrderApprovals();
   const [doc, setDoc] = useState<SharedDocument | null>(null);
+  // A withholding customer's invoice with no withholding VAT taken yet (lib/withholding-vat.ts).
+  const takesWithholding = doc?.withholding?.suggestedCents != null;
   // Custom profile feature "plainOrderDocuments": every invoice and quotation is plain, never offered.
   const plainOrderDocument = hasProfileFeature(profiles, "plainOrderDocuments");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -162,6 +165,10 @@ export function DocumentDetailModal({
   }, [convertInvoiceOpen, allowMainStoreStock, stockCheck, saleId]);
 
   const [paymentAmount, setPaymentAmount] = useState("");
+  // Withholding VAT the customer keeps with this payment (pre-filled 2% for a withholding customer).
+  const [withheldVat, setWithheldVat] = useState("");
+  const [withholdingCertificate, setWithholdingCertificate] = useState("");
+  const [certificateDraft, setCertificateDraft] = useState("");
   const [paymentMethodId, setPaymentMethodId] = useState("");
   const [paymentReference, setPaymentReference] = useState("");
 
@@ -314,16 +321,29 @@ export function DocumentDetailModal({
       return;
     }
     await runAction("payment", async () => {
+      const withheldVatCents = takesWithholding && withheldVat.trim() ? Math.round(Number(withheldVat) * 100) : 0;
       await api.recordInvoicePayment(saleId, {
         paymentMethodId,
         amountCents: Math.round(Number(paymentAmount) * 100),
         reference: paymentReference.trim() || undefined,
         mpesaClaimKey,
+        ...(withheldVatCents > 0 ? { withheldVatCents, withholdingCertificate: withholdingCertificate.trim() || undefined } : {}),
       });
       setPaymentModalOpen(false);
       setPaymentAmount("");
+      setWithheldVat("");
+      setWithholdingCertificate("");
       setPaymentReference("");
       setFormVerifications({});
+      reload();
+    });
+  }
+
+  async function handleSaveCertificate(): Promise<void> {
+    if (!certificateDraft.trim()) return;
+    await runAction("certificate", async () => {
+      await api.setWithholdingCertificate(saleId, certificateDraft.trim());
+      setCertificateDraft("");
       reload();
     });
   }
@@ -650,8 +670,11 @@ export function DocumentDetailModal({
                           <p className="text-[10px] text-navy/50">
                             {new Date(payment.receivedAt).toLocaleString()} · {payment.receivedByName}
                           </p>
-                          {payment.reference && (
+                          {payment.reference && payment.paymentMethodName !== WITHHOLDING_VAT_METHOD_NAME && (
                             <MpesaSaleCodeActions saleId={saleId} code={payment.reference} verifications={doc.mpesaVerifications} canReplace={canApprove} onChanged={handleCodeVerified} />
+                          )}
+                          {payment.paymentMethodName === WITHHOLDING_VAT_METHOD_NAME && (
+                            <p className="text-[10px] font-semibold text-gold-text">Kept by the customer for KRA, not cash received{payment.reference ? "" : " · certificate not added yet"}</p>
                           )}
                         </div>
                         <p className="flex-none text-xs font-bold text-green">{money(payment.amountCents)}</p>
@@ -659,6 +682,25 @@ export function DocumentDetailModal({
                     ))}
                   </div>
                 </>
+              )}
+
+              {doc.withholding && doc.withholding.takenCents > 0 && !doc.withholding.certificate && recordsPayments && (
+                <div className="mt-2 flex gap-1.5">
+                  <input
+                    value={certificateDraft}
+                    onChange={(e) => setCertificateDraft(e.target.value)}
+                    placeholder="KRA withholding certificate no."
+                    className="h-9 min-w-0 flex-1 rounded-lg border border-navy/15 px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveCertificate()}
+                    disabled={!certificateDraft.trim() || busyAction === "certificate"}
+                    className="rounded-lg bg-navy px-3 text-xs font-bold text-white disabled:opacity-50"
+                  >
+                    Save
+                  </button>
+                </div>
               )}
 
               {(doc.paymentMethodName || doc.paymentReference) && (
@@ -800,7 +842,11 @@ export function DocumentDetailModal({
                     type="button"
                     onClick={() => {
                       ensurePaymentMethods();
-                      setPaymentAmount(((doc.balanceDueCents as number) / 100).toFixed(2));
+                      // A withholding customer pays the balance less the 2% they keep (lib/withholding-vat.ts).
+                      const withheld = doc.withholding?.suggestedCents ?? 0;
+                      setWithheldVat(withheld > 0 ? (withheld / 100).toFixed(2) : "");
+                      setWithholdingCertificate("");
+                      setPaymentAmount((((doc.balanceDueCents as number) - withheld) / 100).toFixed(2));
                       setActionError(null);
                       setConfirmPayment(false);
                       setPaymentModalOpen(true);
@@ -1126,10 +1172,40 @@ export function DocumentDetailModal({
                 paymentReference,
                 setPaymentReference,
               )}
+              {takesWithholding && (
+                <div className="rounded-lg border border-gold/40 bg-gold/10 p-2.5">
+                  <p className="text-[11px] font-bold text-navy">Withholding VAT kept by the customer (2%)</p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={withheldVat}
+                      onChange={(e) => {
+                        // The cash due moves with it, so the two always add up to the balance.
+                        const withheld = e.target.value;
+                        setWithheldVat(withheld);
+                        setPaymentAmount(Math.max(0, ((doc.balanceDueCents ?? 0) - Math.round((Number(withheld) || 0) * 100)) / 100).toFixed(2));
+                        setConfirmPayment(false);
+                      }}
+                      placeholder="Amount"
+                      className="h-9 rounded-lg border border-navy/15 bg-white px-2.5 text-sm font-semibold text-navy focus:border-blue focus:outline-none"
+                    />
+                    <input
+                      value={withholdingCertificate}
+                      onChange={(e) => setWithholdingCertificate(e.target.value)}
+                      placeholder="Certificate no. (later is fine)"
+                      className="h-9 rounded-lg border border-navy/15 bg-white px-2.5 text-xs font-semibold text-navy focus:border-blue focus:outline-none"
+                    />
+                  </div>
+                  <p className="mt-1 text-[10px] text-navy/60">Settles that much of the invoice; it isn&apos;t cash received. Set it to 0 if they didn&apos;t withhold.</p>
+                </div>
+              )}
               {actionError && <p className="rounded border border-red/30 bg-red/10 px-3 py-2 text-xs font-semibold text-red">{actionError}</p>}
               {confirmPayment && (() => {
                 const amountCents = Math.round(Number(paymentAmount) * 100);
-                const balanceAfterCents = Math.max(0, (doc.balanceDueCents ?? 0) - amountCents);
+                const withheldCents = takesWithholding && withheldVat.trim() ? Math.round(Number(withheldVat) * 100) : 0;
+                const balanceAfterCents = Math.max(0, (doc.balanceDueCents ?? 0) - amountCents - withheldCents);
                 return (
                   <div className="rounded-lg border border-blue/30 bg-blue/5 px-3 py-2.5 text-xs font-semibold text-navy">
                     <p className="font-bold">Record this payment?</p>
@@ -1137,6 +1213,7 @@ export function DocumentDetailModal({
                       {money(amountCents)} from {doc.customerName ?? "the customer"} by{" "}
                       {paymentMethods?.find((m) => m.id === paymentMethodId)?.name ?? "the selected method"}.
                     </p>
+                    {withheldCents > 0 && <p className="mt-0.5">Plus {money(withheldCents)} withholding VAT kept by the customer.</p>}
                     <p className="mt-0.5">
                       Balance after: {money(balanceAfterCents)}
                       {balanceAfterCents === 0 ? " (fully paid)" : ""}

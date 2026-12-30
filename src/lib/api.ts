@@ -401,6 +401,8 @@ export const api = {
   updateInvoice: (id: string, body: CreateInvoiceRequest) => request<DocumentIdResult>(`/mobile/invoices/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   recordInvoicePayment: (id: string, body: RecordPaymentRequest) =>
     request<DocumentIdResult>(`/mobile/invoices/${id}/payments`, { method: "POST", body: JSON.stringify(body) }),
+  setWithholdingCertificate: (id: string, certificate: string) =>
+    request<DocumentIdResult>(`/mobile/invoices/${id}/withholding-certificate`, { method: "POST", body: JSON.stringify({ certificate }) }),
   markInvoicePaid: (id: string, body: MarkPaidRequest) =>
     request<DocumentIdResult>(`/mobile/invoices/${id}/mark-paid`, { method: "POST", body: JSON.stringify(body) }),
   cancelInvoice: (id: string, reason?: string) =>

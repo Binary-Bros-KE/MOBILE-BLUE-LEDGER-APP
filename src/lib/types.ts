@@ -353,6 +353,9 @@ export type TaxBreakdownEntry = {
 export type SharedDocument = Partial<SaleStatusFlags> & {
   /** Only from /mobile/sales/:id and /mobile/quotations/:id, not the shared view-model itself. */
   mpesaVerifications?: MpesaVerifications | null;
+  /** Only from /mobile/sales/:id: withholding VAT (lib/withholding-vat.ts) — what Record Payment
+   * pre-fills for a withholding customer (null once taken), and the certificate of one taken. */
+  withholding?: { suggestedCents: number | null; takenCents: number; certificate: string | null } | null;
   locationId?: string | null;
   documentKind: PricedDocumentKind;
   businessName: string;
@@ -570,6 +573,8 @@ export type MobileCustomerDetail = {
   physicalAddress: string | null;
   creditLimitCents: number | null;
   paymentTermsDays?: number | null;
+  /** A KRA withholding VAT agent: keeps 2% of each invoice's pre-VAT value (lib/withholding-vat.ts). */
+  withholdsVat?: boolean;
   notes: string | null;
   status: string;
   /** Who handles this customer: whoever created it first, then the others (absent from an older server). */
@@ -624,12 +629,16 @@ export type MobileOutstandingInvoice = {
   amountPaidCents: number;
   outstandingCents: number;
   paymentStatus: string;
+  /** Withholding VAT Collect Payment will take on it (0 unless the customer withholds; absent from an older server). */
+  withholdingCents?: number;
 };
 
 export type MobileCustomerDebt = {
   customerId: string;
   customerName: string;
   totalDueCents: number;
+  /** Of the total, what the customer keeps as withholding VAT; the rest is the cash due. */
+  withholdingDueCents?: number;
   invoices: MobileOutstandingInvoice[];
 };
 
@@ -1375,6 +1384,9 @@ export type RecordPaymentRequest = {
   reference?: string;
   notes?: string;
   mpesaClaimKey?: string;
+  /** Withholding VAT the customer kept with this payment, and its KRA certificate number if known. */
+  withheldVatCents?: number;
+  withholdingCertificate?: string;
 };
 
 export type MarkPaidRequest = {

@@ -28,6 +28,8 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
   const [detail, setDetail] = useState<MobileCustomerDetail | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [active, setActive] = useState(true);
+  // A KRA withholding VAT agent (lib/withholding-vat.ts).
+  const [withholdsVat, setWithholdsVat] = useState(false);
   // Who handles this customer (ownRecordsOnly); editable by admins / approvers only.
   const [salesPersonIds, setSalesPersonIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -39,6 +41,7 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
       .then((d) => {
         setDetail(d);
         setActive(d.status === "active");
+        setWithholdsVat(d.withholdsVat ?? false);
         setSalesPersonIds((d.salesPeople ?? []).map((person) => person.id));
         setForm({
           name: d.name,
@@ -76,6 +79,7 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
         physicalAddress: text("physicalAddress"),
         creditLimitCents: form.creditLimit?.trim() ? priceTextToCents(form.creditLimit) : null,
         notes: text("notes"),
+        withholdsVat,
         status: active ? "active" : "inactive",
         ...(detail?.assignableSalesPeople ? { salesPersonIds } : {}),
         ...(termsOn && detail?.assignableSalesPeople ? { paymentTermsDays: form.paymentTermsDays ? Number(form.paymentTermsDays) : null } : {}),
@@ -210,6 +214,15 @@ export function CustomerEditModal({ customerId, onClose, onSaved }: { customerId
           <SheetField label="Notes">
             <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2} className={sheetInputClass} />
           </SheetField>
+          <label className="flex items-start gap-2 text-sm font-semibold text-navy">
+            <input type="checkbox" checked={withholdsVat} onChange={(e) => setWithholdsVat(e.target.checked)} className="mt-0.5 size-4 flex-none accent-blue" />
+            <span>
+              Withholds VAT (2%)
+              <span className="block text-[11px] font-normal text-navy/55">
+                A KRA withholding agent (government, large companies): their payments keep 2% of the pre-VAT value for KRA.
+              </span>
+            </span>
+          </label>
           <label className="flex items-center gap-2 text-sm font-semibold text-navy">
             <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} className="size-4 accent-blue" />
             Active (untick to hide this customer from pickers)
