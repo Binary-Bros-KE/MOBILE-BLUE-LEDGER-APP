@@ -3,15 +3,16 @@
 import { useEffect, useState } from "react";
 import { type PackRow, UnitsSetup, type UnitsKind } from "./UnitsSetup";
 import { MEASURE_FAMILIES, priceConversionRatio, type ProductUnitConfig, unitFactor } from "@/lib/product-units";
-import { ChevronDown, Loader2, Plus, ScanLine } from "lucide-react";
+import { ChevronDown, Globe, Loader2, Plus, ScanLine } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { hasProfileFeature } from "@/lib/custom-profiles";
 import { useOrderApprovals } from "@/lib/order-approvals";
 import { centsToPriceText, priceTextToExactCents } from "@/lib/money";
 import { initialPriceFollowing, markPointPriceChange, type PriceFollowing } from "@/lib/mark-point-form";
-import type { MobileCategory, ProductInput, ProductTaxTypeValue } from "@/lib/types";
+import type { CatalogueProduct, MobileCategory, ProductInput, ProductTaxTypeValue } from "@/lib/types";
 import { BarcodeScannerSheet, cameraScanSupported } from "../BarcodeScannerSheet";
 import { BottomSheet, SheetError, SheetField, sheetInputClass } from "../BottomSheet";
+import { CatalogueSearch } from "./CatalogueSearch";
 import { hasSingleStorefront, type ProductManageOptions, stockLocations, storefrontLocations, UNIT_OF_MEASURE_OPTIONS } from "./manage-options";
 
 type TaxMode = "inherit" | "inclusive" | "exclusive";
@@ -90,12 +91,14 @@ export function ProductFormModal({
   productId,
   options,
   initialName,
+  currency = "KES",
   onClose,
   onSaved,
   onCategoryCreated,
 }: {
   productId: string | null;
   options: ProductManageOptions;
+  currency?: string;
   /** Pre-fills Name on a NEW product — e.g. a requisition's free-text item becoming a real product. */
   initialName?: string;
   onClose: () => void;
@@ -120,6 +123,8 @@ export function ProductFormModal({
   const [error, setError] = useState<string | null>(null);
   // Strict Mark Point: typing one price fills the other (lib/mark-point-form.ts).
   const [priceFollowing, setPriceFollowing] = useState<PriceFollowing>(null);
+  // The shared-catalogue product this new one was filled from (its brand and photo come along).
+  const [picked, setPicked] = useState<CatalogueProduct | null>(null);
   const singleStorefront = hasSingleStorefront(options);
 
   useEffect(() => {
@@ -171,6 +176,55 @@ export function ProductFormModal({
       .catch((err) => setError(err instanceof ApiError ? err.message : "Could not load this product."))
       .finally(() => setLoading(false));
   }, [productId, singleStorefront]);
+
+  /** Fills the form from a catalogue product the same way an edit loads a saved one (prices read per
+   * the price unit). Stock, where it's sold and the stock settings stay as they are: never copied. */
+  function fillFromCatalogue(product: CatalogueProduct): void {
+    const config = product.unitConfig;
+    const factor = unitFactor(config, config?.priceUnit);
+    const priceText = (cents: number) => (cents > 0 ? centsToPriceText(Math.round(cents * factor * 100) / 100) : "");
+    if (config?.kind === "pack") {
+      setUnitsKind("pack");
+      setPackDefaultUnit(config.defaultSaleUnit);
+      setPackRows(config.units.map((u) => ({ code: u.code, factor: String(u.factor), price: centsToPriceText(u.priceCents) })));
+    } else {
+      setUnitsKind(config?.kind === "measure" ? (MEASURE_FAMILIES.find((f) => f.base === product.unitOfMeasure)?.key ?? "") : "");
+      setPackRows([]);
+      setPackDefaultUnit(null);
+    }
+    // The shop's own category of that name, else offer to create it (never created on its own).
+    const category = product.categoryName ? options.categories.find((c) => c.name.toLowerCase() === product.categoryName!.toLowerCase()) : undefined;
+    setNewCategoryName(!category && product.categoryName ? product.categoryName : null);
+    const selling = priceText(product.sellingPriceCents);
+    const buying = priceText(product.buyingPriceCents);
+    setPriceFollowing(initialPriceFollowing(buying, selling, options.strictMarkPoint));
+    setConversionNotice(null);
+    setForm((prev) => ({
+      ...prev,
+      name: product.name,
+      barcode: product.barcode ?? "",
+      categoryId: category?.id ?? "",
+      unitOfMeasure: product.unitOfMeasure ?? "",
+      description: product.description ?? "",
+      sellingPrice: selling,
+      buyingPrice: buying,
+      wholesalePrice: "",
+      minimumPrice: "",
+      taxType: (["vat", "exempted", "zero_rated"].includes(product.taxType) ? product.taxType : "vat") as ProductTaxTypeValue,
+      taxMode: product.pricesTaxInclusive === null ? "inherit" : product.pricesTaxInclusive ? "inclusive" : "exclusive",
+    }));
+    setPicked(product);
+  }
+
+  function clearCatalogue(): void {
+    setPicked(null);
+    setUnitsKind("");
+    setPackRows([]);
+    setPackDefaultUnit(null);
+    setNewCategoryName(null);
+    setPriceFollowing(null);
+    setForm(emptyForm(options));
+  }
 
   function setPrice(edited: "buying" | "selling", value: string): void {
     const next = markPointPriceChange({ buying: form.buyingPrice, selling: form.sellingPrice, following: priceFollowing }, edited, value, options.strictMarkPoint);
@@ -312,6 +366,7 @@ export function ProductFormModal({
         const created = await api.createProduct({
           ...body,
           openingStock: form.trackStock && openingQuantity > 0 && form.openingLocationId ? { locationId: form.openingLocationId, quantity: openingQuantity } : null,
+          catalogueId: picked?.id ?? null,
         });
         onSaved(created.id);
       }
@@ -356,8 +411,24 @@ export function ProductFormModal({
             </p>
           )}
 
+          {!isEdit &&
+            (picked ? (
+              <div className="flex items-start gap-2 rounded-lg border border-blue/25 bg-blue/5 px-3 py-2 text-xs text-navy">
+                <Globe className="mt-0.5 size-4 flex-none text-blue" aria-hidden="true" />
+                <span className="flex-1">
+                  Filled from the catalogue{picked.brand ? ` (${picked.brand}${picked.image ? ", with its photo" : ""})` : picked.image ? " with its photo" : ""}. The prices are what
+                  shops usually charge and pay: check them, and enter your own stock.
+                </span>
+                <button type="button" onClick={clearCatalogue} className="flex-none font-bold text-blue">
+                  Clear
+                </button>
+              </div>
+            ) : (
+              <CatalogueSearch currency={currency} onPick={fillFromCatalogue} />
+            ))}
+
           <SheetField label="Product name">
-            <input autoFocus={!isEdit} value={form.name} onChange={(e) => set("name", e.target.value)} required className={sheetInputClass} />
+            <input autoFocus={!isEdit && !picked} value={form.name} onChange={(e) => set("name", e.target.value)} required className={sheetInputClass} />
           </SheetField>
 
           <div className="grid grid-cols-2 gap-3">

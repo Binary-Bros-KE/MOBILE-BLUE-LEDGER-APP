@@ -236,6 +236,7 @@ export function ProductsTab({
         <ProductFormModal
           productId={formFor.productId}
           options={manageOptions}
+          currency={currency}
           onClose={() => setFormFor(null)}
           onSaved={() => {
             setNotice(formFor.productId ? "Product updated." : "Product added.");

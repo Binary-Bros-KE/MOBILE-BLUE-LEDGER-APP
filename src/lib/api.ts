@@ -12,6 +12,7 @@ import type {
   CreateCustomerInput,
   CreateEmployeeInput,
   CreateProductInput,
+  CatalogueProduct,
   CreatePurchaseInput,
   CreateRequisitionInput,
   UpdateRequisitionInput,
@@ -496,6 +497,7 @@ export const api = {
   createCategory: (name: string) => request<MobileCategory>("/mobile/categories", { method: "POST", body: JSON.stringify({ name }) }),
   createProduct: (body: CreateProductInput) => request<{ id: string; sku: string }>("/mobile/products", { method: "POST", body: JSON.stringify(body) }),
   getProductEditData: (id: string) => request<ProductEditData>(`/mobile/products/${id}/edit`),
+  searchCatalogue: (query: string) => request<CatalogueProduct[]>(`/mobile/catalogue/search?q=${encodeURIComponent(query)}`),
   updateProduct: (id: string, body: ProductInput) => request<DocumentIdResult>(`/mobile/products/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   setProductStatus: (id: string, status: "active" | "inactive") =>
     request<DocumentIdResult>(`/mobile/products/${id}/status`, { method: "POST", body: JSON.stringify({ status }) }),
