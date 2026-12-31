@@ -109,7 +109,7 @@ export function PayFlowSheet({
   return (
     <BottomSheet
       title={isTopUp ? "Top Up Balance" : "Pay Now"}
-      subtitle={isTopUp ? `Each ${periodNoun}'s payment is taken from your balance when it falls due.` : `${formatCents(price, schedule.currency)} a ${periodNoun}`}
+      subtitle={`${schedule.businessName ? `${schedule.businessName} · ` : ""}${isTopUp ? `Each ${periodNoun}'s payment is taken from your balance when it falls due.` : `${formatCents(price, schedule.currency)} a ${periodNoun}`}`}
       onClose={onClose}
     >
       {step === "form" || step === "sending" ? (

@@ -7,7 +7,7 @@ import { AlertTriangle, Loader2, Lock } from "lucide-react";
 import { ApiError, LICENSE_KEY_STORAGE_KEY } from "@/lib/api";
 import { notificationReturnPath } from "@/lib/order-notification-link";
 import { useAuth } from "@/lib/auth-context";
-import { billing, owedPeriods, type PaymentSchedule, type Wallet } from "@/lib/billing";
+import { billing, owedPeriods, setBillingLicenseKey, type PaymentSchedule, type Wallet } from "@/lib/billing";
 import { computeBalanceReminder, paymentDueReminderText } from "@/lib/billing-warnings";
 import { PayFlowSheet } from "@/components/billing/PayFlowSheet";
 
@@ -33,13 +33,24 @@ export default function LoginPage() {
   const [payFlow, setPayFlow] = useState<"pay" | "topup" | null>(null);
   const [paidNotice, setPaidNotice] = useState(false);
 
-  function loadBilling(): void {
+  /** Billing for the business whose key is in the form, never whichever one this phone saved last. */
+  function loadBilling(key: string): void {
+    setBillingLicenseKey(key);
     Promise.all([billing.schedule(), billing.wallet()])
       .then(([s, w]) => {
         setSchedule(s);
         setWallet(w);
       })
       .catch(() => undefined);
+  }
+
+  /** Another business's key is being entered: what's shown (and payable) was for the old one. */
+  function clearBilling(): void {
+    setSchedule(null);
+    setWallet(null);
+    setLockedForPayment(false);
+    setPaidNotice(false);
+    setPayFlow(null);
   }
 
   useEffect(() => {
@@ -54,7 +65,7 @@ export default function LoginPage() {
     if (stored) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLicenseKey(stored);
-      loadBilling();
+      loadBilling(stored);
     } else {
       setShowLicenseField(true);
     }
@@ -66,13 +77,14 @@ export default function LoginPage() {
     setError(null);
     try {
       await login(licenseKey, employeeCode, pin);
+      setBillingLicenseKey(null);
       router.replace(notificationReturnPath(window.location.href));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not reach the API. Check your connection.");
       if (err instanceof ApiError && err.status === 403 && err.message.includes("PAYMENT_OVERDUE")) {
         setLockedForPayment(true);
         setPaidNotice(false);
-        loadBilling();
+        loadBilling(licenseKey);
       }
     } finally {
       setSubmitting(false);
@@ -107,6 +119,7 @@ export default function LoginPage() {
           if (!lockedForPayment && owed.length === 0 && !reminder) return null;
           return (
             <div className={`mt-6 rounded border px-4 py-3 text-xs font-semibold ${owed.length > 0 || lockedForPayment ? "border-red/30 bg-red/10 text-red" : "border-gold/40 bg-gold/10 text-navy"}`}>
+              {schedule?.businessName && <p className="mb-1.5 text-[11px] font-extrabold tracking-wide uppercase">{schedule.businessName}</p>}
               <p className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 size-4 flex-none" aria-hidden="true" />
                 <span>
@@ -147,7 +160,10 @@ export default function LoginPage() {
               <input
                 type="text"
                 value={licenseKey}
-                onChange={(e) => setLicenseKey(e.target.value)}
+                onChange={(e) => {
+                  setLicenseKey(e.target.value);
+                  clearBilling();
+                }}
                 required
                 autoComplete="off"
                 placeholder="From your Business Profile screen"
@@ -162,6 +178,7 @@ export default function LoginPage() {
                 onClick={() => {
                   setShowLicenseField(true);
                   setLicenseKey("");
+                  clearBilling();
                 }}
                 className="font-semibold text-blue underline underline-offset-2"
               >
@@ -219,7 +236,7 @@ export default function LoginPage() {
                 setError(null);
                 setLockedForPayment(false);
                 setPaidNotice(true);
-                loadBilling();
+                loadBilling(licenseKey);
               }}
             />
           )}

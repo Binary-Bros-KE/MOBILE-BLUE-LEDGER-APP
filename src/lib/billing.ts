@@ -10,6 +10,8 @@ import { API_URL, ApiError, LICENSE_KEY_STORAGE_KEY, OFFLINE_ERROR_CODE } from "
 export type BillingPeriodEntry = { key: string; label: string; status: "paid" | "overdue" | "due" | "future" };
 
 export type PaymentSchedule = {
+  /** Whose bill this is (absent from an older server). */
+  businessName?: string;
   billingCycle: "MONTHLY" | "YEARLY" | "ONCE";
   pricePerPeriodCents: number | null;
   currency: string;
@@ -63,8 +65,17 @@ export function storedLicenseKey(): string | null {
   return localStorage.getItem(LICENSE_KEY_STORAGE_KEY);
 }
 
+// The login screen bills the license key typed into it: it isn't saved until a sign-in works, and
+// the saved one may belong to another business signed in on this phone before.
+let billingLicenseKey: string | null = null;
+
+/** Which business the billing calls below are for; null = the one this phone is signed in to. */
+export function setBillingLicenseKey(key: string | null): void {
+  billingLicenseKey = key?.trim() || null;
+}
+
 async function post<T>(path: string, body: Record<string, unknown> = {}): Promise<T> {
-  const licenseKey = storedLicenseKey();
+  const licenseKey = billingLicenseKey ?? storedLicenseKey();
   if (!API_URL) throw new ApiError(0, "NEXT_PUBLIC_API_URL is not configured");
   if (!licenseKey) throw new ApiError(0, "Sign in once on this phone first.");
   let res: Response;
