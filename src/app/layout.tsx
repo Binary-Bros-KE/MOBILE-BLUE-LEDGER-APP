@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo_Black, JetBrains_Mono } from "next/font/google";
 import { AuthProvider } from "@/lib/auth-context";
+import { InstallButton } from "./install-button";
 import { RegisterServiceWorker } from "./register-sw";
 import "./globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="bg-cream-dark font-mono text-navy antialiased">
         <RegisterServiceWorker />
         <AuthProvider>{children}</AuthProvider>
+        <InstallButton />
       </body>
     </html>
   );
